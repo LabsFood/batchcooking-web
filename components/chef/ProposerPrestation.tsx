@@ -14,6 +14,7 @@ import {
   useCreateChefBooking,
   type Booking,
 } from '@/lib/api/bookings'
+import { comprisLabel, supplementsLabel } from '@/lib/offres/supplements'
 import { track } from '@/lib/analytics'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -90,6 +91,8 @@ function Formulaire({ onClose }: { onClose: () => void }) {
         serviceOfferId: offerId,
         startsAt: debut,
         persons: personnes,
+        // Une offre sans courses : c'est le client qui les fait, et il lit sa liste.
+        ...(offre && !offre.shoppingIncluded ? { shoppingByClient: true } : {}),
         notes: notes.trim() || undefined,
       },
       {
@@ -223,6 +226,11 @@ function Formulaire({ onClose }: { onClose: () => void }) {
               onChange={(e) => setPersonnes(Number(e.target.value))}
               className="input-base mt-1.5 sm:max-w-[10rem]"
             />
+            {offre?.supplements && (
+              <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
+                {comprisLabel(offre.supplements)}, puis {supplementsLabel(offre.supplements)}.
+              </span>
+            )}
             <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
               La séance a lieu à l’adresse de votre client, celle de son profil.
             </span>

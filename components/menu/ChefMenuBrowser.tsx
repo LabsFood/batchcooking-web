@@ -53,6 +53,7 @@ import { lieuDuChef } from '@/lib/menu/lieu'
 import { Prix } from '@/components/shared/Prix'
 import { useChefSlots } from '@/lib/api/bookings'
 import { offerAfterTaxCents, offerEuros, offerSummary, platsLabel } from '@/lib/api/service-offers'
+import { comprisLabel } from '@/lib/offres/supplements'
 import { fadeUp } from '@/lib/motion'
 
 /**
@@ -1985,6 +1986,11 @@ function ChefPanel({ card }: { card: WeekCard }) {
                       <p className="mt-0.5 truncate text-[11px] text-ink-soft">
                         {offerSummary(o)}
                       </p>
+                      {o.supplements && (
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
+                          {comprisLabel(o.supplements)}
+                        </p>
+                      )}
                     </li>
                   )
                 })}
