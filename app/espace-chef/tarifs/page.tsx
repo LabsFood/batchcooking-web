@@ -255,7 +255,7 @@ export default function ChefPricingPage() {
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1 basis-64">
                           <p className="flex items-center gap-2 font-display text-base font-bold text-navy">
                             {o.name}
                             {!o.active && (
@@ -875,7 +875,7 @@ function Apercu({
             includedPortions: offre.includedPortions ?? null,
             extraPortionCents: offre.extraPortionCents ?? 0,
           })}
-          . En plus :{' '}
+          , puis{' '}
           {supplementsLabel({
             includedPersons: offre.includedPersons,
             extraPersonCents: offre.extraPersonCents,

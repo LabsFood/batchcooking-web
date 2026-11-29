@@ -54,6 +54,7 @@ import { ApiError } from '@/lib/api/client'
 import { reasonText } from '@/lib/reason-codes'
 import { AllergyDeclaration } from '@/components/client/AllergyDeclaration'
 import { AlerteAllergenes } from '@/components/client/AlerteAllergenes'
+import { lieuDuChef } from '@/lib/menu/lieu'
 import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reservation/alertes'
 import { comprisLabel, personnesLabel, portionsLabel, supplementsLabel } from '@/lib/offres/supplements'
 import {
@@ -683,7 +684,7 @@ function ReservationFlow() {
                 {prix && (
                   <p className="rounded-2xl bg-cream-soft px-4 py-3 text-[12px] leading-relaxed text-ink-mid">
                     {supplements
-                      ? `Compris dans la formule : ${comprisLabel(supplements)}. En plus : ${supplementsLabel(supplements)}. `
+                      ? `Compris dans la formule : ${comprisLabel(supplements)}, puis ${supplementsLabel(supplements)}. `
                       : `${personnesLabel(prix.rules.includedPersons)} comprises dans la formule, puis ${offerEuros(prix.rules.extraPersonCents)} par personne. `}
                     {platsFixes == null &&
                       `Chaque plat en plus : ${offerEuros(prix.rules.extraMealCents)}. `}
@@ -1383,7 +1384,8 @@ function SummaryCard({
             <Line
               Icon={ChefHat}
               label={chef.chef.displayName}
-              sub={`${chef.title} · ${chef.chef.city}`}
+              // Sans menu publié cette semaine, pas de titre : jamais « null · Nice ».
+              sub={[chef.title, lieuDuChef(chef.chef)].filter(Boolean).join(' · ')}
             />
           )}
           {offre && (

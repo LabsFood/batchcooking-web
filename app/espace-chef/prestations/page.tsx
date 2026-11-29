@@ -150,7 +150,7 @@ const etiquette = (m: Booking) => bookingLabel(m, 'chef')
 
 /** Le point de couleur d'une pastille : la famille d'état de l'étiquette. */
 const POINT: Record<string, string> = {
-  'status-ok': 'bg-mint-deep',
+  'status-ok': 'bg-mint-ink',
   'status-warn': 'bg-amber',
   'status-bad': 'bg-red-600',
   '': 'bg-ink-soft',

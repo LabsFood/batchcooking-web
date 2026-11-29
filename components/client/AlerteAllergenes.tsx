@@ -44,7 +44,12 @@ export function AlerteAllergenes({
           <li key={a.mealId}>
             <strong className="font-semibold">{a.name}</strong>
             {a.allergens.length > 0 && (
-              <> contient {a.allergens.map(libelle).join(', ')}, que vous avez déclaré.</>
+              <>
+                {a.allergens.length > 1
+                  ? ' contient des allergènes que vous avez déclarés : '
+                  : ' contient un allergène que vous avez déclaré : '}
+                {a.allergens.map(libelle).join(', ')}.
+              </>
             )}
             {a.nonVerifie &&
               (a.allergens.length > 0
