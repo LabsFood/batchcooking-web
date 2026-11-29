@@ -88,7 +88,7 @@ const STEP_LABEL: Record<string, string> = {
   confirmed: 'Confirmée',
   shopping: 'Courses',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  delivered: 'Réalisée',
 }
 
 const longDate = (iso?: string | null) =>
@@ -162,8 +162,23 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const prestation = euros(b.priceCents)
   const forfaitCourses = b.shoppingFeeCents ? euros(b.shoppingFeeCents) : null
   // Recettes lot 4 (LF-0293) : chaque ligne du récapitulatif à part, expliquée.
-  const supplementCents = (b.extraPersonsCents ?? 0) + (b.extraMealsCents ?? 0)
-  const supplement = supplementCents > 0 ? euros(supplementCents) : null
+  const lignesEnPlus = [
+    {
+      label: 'Personnes en plus',
+      cents: b.extraPersonsCents ?? 0,
+      info: 'Les personnes au-delà de celles que la formule comprend, avec leurs portions.',
+    },
+    {
+      label: 'Portions en plus',
+      cents: b.extraPortionsCents ?? 0,
+      info: 'Les portions de chaque plat au-delà de celles que la formule comprend.',
+    },
+    {
+      label: 'Plats en plus',
+      cents: b.extraMealsCents ?? 0,
+      info: 'Les plats au-delà de ceux que la formule comprend.',
+    },
+  ].filter((l) => l.cents > 0)
   const totalCourses = b.groceriesAmountCents != null ? euros(b.groceriesAmountCents) : null
   const reste = euros(b.amountAfterTax)
   const credit =
@@ -196,7 +211,11 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
   const aRegler = b.status === 'pending' && !b.request
   const arretee = b.status === 'cancelled' || b.status === 'disputed'
-  const etape = FLOW.indexOf(b.status as (typeof FLOW)[number])
+  // Le client fait ses courses : l'étape « Courses » du batch cooker n'existe pas.
+  const parcours = FLOW.filter(
+    (s) => s !== 'shopping' || !b.shoppingByClient || b.status === 'shopping',
+  )
+  const etape = parcours.indexOf(b.status as (typeof FLOW)[number])
 
   /**
    * Annuler : tant que rien n'est payé, ou avant le début si c'est confirmé.
@@ -417,7 +436,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             Prestation terminée. Merci !
           </p>
         ) : (
-          <div className="relative grid grid-cols-5 gap-2">
+          <div
+            className={`relative grid gap-2 ${parcours.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}
+          >
             <div
               aria-hidden
               className="absolute left-0 right-0 top-4 h-px bg-[rgba(31,42,55,0.08)]"
@@ -425,9 +446,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             <div
               aria-hidden
               className="absolute left-0 top-4 h-px bg-amber transition-all"
-              style={{ width: `${(Math.max(etape, 0) / (FLOW.length - 1)) * 100}%` }}
+              style={{ width: `${(Math.max(etape, 0) / (parcours.length - 1)) * 100}%` }}
             />
-            {FLOW.map((step, i) => {
+            {parcours.map((step, i) => {
               const atteinte = i <= etape
               return (
                 <div key={step} className="relative flex flex-col items-center text-center">
@@ -541,8 +562,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
               </div>
             ) : groupes.length === 0 ? (
               <p className="text-sm leading-relaxed text-ink-soft">
-                Pas encore de liste. Elle se calcule depuis les recettes de vos
-                plats, une fois la prestation confirmée.
+                {b.shoppingByClient
+                  ? 'Pas encore de liste. Elle se calcule depuis les recettes de vos plats, une fois qu’ils sont choisis.'
+                  : 'Pas encore de liste. Votre batch cooker vous l’envoie à vérifier avant de faire les courses.'}
               </p>
             ) : (
               <div className="space-y-4">
@@ -602,7 +624,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             {ttc ? (
               <>
               <ul className="space-y-2 text-sm text-ink-mid">
-                {(forfaitCourses || supplement) && prestation ? (
+                {(forfaitCourses || lignesEnPlus.length > 0) && prestation ? (
                   <>
                     <Row
                       label="Formule de prestation"
@@ -616,13 +638,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                         info="Rémunère le temps que votre batch cooker passe à faire vos courses. Il fait partie de la prestation : il figure sur la facture et ouvre droit au crédit d’impôt. Le prix des produits n’y est pas compris."
                       />
                     )}
-                    {supplement && (
-                      <Row
-                        label="Supplément"
-                        value={supplement}
-                        info="Personnes ou plats ajoutés au-delà de ce que la formule couvre."
-                      />
-                    )}
+                    {lignesEnPlus.map((l) => (
+                      <Row key={l.label} label={l.label} value={euros(l.cents) ?? ''} info={l.info} />
+                    ))}
                     <Row label="Total TTC" value={ttc} />
                   </>
                 ) : (
