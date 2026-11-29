@@ -8,7 +8,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   confirmed: 'Confirmée',
   shopping: 'Liste de courses prête',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  delivered: 'Réalisée',
   cancelled: 'Annulée',
 }
 

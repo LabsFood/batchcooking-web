@@ -270,6 +270,8 @@ export interface PublicServiceOffer {
   shoppingFeeCents: number
   /** Plats de la formule, nombre fixe. `null` : au choix (offres d'avant le 19/11). */
   mealsIncluded?: number | null
+  /** Personnes et portions comprises, prix d'une de plus (29/11). */
+  supplements?: import('@/lib/offres/supplements').OfferSupplements
   /** Prix + forfait courses quand il les fait. Calculé par l'API depuis le 21/11. */
   clientPriceCents?: number
   /** Ce total après crédit d'impôt, connecté ou pas. Depuis le 21/11. */

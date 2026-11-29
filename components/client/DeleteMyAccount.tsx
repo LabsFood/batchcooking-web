@@ -140,5 +140,5 @@ const STATUT: Record<string, string> = {
   confirmed: 'confirmée',
   shopping: 'courses en cours',
   cooking: 'en cuisine',
-  delivered: 'livrée',
+  delivered: 'réalisée',
 }

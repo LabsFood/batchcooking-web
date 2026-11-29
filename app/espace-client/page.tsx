@@ -59,7 +59,7 @@ const STEP_LABEL: Record<(typeof FLOW)[number], string> = {
   confirmed: 'Confirmée',
   shopping: 'Courses',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  delivered: 'Réalisée',
 }
 
 /** Deux heures gagnées par prestation : l'hypothèse est dite, pas cachée. */
@@ -284,7 +284,7 @@ export default function DashboardOverviewPage() {
             ) : toutes.length === 0 ? (
               <div className="border-t border-[var(--line)] px-5 py-8 lg:px-6">
                 <p className="text-sm leading-relaxed text-ink-mid">
-                  Vos sessions apparaîtront ici, de la réservation à la livraison.
+                  Vos sessions apparaîtront ici, de la réservation à la dégustation.
                 </p>
               </div>
             ) : (

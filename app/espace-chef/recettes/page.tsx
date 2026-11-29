@@ -42,7 +42,7 @@ import {
   phraseManque,
   type FiltreStatut,
 } from '@/lib/chef/plats-filtre'
-import { useVuePlats, type VuePlats } from '@/lib/chef/vue-plats'
+import { useVue, type Vue } from '@/lib/chef/vue'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { refLabel, useAllergens, useDiets, useDishCategories } from '@/lib/api/referentials'
 import {
@@ -103,7 +103,7 @@ const STATUS_STYLE: Record<DishStatus, { dot: string; text: string }> = {
   archived: { dot: 'bg-ink-soft/40', text: 'text-ink-soft' },
 }
 
-const VUES: Onglet<VuePlats>[] = [
+const VUES: Onglet<Vue>[] = [
   { id: 'cartes', label: 'Cartes', Icon: LayoutGrid },
   { id: 'liste', label: 'Liste', Icon: List },
 ]
@@ -168,7 +168,7 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   // Retour de recette du 26/11 : retrouver un plat parmi beaucoup.
   const [recherche, setRecherche] = useState('')
   const [statut, setStatut] = useState<FiltreStatut>('tous')
-  const [vue, setVue] = useVuePlats()
+  const [vue, setVue] = useVue('plats')
   const champRecherche = useRef<HTMLInputElement>(null)
 
   if (query.isPending) return <TabSkeleton layout="plats" />
