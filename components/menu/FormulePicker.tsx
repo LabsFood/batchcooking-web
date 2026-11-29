@@ -9,6 +9,7 @@ import {
   offerEuros,
   offerSummary,
 } from '@/lib/api/service-offers'
+import { comprisLabel, supplementsLabel } from '@/lib/offres/supplements'
 import { Prix } from '@/components/shared/Prix'
 
 /** Les formules d'un chef, en tête de sa carte : elles fixent combien de plats cocher. */
@@ -79,6 +80,13 @@ export function FormulePicker({
                     <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
                       {offerSummary(o)}
                     </span>
+                    {/* Pour qui est ce prix, et ce que coûte une personne ou une
+                        portion de plus : dit avant de choisir, pas après. */}
+                    {o.supplements && (
+                      <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                        {comprisLabel(o.supplements)}, puis {supplementsLabel(o.supplements)}
+                      </span>
+                    )}
                     {/* Ce que le batch cooker dit de sa formule : le client la
                         choisit en sachant ce qu'elle comprend. */}
                     {o.description?.trim() && (

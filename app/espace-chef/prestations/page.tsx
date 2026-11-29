@@ -1,6 +1,6 @@
 'use client'
 
-import { Onglets } from '@/components/shared/Onglets'
+import { Onglets, type Onglet } from '@/components/shared/Onglets'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -15,15 +15,19 @@ import {
   FileText,
   History,
   Info,
+  LayoutGrid,
+  List,
   Loader2,
   MapPin,
   Plus,
   RotateCcw,
   RotateCw,
+  Search,
   Send,
   Trash2,
   UserRound,
   Users,
+  UtensilsCrossed,
 } from 'lucide-react'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
@@ -71,10 +75,10 @@ import {
   useAddBookingPhoto,
   useAdvanceBooking,
   useAnswerReschedule,
+  useAllChefBookings,
   useChefBooking,
   DISH_NOTES_OPEN,
   useSaveDishNotes,
-  useChefBookings,
   useMissionRecipeSheet,
   useMissionShoppingList,
   useProposeReschedule,
@@ -90,6 +94,9 @@ import {
   type MissionShoppingList,
   type ShoppingListStatus,
 } from '@/lib/api/bookings'
+import { etiquettes, filtrerPrestations } from '@/lib/chef/prestations-filtre'
+import { useVue, type Vue } from '@/lib/chef/vue'
+import { personnesLabel } from '@/lib/offres/supplements'
 import { apiMessage } from '@/lib/api/messages'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
@@ -133,18 +140,52 @@ const FILTERS: { id: Filter; label: string; match: (b: Booking) => boolean }[] =
   { id: 'history', label: 'Passées', match: (b) => !isBookingOpen(b) },
 ]
 
+const VUES: Onglet<Vue>[] = [
+  { id: 'cartes', label: 'Cartes', Icon: LayoutGrid },
+  { id: 'liste', label: 'Liste', Icon: List },
+]
+
+/** L'étiquette lue sur la carte : c'est elle que les pastilles filtrent. */
+const etiquette = (m: Booking) => bookingLabel(m, 'chef')
+
+/** Le point de couleur d'une pastille : la famille d'état de l'étiquette. */
+const POINT: Record<string, string> = {
+  'status-ok': 'bg-mint-ink',
+  'status-warn': 'bg-amber',
+  'status-bad': 'bg-red-600',
+  '': 'bg-ink-soft',
+}
+
 export default function ChefMissionsPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [openId, setOpenId] = useState<string | null>(null)
-  const query = useChefBookings({ limit: 50 })
+  // Retour de recette du 29/11 : retrouver une prestation parmi beaucoup.
+  const [recherche, setRecherche] = useState('')
+  const [statuts, setStatuts] = useState<string[]>([])
+  const [vue, setVue] = useVue('prestations')
+  const champRecherche = useRef<HTMLInputElement>(null)
+  const query = useAllChefBookings()
 
-  const missions = query.data?.data ?? []
+  const missions = query.data ?? []
 
   if (openId) {
     return <MissionDetail id={openId} onBack={() => setOpenId(null)} />
   }
 
-  const liste = missions.filter(FILTERS.find((f) => f.id === filter)!.match)
+  const onglet = missions.filter(FILTERS.find((f) => f.id === filter)!.match)
+  const pastilles = etiquettes(onglet, etiquette)
+  const trouvees = filtrerPrestations(onglet, { recherche, statuts }, etiquette)
+  // L'historique se lit du plus récent au plus ancien ; l'agenda, dans l'ordre à venir.
+  const liste = filter === 'history' ? [...trouvees].reverse() : trouvees
+  const filtre = recherche.trim() !== '' || statuts.length > 0
+  const basculer = (label: string) =>
+    setStatuts((s) => (s.includes(label) ? s.filter((x) => x !== label) : [...s, label]))
+  // « Tout afficher » disparaît avec l'état vide : le curseur revient dans la recherche.
+  const toutAfficher = () => {
+    setRecherche('')
+    setStatuts([])
+    champRecherche.current?.focus()
+  }
   const aPointer = missions.filter(
     (m) => m.status === 'confirmed' || m.status === 'shopping',
   ).length
@@ -167,16 +208,93 @@ export default function ChefMissionsPage() {
           </Card>
         ) : (
           <>
-            <Onglets
-              label="Filtrer les prestations"
-              value={filter}
-              onChange={setFilter}
-              items={FILTERS.map((f) => ({
-                id: f.id,
-                label: f.label,
-                count: query.isPending ? undefined : missions.filter(f.match).length,
-              }))}
-            />
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative w-full sm:w-72">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
+                    aria-hidden
+                  />
+                  <input
+                    ref={champRecherche}
+                    type="search"
+                    value={recherche}
+                    onChange={(e) => setRecherche(e.target.value)}
+                    placeholder="Client, plat, ville, date, n°…"
+                    aria-label="Rechercher dans vos prestations"
+                    maxLength={80}
+                    className="input-base w-full pl-9"
+                  />
+                </div>
+                <Onglets
+                  label="Filtrer les prestations"
+                  value={filter}
+                  onChange={(f) => {
+                    setFilter(f)
+                    // Un statut de l'onglet quitté n'existe pas forcément dans celui-ci.
+                    setStatuts([])
+                  }}
+                  items={FILTERS.map((f) => ({
+                    id: f.id,
+                    label: f.label,
+                    count: query.isPending ? undefined : missions.filter(f.match).length,
+                  }))}
+                />
+                <Onglets
+                  label="Affichage des prestations"
+                  value={vue}
+                  onChange={setVue}
+                  items={VUES}
+                  className="sm:ml-auto"
+                />
+              </div>
+
+              {/* Une seule étiquette : rien à départager. */}
+              {pastilles.length > 1 && (
+                <div role="group" aria-label="Filtrer par statut" className="flex flex-wrap gap-2">
+                  {pastilles.map((s) => {
+                    const active = statuts.includes(s.label)
+                    return (
+                      <button
+                        key={s.label}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => basculer(s.label)}
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? 'border-navy bg-navy text-white'
+                            : 'border-[var(--line-strong)] bg-paper text-ink-mid hover:border-navy hover:text-navy'
+                        }`}
+                      >
+                        <span
+                          aria-hidden
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${POINT[bookingStatusTone(s.status)] ?? POINT['']}`}
+                        />
+                        {s.label}
+                        <span className="tabular-nums opacity-70">{s.count}</span>
+                      </button>
+                    )
+                  })}
+                  {statuts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStatuts([])}
+                      className="min-h-10 px-2 text-xs font-semibold text-ink-mid underline underline-offset-2 hover:text-navy"
+                    >
+                      Tous les statuts
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Toujours présente, remplie seulement sous un filtre : un lecteur d'écran
+                  annonce le nombre trouvé à chaque changement (WCAG 4.1.3). */}
+              <p role="status" className="text-sm tabular-nums text-ink-mid empty:hidden">
+                {!query.isPending && filtre
+                  ? `${liste.length} prestation${liste.length > 1 ? 's' : ''} trouvée${liste.length > 1 ? 's' : ''}`
+                  : ''}
+              </p>
+            </div>
 
             {query.isPending ? (
               <SkeletonGroup className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -197,6 +315,15 @@ export default function ChefMissionsPage() {
                   — sans eux, aucun créneau n’est proposé aux clients.
                 </p>
               </Card>
+            ) : liste.length === 0 && filtre ? (
+              <Card>
+                <Empty text="Aucune prestation ne correspond à votre recherche." />
+                <div className="pb-2 text-center">
+                  <button type="button" onClick={toutAfficher} className="btn btn-outline text-xs">
+                    Tout afficher
+                  </button>
+                </div>
+              </Card>
             ) : liste.length === 0 ? (
               <Card>
                 <Empty text="Aucune prestation dans cette catégorie." />
@@ -207,15 +334,23 @@ export default function ChefMissionsPage() {
                   <p className="flex items-start gap-2 rounded-2xl bg-amber-soft/60 px-4 py-3 text-[13px] leading-relaxed text-[#8B6200]">
                     <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                     {aPointer === 1
-                      ? 'Une prestation attend que vous la fassiez avancer : courses, puis arrivée sur place.'
+                      ? 'Une prestation attend que vous la fassiez avancer.'
                       : `${aPointer} prestations attendent que vous les fassiez avancer.`}
                   </p>
                 )}
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                  {liste.map((m) => (
-                    <MissionCard key={m.id} mission={m} onOpen={() => setOpenId(m.id)} />
-                  ))}
-                </div>
+                {vue === 'liste' ? (
+                  <ul className="panel divide-y divide-[var(--line)] overflow-hidden">
+                    {liste.map((m) => (
+                      <MissionRow key={m.id} mission={m} onOpen={() => setOpenId(m.id)} />
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {liste.map((m) => (
+                      <MissionCard key={m.id} mission={m} onOpen={() => setOpenId(m.id)} />
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </>
@@ -320,6 +455,51 @@ function MissionCard({ mission: m, onOpen }: { mission: Booking; onOpen: () => v
         </button>
       </div>
     </Card>
+  )
+}
+
+/** La même prestation en une ligne : de quoi la reconnaître et l'ouvrir. */
+function MissionRow({ mission: m, onOpen }: { mission: Booking; onOpen: () => void }) {
+  const plats = (m.meals ?? []).map((x) => x.name).filter(Boolean) as string[]
+  const net = euros(m.netCents)
+  const client = m.client?.name ?? 'Client'
+
+  return (
+    <li className="row-link flex-wrap">
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="font-display text-base font-bold leading-tight text-navy">{client}</span>
+          <span className={`status ${bookingStatusTone(m.status)}`}>{etiquette(m)}</span>
+        </p>
+        <p className="mt-1 text-sm cap-first text-ink-mid">
+          {longDate(m.startsAt) ?? 'Date à confirmer'}
+          {slot(m) ? ` · ${slot(m)}` : ''}
+          {m.city ? ` · ${m.city}` : ''}
+        </p>
+        {plats.length > 0 && (
+          <p className="mt-0.5 truncate text-xs text-ink-soft" title={plats.join(', ')}>
+            {plats.join(', ')}
+          </p>
+        )}
+      </div>
+      <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
+        <p className="text-xs text-ink-soft sm:text-right">
+          {net && (
+            <span className="block font-display text-base font-bold tabular-nums text-navy">
+              {net}
+            </span>
+          )}
+          {m.reference && <span className="font-mono">{m.reference}</span>}
+        </p>
+        <button
+          onClick={onOpen}
+          className="btn btn-outline shrink-0 text-xs"
+          aria-label={`Ouvrir la prestation de ${client}`}
+        >
+          Ouvrir
+        </button>
+      </div>
+    </li>
   )
 }
 
@@ -497,10 +677,25 @@ function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
                       : (m.city ?? 'Non communiquée')
                   }
                 />
+                {m.persons != null && (
+                  <Info2
+                    icon={<Users className="h-4 w-4" />}
+                    label="Personnes"
+                    value={`${personnesLabel(m.persons)}${
+                      m.extraPersonsCents ? ` · supplément ${euros(m.extraPersonsCents)}` : ''
+                    }`}
+                  />
+                )}
                 <Info2
-                  icon={<Users className="h-4 w-4" />}
+                  icon={<UtensilsCrossed className="h-4 w-4" />}
                   label="Portions"
-                  value={portions > 0 ? `${portions} portions` : 'Non précisé'}
+                  value={
+                    portions > 0
+                      ? `${portions} portions en tout${
+                          m.extraPortionsCents ? ` · supplément ${euros(m.extraPortionsCents)}` : ''
+                        }`
+                      : 'Non précisé'
+                  }
                 />
                 <Info2
                   icon={<ClipboardList className="h-4 w-4" />}
@@ -1305,7 +1500,8 @@ function ShoppingCard({
 
           {liste?.shoppingByClient ? (
             <p className="mb-3 text-[12px] leading-relaxed text-ink-soft">
-              Le client fait les courses lui-même : la liste ne lui est pas envoyée.
+              Le client fait les courses : il lit cette liste dans son espace, vos
+              corrections comprises. Rien à lui envoyer.
             </p>
           ) : (
             <div className="mb-3 rounded-xl bg-cream-soft px-3 py-2.5">

@@ -57,6 +57,8 @@ export interface BookingMeal {
   /** Lot 3 : les allergènes du plat à ce moment-là, gardés pour cette prestation. `null` : pas encore figés. */
   allergensSnapshot?: string[] | null
   pinnedAt?: string | null
+  /** Le client a accepté l'alerte allergène de ce plat, à cette date (29/11). */
+  allergyAckAt?: string | null
 }
 
 export interface BookingPhoto {
@@ -105,6 +107,8 @@ export interface Booking {
   /** Les suppléments, à part du prix de la formule : personnes et plats en plus. */
   extraPersonsCents?: number | null
   extraMealsCents?: number | null
+  /** Les portions au-delà de celles que l'offre couvre (29/11). */
+  extraPortionsCents?: number | null
   /** Recettes lot 4 : le batch cooker a confirmé les courses, et le total du ticket s'il l'a saisi. */
   groceriesValidatedAt?: string | null
   groceriesAmountCents?: number | null
@@ -143,8 +147,11 @@ export interface Booking {
   /** Recettes lot 1 : `verified` seulement quand plus rien n'est à vérifier à la main. */
   allergyCheck?: AllergyCheck
   allergyCheckReasons?: AllergyReason[]
-  /** Détail seulement : les plats qui contiennent un allergène du client, à remplacer. */
-  allergyConflicts?: { mealId: string; allergens: string[] }[]
+  /**
+   * Détail seulement : les plats qui contiennent un allergène du client. À remplacer,
+   * sauf `acknowledged` : le client les a réservés en connaissance de cause.
+   */
+  allergyConflicts?: { mealId: string; allergens: string[]; acknowledged?: boolean }[]
   /** Lot 3 : à 72 h du début, les plats ne se modifient plus (`MENU_FROZEN`). Calculé par l'API. */
   menuFrozen?: boolean
   frozenSince?: string
@@ -291,6 +298,8 @@ export interface NewBooking {
   notes?: string
   shoppingByClient?: boolean
   meals?: { mealId: string; portions?: number }[]
+  /** Les plats signalés (allergènes) que le client réserve quand même. */
+  acknowledgedMealIds?: string[]
   /** CGV V1 : les cases cochées, exigées à partir du 21/11/2026. */
   consents?: import('./contract').ContractConsents
   /**
@@ -403,6 +412,33 @@ export function useUpdateMyBooking() {
 }
 
 /* ── Côté batch cooker ─────────────────────────────────────────────────────── */
+
+/** Au-delà, l'écran demanderait une autre lecture que « tout charger ». */
+const PAGES_MAX = 10
+
+/**
+ * Toutes mes prestations, page après page. L'API les rend de la plus ancienne à la
+ * plus récente, 100 au plus par page : une seule page montrerait les anciennes et
+ * cacherait les prochaines, et la recherche les manquerait.
+ */
+export function useAllChefBookings() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'chef-bookings', 'toutes'],
+    queryFn: async () => {
+      const toutes: Booking[] = []
+      for (let page = 1; page <= PAGES_MAX; page += 1) {
+        const { data, meta } = unwrap(
+          await apiFetch<unknown>(`/chef/bookings${search({ page, limit: 100 })}`),
+        )
+        toutes.push(...data)
+        if (!meta || data.length === 0 || toutes.length >= meta.total) break
+      }
+      return toutes
+    },
+  })
+}
 
 /** `GET /chef/bookings` — mes prestations, la plus proche d'abord. */
 export function useChefBookings(q: BookingQuery = {}) {
@@ -674,6 +710,8 @@ export interface PricingRules {
   taxCreditBps: number
   /** Recettes lot 6 : le plafond du Budget Courses et le forfait courses conseillé, en centimes. */
   groceries?: { budgetMaxCents: number; recommendedShoppingFeeMinCents: number }
+  /** La règle de la console, suivie par une offre que le batch cooker n'a pas réglée (29/11). */
+  supplements?: { includedPersons: number; extraPersonCents: number; extraMealCents: number }
 }
 
 /**
@@ -1148,7 +1186,8 @@ export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   confirmed: 'Confirmée',
   shopping: 'Courses en cours',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  // « Réalisée », pas « Livrée » : la session a eu lieu, rien n'est livré (29/11).
+  delivered: 'Réalisée',
   completed: 'Terminée',
   cancelled: 'Annulée',
   disputed: 'En litige',
@@ -1190,6 +1229,12 @@ export const BOOKING_OPEN: BookingStatus[] = [
 
 export const isBookingOpen = (b: Booking) => BOOKING_OPEN.includes(b.status)
 
+const ARRIVEE: { status: ChefTransition; label: string; hint: string } = {
+  status: 'cooking',
+  label: 'Je suis arrivé(e)',
+  hint: "L'heure est enregistrée par l'API et fait foi. Possible à partir de deux heures avant le début.",
+}
+
 /** La transition suivante que le batch cooker peut poser, s'il y en a une. */
 export function nextTransition(b: Booking): {
   status: ChefTransition
@@ -1198,21 +1243,19 @@ export function nextTransition(b: Booking): {
 } | null {
   switch (b.status) {
     case 'confirmed':
+      // Le client fait ses courses : il n'y a pas d'étape courses à annoncer (29/11).
+      if (b.shoppingByClient) return ARRIVEE
       return {
         status: 'shopping',
         label: 'Je commence les courses',
         hint: 'Le client voit que sa prestation est lancée.',
       }
     case 'shopping':
-      return {
-        status: 'cooking',
-        label: 'Je suis arrivé(e)',
-        hint: "L'heure est enregistrée par l'API et fait foi. Possible à partir de deux heures avant le début.",
-      }
+      return ARRIVEE
     case 'cooking':
       return {
         status: 'delivered',
-        label: 'Les plats sont livrés',
+        label: 'La session est réalisée',
         hint: 'Le client peut alors clôturer la prestation.',
       }
     case 'delivered':

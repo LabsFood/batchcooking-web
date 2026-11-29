@@ -45,8 +45,10 @@ const TITRES: Record<string, string> = {
   ingredient_merged: 'Votre ingrédient a été remplacé par un ingrédient de la liste commune.',
   recipes_migrated:
     'Vos recettes sont passées au nouveau format : quelques lignes sont à vérifier.',
-  // Recettes lot 3 (LF-0272) : les plats sont livrés.
-  'conservation.ready': 'Vos plats sont livrés : voici jusqu’à quand les manger.',
+  // Le client fait ses courses (29/11) : sa liste ne lui est pas envoyée, elle l'attend.
+  'shopping_list.ready': 'Votre liste de courses est prête',
+  // Recettes lot 3 (LF-0272) : la session est réalisée.
+  'conservation.ready': 'Votre session est réalisée : voici jusqu’à quand manger vos plats.',
   // Recettes lot 4 (LF-0285) : les rappels de la liste de courses.
   'shopping_list.reminder_send':
     'Une prestation approche : envoyez la liste de courses à votre client.',
@@ -71,9 +73,9 @@ const TITRES: Record<string, string> = {
   'groceries.line_contested': 'Le client conteste une ligne de vos tickets.',
   'groceries.contest_decided': 'Lab’s Food a tranché une contestation de courses.',
   'groceries.captured': 'Les courses sont prélevées au centime près.',
-  // Sur-mesure (15/11) : les plats express d'une prestation livrée.
+  // Sur-mesure (15/11) : les plats express d'une prestation réalisée.
   'express_dish.decide':
-    'Prestation livrée : gardez ou retirez les plats express écrits pour cette demande.',
+    'Prestation réalisée : gardez ou retirez les plats express écrits pour cette demande.',
 }
 
 export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle notification'
@@ -81,6 +83,7 @@ export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle not
 /** Où mène une notification : la page où l'on agit. */
 const LIENS: Record<string, (subjectId: string) => string> = {
   'shopping_list.sent': () => '/espace-client/courses',
+  'shopping_list.ready': () => '/espace-client/courses',
   'shopping_list.updated': () => '/espace-client/courses',
   'shopping_list.final_received': () => '/espace-chef/prestations',
   'shopping_list.marks_updated': () => '/espace-chef/prestations',

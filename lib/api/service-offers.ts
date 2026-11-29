@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
 import { useMeKey } from './keys'
+import { erreurSupplements, type OfferSupplements } from '@/lib/offres/supplements'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les offres de service d'un batch cooker — arrivées le 17/10.
@@ -46,6 +47,17 @@ export interface ServiceOffer {
    * en choisit exactement autant. `null` sur les offres d'avant le 19/11.
    */
   mealsIncluded: number | null
+  /**
+   * Ce que le batch cooker a réglé (29/11) : personnes et portions par plat
+   * comprises, prix d'une de plus. `null` : la règle de la console pour les
+   * personnes, des portions libres.
+   */
+  includedPersons?: number | null
+  extraPersonCents?: number | null
+  includedPortions?: number | null
+  extraPortionCents?: number | null
+  /** Ce qui s'applique vraiment, réglé ici ou dans la console. */
+  supplements?: OfferSupplements
   /** Désactivée : invisible pour les clients, conservée pour l'historique. */
   active: boolean
 }
@@ -59,6 +71,10 @@ export interface ServiceOfferInput {
   shoppingIncluded?: boolean
   shoppingFeeCents?: number
   mealsIncluded?: number | null
+  includedPersons?: number | null
+  extraPersonCents?: number | null
+  includedPortions?: number | null
+  extraPortionCents?: number | null
   active?: boolean
 }
 
@@ -115,7 +131,7 @@ export function offerError(o: ServiceOfferInput): string | null {
   ) {
     return 'Dites combien de plats comprend la formule : de 1 à 20.'
   }
-  return null
+  return erreurSupplements(o)
 }
 
 const KEY = 'service-offers'
@@ -257,6 +273,13 @@ export interface OfferPrice {
   priceCents: number
   extraMealsCents: number
   extraPersonsCents: number
+  /** Les portions au-delà de `coveredPortions`, tous les plats ensemble (29/11). */
+  extraPortionsCents?: number
+  /**
+   * Portions de chaque plat sans supplément, pour ces personnes : une personne payée
+   * en plus apporte les siennes. `null` : portions libres.
+   */
+  coveredPortions?: number | null
   /** `0` si le client fait les courses, ou si l'offre ne les comprend pas. */
   shoppingFeeCents: number
   /** Ce que le client paie, tout compris. */
@@ -268,27 +291,47 @@ export interface OfferPrice {
     includedPersons: number
     extraPersonCents: number
     extraMealCents: number
+    includedPortions?: number | null
+    extraPortionCents?: number
   }
 }
 
 export function useOfferPrice(
   offerId: string | undefined,
-  opts: { persons?: number; extraMeals?: number; shoppingByClient?: boolean } = {},
+  opts: {
+    persons?: number
+    extraMeals?: number
+    shoppingByClient?: boolean
+    /** Portions de chaque plat ; sans elles, celles que l'offre couvre. */
+    portions?: number
+    /** Plats choisis : les portions en plus se paient sur chacun. */
+    meals?: number
+  } = {},
 ) {
   const apiFetch = useApiFetch()
-  const { persons, extraMeals, shoppingByClient } = opts
+  const { persons, extraMeals, shoppingByClient, portions, meals } = opts
 
   const p = new URLSearchParams()
   if (persons != null) p.set('persons', String(persons))
   if (extraMeals != null) p.set('extraMeals', String(extraMeals))
   if (shoppingByClient != null) p.set('shoppingByClient', String(shoppingByClient))
+  if (portions != null) p.set('portions', String(portions))
+  if (meals != null) p.set('meals', String(meals))
   const qs = p.toString()
 
   return useQuery({
-    queryKey: ['service-offers', offerId, 'price', { persons, extraMeals, shoppingByClient }],
+    queryKey: [
+      'service-offers',
+      offerId,
+      'price',
+      { persons, extraMeals, shoppingByClient, portions, meals },
+    ],
     queryFn: () =>
       apiFetch<OfferPrice>(`/service-offers/${offerId}/price${qs ? `?${qs}` : ''}`),
     enabled: !!offerId,
     staleTime: 60_000,
+    // Un clic sur « + » ne vide pas le récapitulatif : l'ancien total reste le temps de la réponse.
+    placeholderData: (avant, requete) =>
+      requete?.queryKey[1] === offerId ? avant : undefined,
   })
 }

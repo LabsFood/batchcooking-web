@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Clock,
   Copy,
+  Flame,
   Image as ImageIcon,
   LayoutGrid,
   List,
@@ -41,7 +42,7 @@ import {
   phraseManque,
   type FiltreStatut,
 } from '@/lib/chef/plats-filtre'
-import { useVuePlats, type VuePlats } from '@/lib/chef/vue-plats'
+import { useVue, type Vue } from '@/lib/chef/vue'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { refLabel, useAllergens, useDiets, useDishCategories } from '@/lib/api/referentials'
 import {
@@ -102,7 +103,7 @@ const STATUS_STYLE: Record<DishStatus, { dot: string; text: string }> = {
   archived: { dot: 'bg-ink-soft/40', text: 'text-ink-soft' },
 }
 
-const VUES: Onglet<VuePlats>[] = [
+const VUES: Onglet<Vue>[] = [
   { id: 'cartes', label: 'Cartes', Icon: LayoutGrid },
   { id: 'liste', label: 'Liste', Icon: List },
 ]
@@ -167,7 +168,7 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   // Retour de recette du 26/11 : retrouver un plat parmi beaucoup.
   const [recherche, setRecherche] = useState('')
   const [statut, setStatut] = useState<FiltreStatut>('tous')
-  const [vue, setVue] = useVuePlats()
+  const [vue, setVue] = useVue('plats')
   const champRecherche = useRef<HTMLInputElement>(null)
 
   if (query.isPending) return <TabSkeleton layout="plats" />
@@ -1918,6 +1919,12 @@ function SuggestionCard({
           >
             {dish.name}
           </button>
+          {/* Mis en vedette par l'équipe dans la console : l'API l'envoie en tête. */}
+          {dish.isFeatured && (
+            <span className="status status-warn">
+              <Flame className="h-4 w-4" aria-hidden /> Vedette
+            </span>
+          )}
           {dish.category && (
             <span className="rounded-lg bg-cream-soft px-2 py-0.5 text-xs font-semibold text-ink-mid">
               {refLabel(categoryList, dish.category)}
