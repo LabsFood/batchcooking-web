@@ -55,8 +55,10 @@ import { useToast } from '@/components/shared/Toaster'
    - le batch cooker (cas 1) : il envoie la liste, le client coche ce qu'il a
      déjà, commente une ligne et lui renvoie sa liste finale, autant de fois
      qu'il veut jusqu'à midi la veille. Tout part à l'API ;
-   - le client lui-même (cas 2) : la liste est son outil. « J'ai déjà » vit
-     dans la page, le temps de faire ses courses, et les enseignes sont des
+   - le client lui-même (cas 2) : la liste est son outil. Rien ne lui est
+     envoyé : il la lit telle qu'elle est, les corrections du batch cooker
+     comprises, et ce que celui-ci apporte est à part. « J'ai déjà » vit dans
+     la page, le temps de faire ses courses, et les enseignes sont des
      liens vers des drives, pas des données prétendues.
    ───────────────────────────────────────────────────────────────────────────── */
 
@@ -177,6 +179,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
 
   const store = STORES.find((s) => s.id === storeId)!
   const groupes = courses.data?.groups ?? []
+  const apportes = courses.data?.providedByChef ?? []
   const total = groupes.reduce((n, g) => n + g.lines.length, 0)
   const restants = total - possedes.length
 
@@ -281,7 +284,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
           si votre batch cooker ne les a pas encore renseignées, elle apparaîtra
           dès qu’il l’aura fait.
         </p>
-      ) : groupes.length === 0 ? (
+      ) : groupes.length === 0 && apportes.length === 0 ? (
         <p className="rounded-2xl card-shell p-8 text-center text-sm text-ink-mid">
           Aucun ingrédient pour l’instant : les recettes de cette session ne sont
           pas encore détaillées.
@@ -353,6 +356,8 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
           ))}
         </div>
       )}
+
+      <Apportes lignes={apportes} />
 
       <p className="text-center text-xs text-ink-soft print:hidden">
         Cochez « j’ai déjà » pour retirer un article de l’export.
@@ -728,26 +733,32 @@ function Reponse({
         </div>
       )}
 
-      {apportes.length > 0 && (
-        <section className="rounded-2xl card-shell p-5">
-          <h3 className="mb-1 flex items-center gap-1 font-display text-base font-bold text-navy">
-            Apporté par votre batch cooker
-            <InfoPopover label="Pourquoi ces produits ne sont pas à cocher ?">
-              Votre batch cooker a ces produits de base chez lui et les apporte : vous
-              n’avez rien à acheter ni à cocher.
-            </InfoPopover>
-          </h3>
-          <ul className="space-y-1">
-            {apportes.map((l) => (
-              <li key={cle(l)} className="flex justify-between gap-3 px-3 py-1.5 text-sm text-ink-mid">
-                <span>{l.name}</span>
-                <span className="tabular-nums shrink-0 text-xs text-ink-soft">{quantite(l)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Apportes lignes={apportes} />
     </div>
+  )
+}
+
+/** Ce que le batch cooker apporte : à lire, jamais à acheter ni à cocher. */
+function Apportes({ lignes }: { lignes: MissionLine[] }) {
+  if (lignes.length === 0) return null
+  return (
+    <section className="rounded-2xl card-shell p-5">
+      <h3 className="mb-1 flex items-center gap-1 font-display text-base font-bold text-navy">
+        Apporté par votre batch cooker
+        <InfoPopover label="Pourquoi ces produits ne sont pas à cocher ?">
+          Votre batch cooker a ces produits de base chez lui et les apporte : vous
+          n’avez rien à acheter ni à cocher.
+        </InfoPopover>
+      </h3>
+      <ul className="space-y-1">
+        {lignes.map((l) => (
+          <li key={cle(l)} className="flex justify-between gap-3 px-3 py-1.5 text-sm text-ink-mid">
+            <span>{l.name}</span>
+            <span className="tabular-nums shrink-0 text-xs text-ink-soft">{quantite(l)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
