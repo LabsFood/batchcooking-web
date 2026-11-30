@@ -9,6 +9,11 @@ import type { FAQSource } from './types'
  * ce jour-là (le serveur coupait la connexion), son contenu est à relire.
  */
 export const SOURCES = {
+  // Avis en ligne (D. 111-16 à D. 111-19), en vigueur depuis le 01/01/2018.
+  consoAvisEnLigne: {
+    label: 'INC : avis en ligne, ce qui change au 1er janvier 2018 (art. D. 111-16 et suivants)',
+    href: 'https://www.inc-conso.fr/content/avis-en-ligne-ce-qui-change-au-1er-janvier-2018',
+  },
   cgi199sexdecies: {
     label: 'Code général des impôts, art. 199 sexdecies (Légifrance)',
     href: 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053543952',

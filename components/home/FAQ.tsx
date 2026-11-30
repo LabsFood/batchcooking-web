@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, ExternalLink, Mail, Minus, Phone, Plus } from 'lucide-react'
@@ -23,6 +23,19 @@ export default function FAQ({ variant = 'accueil' }: { variant?: 'accueil' | 'co
   const complete = variant === 'complete'
   const [ouverte, setOuverte] = useState<string | null>(null)
   const bascule = (id: string) => setOuverte(ouverte === id ? null : id)
+
+  // Un lien vers une question (« /faq#avis-controles », depuis le « ? » des avis)
+  // l'ouvre et y mène : sans cela, l'ancre tombait sur une question fermée.
+  useEffect(() => {
+    if (!complete) return
+    const id = window.location.hash.slice(1)
+    if (!id || !FAQ_SECTIONS.some((s) => s.questions.some((q) => q.id === id))) return
+    const frame = requestAnimationFrame(() => {
+      setOuverte(id)
+      document.getElementById(`question-${id}`)?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [complete])
 
   return (
     <section id="faq" className="section-padding section-paper">
@@ -148,7 +161,8 @@ function Item({
 }) {
   return (
     <div
-      className={`overflow-hidden rounded-2xl border transition-colors duration-300 ${
+      id={`question-${question.id}`}
+      className={`scroll-mt-28 overflow-hidden rounded-2xl border transition-colors duration-300 ${
         ouverte
           ? 'border-terra bg-cream'
           : 'border-[rgba(31,42,55,0.08)] bg-paper hover:border-[rgba(243,156,18,0.45)]'

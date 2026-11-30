@@ -139,6 +139,25 @@ export const FAQ_SECTIONS: FaqSection[] = [
         },
       },
       {
+        id: 'avis-controles',
+        question: 'Comment les avis sont-ils contrôlés ?',
+        reponse: {
+          texte:
+            'Chaque avis affiché sur un batch cooker porte la mention « Avis vérifié » : il vient d’un client dont la prestation a été réservée et payée sur Lab’s Food. Voici comment nous les traitons.',
+          liste: [
+            'Qui peut écrire : seul le client de la prestation, une fois, dans les 30 jours qui suivent. Nous l’y invitons par e-mail le lendemain, et le lui rappelons le dernier jour.',
+            'Publication : immédiate, sans relecture préalable, avec le prénom du client, sa note, la date de la prestation et son commentaire s’il en a écrit un. Un avis publié ne se modifie plus.',
+            'Contrepartie : aucune. Un avis n’est jamais rémunéré ni récompensé, et le batch cooker ne choisit pas qui il invite.',
+            'Ordre : du plus récent au plus ancien, jamais trié selon la note. La note moyenne s’affiche à partir de 3 avis et tient compte de tous les avis publiés.',
+            'Réponse : le batch cooker peut répondre une fois, publiquement, sous l’avis.',
+            'Retrait : ni le batch cooker ni Lab’s Food ne suppriment un avis parce qu’il est négatif. Un avis signalé reste en ligne pendant l’examen. Il n’est masqué que s’il est manifestement illicite, diffamatoire, injurieux, s’il contient des données personnelles ou s’il ne concerne pas la prestation. Son auteur reçoit alors le motif par e-mail.',
+          ],
+          apres:
+            'Si votre avis a été masqué et que vous pensez que c’est une erreur, répondez à l’e-mail qui vous l’annonce : nous réexaminons la décision.',
+        },
+        sources: [SOURCES.consoAvisEnLigne],
+      },
+      {
         id: 'garder-le-meme',
         question: 'Puis-je garder le même batch cooker chaque semaine ?',
         reponse: {

@@ -114,6 +114,10 @@ export default function Testimonials() {
           <p className="mt-4 leading-relaxed text-ink-mid">
             Nos clients racontent leurs plats et leur semaine cuisinée à la maison.
           </p>
+          <p className="mt-2 text-xs text-ink-soft">
+            Témoignages recueillis avant l’ouverture de la plateforme, non vérifiés par une
+            réservation.
+          </p>
         </motion.div>
 
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
@@ -252,7 +256,8 @@ export default function Testimonials() {
                     {t.clientName}
                     {t.clientCity && <span className="font-normal text-ink-soft"> · {t.clientCity}</span>}
                   </span>
-                  {t.verified && <span className="text-xs text-ink-soft">Avis vérifié</span>}
+                  {/* Pas de « Avis vérifié » ici : ces témoignages ne viennent pas d'une
+                      réservation sur la plateforme (Code de la consommation, D. 111-17). */}
                 </figcaption>
               </motion.figure>
             </AnimatePresence>
@@ -333,7 +338,8 @@ function TousLesAvis({
             <div>
               <Dialog.Title className="font-display text-xl font-bold text-navy">Tous les avis</Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-ink-soft">
-                {TESTIMONIALS.length} clients racontent Lab&apos;s Food.
+                {TESTIMONIALS.length} clients racontent Lab&apos;s Food. Témoignages recueillis avant
+                l’ouverture de la plateforme, non vérifiés par une réservation.
               </Dialog.Description>
             </div>
             <Dialog.Close

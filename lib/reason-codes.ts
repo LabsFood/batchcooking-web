@@ -79,6 +79,12 @@ export const REASON_TEXT = {
     'Cette formule a un nombre de plats fixe : elle ne prend pas de plat en plus.',
   GEO_UNAVAILABLE:
     'La vérification de l’adresse est momentanément indisponible. Réessayez dans quelques minutes.',
+  // Avis clients (FLOW-06).
+  ALREADY_REVIEWED: 'Vous avez déjà donné votre avis sur cette prestation.',
+  REVIEW_WINDOW_CLOSED: 'Le délai de 30 jours pour noter cette prestation est passé.',
+  BOOKING_NOT_COMPLETED: 'Une prestation se note une fois réalisée.',
+  ALREADY_REPLIED: 'Vous avez déjà répondu à cet avis.',
+  ALREADY_REPORTED: 'Vous avez déjà signalé cet avis : l’équipe l’examine.',
 } as const
 
 /** Les allergènes d'un ingrédient sont exigés (ou « aucun ») : la phrase du dialogue, de la page et de leurs refus. */

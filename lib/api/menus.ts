@@ -61,8 +61,9 @@ export interface WeekChef {
   /** Plus affiché depuis le 26/11 (retour de recette). */
   newcomer: boolean
   avatarUrl: string | null
-  /** `null` tant qu'il n'y a pas d'avis : le module est hors MVP. */
+  /** La moyenne des avis publiés, `null` sous 3 avis (un seul 5 ★ ne fait pas « 5,0 »). */
   rating: number | null
+  /** Les avis publiés ; `null` sur une API antérieure au module d'avis. */
   reviewCount: number | null
   /** Vide : le champ existe, l'API ne le remplit pas encore (BLK-17). */
   languages: string[]

@@ -1,5 +1,7 @@
 'use client'
 
+import { ChefReviews } from '@/components/reviews/ChefReviews'
+import { ratingLabel } from '@/lib/api/reviews'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -1387,7 +1389,7 @@ export function MenuCard({
             {menu.chef.rating != null && (
               <span className="inline-flex items-center gap-1">
                 <Star className="h-3 w-3 fill-amber text-amber" aria-hidden />
-                <span className="font-semibold text-navy">{menu.chef.rating}</span>
+                <span className="font-semibold text-navy">{ratingLabel(menu.chef.rating)}</span>
                 {menu.chef.reviewCount != null && ` (${menu.chef.reviewCount} avis)`}
               </span>
             )}
@@ -1694,7 +1696,7 @@ export function MenuDialog({
                     {[
                       menu.chef.displayName,
                       lieuDuChef(menu.chef),
-                      menu.chef.rating != null ? `${menu.chef.rating}/5` : null,
+                      menu.chef.rating != null ? `${ratingLabel(menu.chef.rating)}/5` : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -1912,17 +1914,14 @@ function ChefPanel({ card }: { card: WeekCard }) {
         </p>
       )}
 
-      {card.chef.rating != null ? (
-        <p className="mt-3 flex items-center gap-1.5 text-sm">
-          <Star className="h-4 w-4 fill-amber text-amber" aria-hidden />
-          <span className="font-semibold tabular-nums text-navy">{card.chef.rating}/5</span>
-          {card.chef.reviewCount != null && (
-            <span className="text-ink-soft">({card.chef.reviewCount} avis)</span>
-          )}
-        </p>
-      ) : (
-        <p className="mt-3 text-[13px] text-ink-soft">Pas encore d’avis.</p>
-      )}
+      {/* Avis clients : la note (dès 3 avis), le « ? » du contrôle et les deux
+          derniers, la suite à la demande. */}
+      <ChefReviews
+        chefId={card.chef.id}
+        firstName={card.chef.displayName.split(/\s+/)[0]}
+        rating={card.chef.rating}
+        reviewCount={card.chef.reviewCount}
+      />
 
       {/*
         Les tarifs, que la carte ouverte ne portait pas.

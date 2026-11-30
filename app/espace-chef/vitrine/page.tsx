@@ -26,6 +26,7 @@ import { applicationAnswers, useChefApplication } from '@/lib/api/chef-documents
 import { useLanguages } from '@/lib/api/referentials'
 import MultiSelect from '@/components/shared/MultiSelect'
 import VitrineDuMois from '@/components/chef/VitrineDuMois'
+import { ratingLabel, useReceivedReviews } from '@/lib/api/reviews'
 import type { ChefProfile } from '@/lib/api/types'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -472,11 +473,8 @@ export default function ChefShowcasePage() {
                 </div>
               </div>
 
-              {/* La note vient des avis : pas d'endpoint, donc pas de note. */}
-              <p className="mb-4 inline-flex items-center gap-1.5 text-xs text-ink-soft">
-                <Star className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                Pas encore d’avis
-              </p>
+              {/* La note vient des avis publiés, comme sur la fiche publique. */}
+              <VitrineRating />
 
               {bio.trim() ? (
                 <p className="mb-4 text-[13px] leading-relaxed text-ink-mid">
@@ -626,5 +624,30 @@ function Langues({
         className="max-w-md"
       />
     </div>
+  )
+}
+
+/** La note de l'aperçu : la même que la fiche publique (dès 3 avis publiés). */
+function VitrineRating() {
+  const reviews = useReceivedReviews(1)
+  const summary = reviews.data?.summary
+  const count = summary?.reviewCount ?? 0
+  return (
+    <p className="mb-4 inline-flex items-center gap-1.5 text-xs text-ink-soft">
+      <Star
+        className={`h-3.5 w-3.5 shrink-0 ${count > 0 ? 'fill-amber text-amber' : ''}`}
+        aria-hidden
+      />
+      {count === 0 ? (
+        'Pas encore d’avis'
+      ) : (
+        <>
+          {summary?.rating != null && (
+            <span className="font-semibold text-navy">{ratingLabel(summary.rating)}/5 ·</span>
+          )}
+          {count} avis vérifié{count > 1 ? 's' : ''}
+        </>
+      )}
+    </p>
   )
 }
