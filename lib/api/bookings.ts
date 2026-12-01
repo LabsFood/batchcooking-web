@@ -276,6 +276,28 @@ export function useMyBookings(q: BookingQuery = {}) {
   })
 }
 
+/**
+ * Toutes mes sessions, page après page (refonte du 01/12) : la recherche de
+ * « Mes sessions » porte sur tout l'historique, pas seulement les 50 premières.
+ * Même clé de départ que `useMyBookings` : les invalidations les touchent toutes.
+ */
+export function useAllMyBookings() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'bookings', 'toutes'],
+    queryFn: async () => {
+      const toutes: Booking[] = []
+      for (let page = 1; page <= PAGES_MAX; page += 1) {
+        const { data, meta } = unwrap(await apiFetch<unknown>(`/me/bookings${search({ page, limit: 100 })}`))
+        toutes.push(...data)
+        if (!meta || data.length === 0 || toutes.length >= meta.total) break
+      }
+      return toutes
+    },
+  })
+}
+
 export function useMyBooking(id: string | undefined) {
   const apiFetch = useApiFetch()
   const meKey = useMeKey()
@@ -421,10 +443,11 @@ const PAGES_MAX = 10
  * plus récente, 100 au plus par page : une seule page montrerait les anciennes et
  * cacherait les prochaines, et la recherche les manquerait.
  */
-export function useAllChefBookings() {
+export function useAllChefBookings({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch()
   const meKey = useMeKey()
   return useQuery({
+    enabled,
     queryKey: [...meKey, 'chef-bookings', 'toutes'],
     queryFn: async () => {
       const toutes: Booking[] = []

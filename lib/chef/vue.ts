@@ -40,7 +40,7 @@ function abonner(changement: () => void) {
 }
 
 /** `[vue, choisir(vue)]` de cet écran, pour le compte connecté. */
-export function useVue(ecran: 'plats' | 'prestations'): [Vue, (vue: Vue) => void] {
+export function useVue(ecran: 'plats' | 'prestations' | 'sessions'): [Vue, (vue: Vue) => void] {
   const { userId } = useAuth()
   const cle = `vue-${ecran}:${userId ?? 'anonyme'}`
   // Côté serveur : les cartes, le navigateur corrige au montage.
