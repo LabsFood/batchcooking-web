@@ -56,7 +56,7 @@ import { AllergyDeclaration } from '@/components/client/AllergyDeclaration'
 import { AlerteAllergenes } from '@/components/client/AlerteAllergenes'
 import { lieuDuChef } from '@/lib/menu/lieu'
 import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reservation/alertes'
-import { comprisLabel, personnesLabel, portionsLabel, supplementsLabel } from '@/lib/offres/supplements'
+import { comprisLabel, personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
 import {
   offerEuros,
   offerSummary,
@@ -149,18 +149,10 @@ function ReservationFlow() {
   const [personnesChoisies, setPersonnesChoisies] = useState<number | null>(null)
   /** Les plats au-delà de ce que l'offre comprend. L'API les facture. */
   const [extraMeals, setExtraMeals] = useState(0)
-  /** Portions de chaque plat, choisies par le client. `null` : celles que l'offre couvre. */
-  const [portionsChoisies, setPortionsChoisies] = useState<number | null>(null)
   // Préremplie depuis le profil tant que le client n'y touche pas.
   const profil = useMeProfile()
 
   const surFiche = profil.data?.profileType === 'client' ? (profil.data.profile as ClientProfile | null) : null
-  /* Sur une offre aux portions libres, les portions de chaque plat partent du foyer
-     de la fiche (un enfant, une demi-part, arrondi au-dessus), sinon des adultes. La
-     liste de courses en suit les quantités variables. */
-  const foyer = surFiche?.householdAdults
-    ? surFiche.householdAdults + Math.ceil((surFiche.householdKids ?? 0) / 2)
-    : null
   const [rue, setRue] = useState<string | null>(null)
   const [cp, setCp] = useState<string | null>(null)
   const [ville, setVille] = useState<string | null>(null)
@@ -226,11 +218,8 @@ function ReservationFlow() {
   const pickOffer = (o: PublicServiceOffer) => {
     setOfferId(o.id)
     setCoursesParMoi(!o.shoppingIncluded)
-    // Une autre formule, d'autres personnes et portions comprises : on repart d'elles.
-    if (o.id !== offerId) {
-      setPersonnesChoisies(null)
-      setPortionsChoisies(null)
-    }
+    // Une autre formule, d'autres personnes comprises : on repart d'elles.
+    if (o.id !== offerId) setPersonnesChoisies(null)
     // Une formule à plats fixes ne vend pas de plat en plus.
     if (o.mealsIncluded) setExtraMeals(0)
     setCreneauIso('')
@@ -243,23 +232,12 @@ function ReservationFlow() {
    * arrivé, on montre le prix de l'offre seule plutôt qu'un vide — mais c'est
    * celui de l'API qui s'affiche dès qu'il répond.
    */
-  const portionsComptees = supplements?.includedPortions != null
   const tarif = useOfferPrice(offre?.id, {
     persons,
     extraMeals,
     shoppingByClient: coursesParMoi,
-    // Seulement quand l'offre les compte : sans choix, l'API prend celles qu'elle couvre.
-    ...(portionsComptees && {
-      portions: portionsChoisies ?? undefined,
-      meals: selectedMeals.length,
-    }),
   })
   const prix = tarif.data ?? null
-  const portions =
-    portionsChoisies ??
-    (portionsComptees
-      ? (prix?.coveredPortions ?? supplements?.includedPortions ?? persons)
-      : (foyer ?? persons))
 
   const allergenes = useAllergens()
   const alertes = alertesAllergenes(meals, clientProfile?.allergies ?? [], refusAllergenes)
@@ -373,18 +351,16 @@ function ReservationFlow() {
         ...(terms ? { consents: consentsOf(terms, ticks) } : {}),
         ...(selectedMeals.length > 0
           ? {
-              meals: selectedMeals.slice(0, MAX_DISHES).map((mealId) => ({
-                mealId,
-                // Sans choix du client, l'API met les portions que l'offre couvre.
-                ...(portionsComptees && portionsChoisies == null ? {} : { portions }),
-              })),
+              // 1 personne = 1 portion (MajorD, 01/12) : l'API cuisine chaque plat pour
+              // les personnes réservées, le client ne règle jamais de portions.
+              meals: selectedMeals.slice(0, MAX_DISHES).map((mealId) => ({ mealId })),
             }
           : {}),
         ...(acceptes.length > 0 ? { acknowledgedMealIds: acceptes } : {}),
       },
       {
         onSuccess: (b) => {
-          track('booking_requested', { persons, meals: selectedMeals.length, extraMeals, portions, moyen })
+          track('booking_requested', { persons, meals: selectedMeals.length, extraMeals, moyen })
           enregistrerCarte(b.id)
         },
         onError: (e) => {
@@ -640,11 +616,7 @@ function ReservationFlow() {
                     label="Personnes"
                     Icon={Users}
                     value={persons}
-                    setValue={(n) => {
-                      setPersonnesChoisies(n)
-                      // Une personne de plus apporte ses portions : on repart de ce que l'offre couvre.
-                      if (portionsComptees) setPortionsChoisies(null)
-                    }}
+                    setValue={setPersonnesChoisies}
                     min={1}
                     max={20}
                     hint={
@@ -653,22 +625,6 @@ function ReservationFlow() {
                         : undefined
                     }
                   />
-                  {/* Sans plat choisi, les portions se règlent avec le batch cooker. */}
-                  {(selectedMeals.length > 0 || !portionsComptees) && (
-                    <Stepper
-                      label="Portions par plat"
-                      Icon={UtensilsCrossed}
-                      value={portions}
-                      setValue={setPortionsChoisies}
-                      min={1}
-                      max={50}
-                      hint={
-                        prix?.coveredPortions != null
-                          ? `${portionsLabel(prix.coveredPortions)} comprise${prix.coveredPortions > 1 ? 's' : ''}`
-                          : undefined
-                      }
-                    />
-                  )}
                   {platsFixes == null && (
                     <Stepper
                       label="Plats en plus"
@@ -688,9 +644,7 @@ function ReservationFlow() {
                       : `${personnesLabel(prix.rules.includedPersons)} comprises dans la formule, puis ${offerEuros(prix.rules.extraPersonCents)} par personne. `}
                     {platsFixes == null &&
                       `Chaque plat en plus : ${offerEuros(prix.rules.extraMealCents)}. `}
-                    {portionsComptees
-                      ? 'Une personne en plus vient avec ses portions.'
-                      : 'Les portions ne changent pas le prix : elles règlent les quantités de la liste de courses.'}
+                    {`Chaque plat est préparé pour ${personnesLabel(persons)}, et la liste de courses aussi.`}
                   </p>
                 )}
 
@@ -765,7 +719,6 @@ function ReservationFlow() {
                 slot={slot}
                 persons={persons}
                 extraMeals={extraMeals}
-                portions={portions}
                 offre={offre}
                 coursesParMoi={coursesParMoi}
                 prix={prix}
@@ -1020,7 +973,6 @@ function ReservationFlow() {
                 slot={slot}
                 persons={persons}
                 extraMeals={extraMeals}
-                portions={portions}
                 offre={offre}
                 coursesParMoi={coursesParMoi}
                 prix={prix}
@@ -1345,7 +1297,6 @@ function SummaryCard({
   slot,
   persons,
   extraMeals,
-  portions,
   offre,
   coursesParMoi,
   prix,
@@ -1357,16 +1308,12 @@ function SummaryCard({
   slot: string
   persons: number
   extraMeals: number
-  /** Portions de chaque plat. */
-  portions: number
   offre: PublicServiceOffer | null
   coursesParMoi: boolean
   /** `null` tant que l'API n'a pas répondu. */
   prix: OfferPrice | null
   address?: string
 }) {
-  /** Portions de chaque plat sans supplément ; `null` : libres. */
-  const couvertes = prix?.coveredPortions ?? null
   const dateLabel = date
     ? new Date(date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
     : '—'
@@ -1405,19 +1352,6 @@ function SummaryCard({
                 : 'Au choix avec votre batch cooker'
             }
           />
-          {meals.length > 0 && (
-            <Line
-              Icon={UtensilsCrossed}
-              label={`${portionsLabel(portions)} par plat`}
-              sub={
-                couvertes == null
-                  ? 'Elles règlent les quantités de la liste de courses'
-                  : portions > couvertes
-                    ? `${portionsLabel(couvertes)} comprise${couvertes > 1 ? 's' : ''}, ${portionsLabel(portions - couvertes)} en plus`
-                    : 'Comprises dans la formule'
-              }
-            />
-          )}
           <Line Icon={CalendarRange} label={dateLabel} sub={slot || 'Créneau à choisir'} />
           <Line
             Icon={Users}
@@ -1460,12 +1394,6 @@ function SummaryCard({
                 <Row
                   label={`+ ${persons - prix.rules.includedPersons} personne${persons - prix.rules.includedPersons > 1 ? 's' : ''}`}
                   value={offerEuros(prix.extraPersonsCents)}
-                />
-              )}
-              {(prix.extraPortionsCents ?? 0) > 0 && couvertes != null && (
-                <Row
-                  label={`+ ${portionsLabel((portions - couvertes) * meals.length)}`}
-                  value={offerEuros(prix.extraPortionsCents ?? 0)}
                 />
               )}
               {prix.extraMealsCents > 0 && (

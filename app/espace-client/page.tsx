@@ -322,14 +322,14 @@ export default function DashboardOverviewPage() {
             <div className="px-5 pb-5 pt-2 lg:px-6 lg:pb-6">
               {terminees.length === 0 ? (
                 <p className="pt-1 text-sm leading-relaxed text-ink-mid">
-                  Il se remplira après votre première session : portions cuisinées, temps
+                  Il se remplira après votre première session : repas cuisinés, temps
                   gagné, crédit d’impôt.
                 </p>
               ) : (
                 <>
                   <dl className="divide-y divide-[var(--line)]">
                     <Figure label="Sessions réalisées" value={String(terminees.length)} />
-                    <Figure label="Portions cuisinées" value={String(platsCuisines)} />
+                    <Figure label="Repas cuisinés" value={String(platsCuisines)} />
                     <Figure
                       label="Temps gagné"
                       value={`${terminees.length * HEURES_PAR_SESSION} h`}

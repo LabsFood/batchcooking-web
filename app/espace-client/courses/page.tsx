@@ -28,6 +28,7 @@ import {
 } from '@/lib/api/bookings'
 import { ApiError } from '@/lib/api/client'
 import { aisleLabel, displayQuantity } from '@/lib/recipe-fields'
+import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import { reasonText } from '@/lib/reason-codes'
 import { STORES } from '@/lib/client/mock'
@@ -230,6 +231,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
               {possedes.length} déjà dans vos placards · {total} au total
               {courses.data?.persons ? ` · pour ${courses.data.persons} personnes` : ''}
             </p>
+            {courses.data?.status === 'final_sent' && <PastilleFinale />}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -259,7 +261,11 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
               {copie ? <Check className="h-4 w-4" /> : <ClipboardCopy className="h-4 w-4" />}
               {copie ? 'Liste copiée' : 'Faire mes courses'}
             </button>
-            <button onClick={() => window.print()} className="btn btn-outline text-sm">
+            <button
+              onClick={() => telechargerTexte('liste-de-courses.txt', enTexte())}
+              disabled={total === 0}
+              className="btn btn-outline text-sm disabled:opacity-50"
+            >
               <Download className="h-4 w-4" /> Exporter
             </button>
           </div>
@@ -335,6 +341,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
                         >
                           {l.name}
                           {l.optional && <OptionalBadge />}
+                          <Origine plats={l.fromDishes} />
                           {l.edited && (
                             <span
                               title="Ligne corrigée par votre batch cooker"
@@ -377,7 +384,8 @@ const TITRE: Record<ShoppingListStatus, string> = {
   preparing: 'Votre batch cooker prépare la liste',
   sent: 'Vérifiez votre liste de courses',
   update_sent: 'Votre liste a été mise à jour',
-  final_received: 'Vous avez terminé votre liste',
+  final_received: 'Vos coches sont envoyées',
+  final_sent: 'Votre liste de courses finale',
   frozen: 'Liste figée',
 }
 
@@ -507,6 +515,7 @@ function Reponse({
               {booking.startsAt ? sessionLabel(booking) : 'Prochaine session'}
             </p>
             <p className="font-display text-2xl font-bold text-navy">{TITRE[status]}</p>
+            {status === 'final_sent' && <PastilleFinale />}
             {status === 'preparing' ? (
               <p className="mt-1 text-xs text-ink-soft">
                 Vous pourrez la vérifier dès qu’il vous l’aura envoyée.
@@ -525,7 +534,11 @@ function Reponse({
             )}
             {limite && (
               <p className="mt-2 flex flex-wrap items-center gap-1 text-[13px] font-semibold text-navy">
-                {status === 'frozen' ? `Figée depuis ${limite}` : `À terminer au plus tard ${limite}`}
+                {status === 'final_sent'
+                  ? 'Figée : votre batch cooker a envoyé la version finale'
+                  : status === 'frozen'
+                    ? `Figée depuis ${limite}`
+                    : `À terminer au plus tard ${limite}`}
                 <InfoPopover label="Pourquoi cette date limite ?">
                   Jusqu’à midi la veille de la prestation, vous pouvez modifier votre
                   liste autant de fois que vous voulez. Ensuite, elle est figée : votre
@@ -547,25 +560,43 @@ function Reponse({
             )}
           </div>
 
-          {modifiable && (
-            <button
-              onClick={envoi}
-              disabled={envoyer.isPending}
-              className="btn btn-primary text-sm disabled:opacity-50"
-            >
-              {envoyer.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden />
-              )}
-              J’ai fini
-              <InfoPopover label="Que fait « J’ai fini » ?" className="text-inherit">
-                Vos coches sont déjà visibles par votre batch cooker. « J’ai fini » le
-                prévient que votre liste est complète ; vous pouvez encore la modifier
-                jusqu’à la date limite.
-              </InfoPopover>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {modifiable && (
+              <button
+                onClick={envoi}
+                disabled={envoyer.isPending}
+                className="btn btn-primary text-sm disabled:opacity-50"
+              >
+                {envoyer.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden />
+                )}
+                Envoyer mes coches
+                <InfoPopover label="Que fait « Envoyer mes coches » ?" className="text-inherit">
+                  Vos coches sont déjà visibles par votre batch cooker. « Envoyer mes
+                  coches » le prévient que vous avez terminé : il envoie ensuite la
+                  version finale de la liste, la même pour vous deux. D’ici là, vous
+                  pouvez encore la modifier.
+                </InfoPopover>
+              </button>
+            )}
+            {status !== 'preparing' && lignes.length > 0 && (
+              <button
+                onClick={() =>
+                  telechargerTexte(
+                    'liste-de-courses.txt',
+                    listeEnTexte(groupes, {
+                      ecarter: (_a, l) => !!marques[cle(l as MissionLine)]?.alreadyHave,
+                    }),
+                  )
+                }
+                className="btn btn-outline text-sm"
+              >
+                <Download className="h-4 w-4" aria-hidden /> Exporter
+              </button>
+            )}
+          </div>
         </div>
 
         <Retour onRetour={onRetour} />
@@ -581,8 +612,9 @@ function Reponse({
       {modifiable && (
         <Hint id="courses-liste-finale">
           Cochez ce que vous avez déjà, indiquez une quantité partielle ou commentez une
-          ligne : tout est enregistré au fur et à mesure. Appuyez sur « J’ai fini » quand
-          votre liste est complète.
+          ligne : tout est enregistré au fur et à mesure. Appuyez sur « Envoyer mes
+          coches » quand vous avez terminé : votre batch cooker enverra ensuite la
+          version finale.
         </Hint>
       )}
 
@@ -656,6 +688,7 @@ function Reponse({
                           >
                             {l.name}
                             {m.alreadyHave && <span className="sr-only"> (j’ai déjà)</span>}
+                            <Origine plats={l.fromDishes} />
                           </span>
                           <span className="tabular-nums shrink-0 text-xs text-ink-soft">
                             {quantite(l)}
@@ -784,7 +817,7 @@ function Plats({ booking }: { booking: Booking }) {
   return (
     <p className="mt-1 text-sm text-ink-mid">
       <span className="font-semibold text-navy">Au menu : </span>
-      {plats.map((m) => `${m.name ?? 'Plat'} (${m.portions} portion${m.portions > 1 ? 's' : ''})`).join(' · ')}
+      {plats.map((m) => m.name ?? 'Plat').join(' · ')}
     </p>
   )
 }
@@ -821,4 +854,19 @@ function sessionLabel(b: Booking): string {
   if (!b.startsAt) return bookingStatusText(b.status)
   const d = new Date(b.startsAt)
   return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · ${hour(b.startsAt)}`
+}
+
+/** La version finale envoyée par le batch cooker : figée, la même des deux côtés. */
+function PastilleFinale() {
+  return (
+    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-1 text-xs font-semibold text-mint-ink">
+      <Check className="h-3.5 w-3.5" aria-hidden /> Version finale du batch cooker
+    </span>
+  )
+}
+
+/** Les plats qui demandent la ligne, sous son nom. */
+function Origine({ plats }: { plats?: string[] }) {
+  if (!plats?.length) return null
+  return <span className="block text-[11px] font-normal text-ink-soft">{plats.join(' · ')}</span>
 }

@@ -29,7 +29,7 @@ export default function ImportReviewBanner({ data: all, mealId }: { data: Recipe
             {data.toVerify} ingrédient{(data.toVerify ?? 0) > 1 ? 's' : ''} à vérifier : reliez-les à la liste ou corrigez la quantité.
           </li>
         )}
-        {estimated.length > 0 && <li>Estimés par l’IA, à confirmer : {estimated.join(', ')}.</li>}
+        {estimated.length > 0 && <li>Estimés par Artemis, à confirmer : {estimated.join(', ')}.</li>}
         {data.warnings.slice(0, 5).map((w) => (
           <li key={w}>{w}</li>
         ))}
