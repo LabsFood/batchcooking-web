@@ -89,7 +89,7 @@ export default function StatistiquesPage() {
         />
         <KpiTile
           Icon={Soup}
-          label="Portions cuisinées"
+          label="Repas cuisinés"
           value={portions}
           loading={query.isPending}
           sub="fraîches & maison"
@@ -117,8 +117,8 @@ export default function StatistiquesPage() {
         {/* Bars chart */}
         <section className="panel p-5 lg:col-span-2 lg:p-6">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-            {/* Ce sont des portions qui sont comptées, pas des plats : le titre le dit. */}
-            <h3 className="panel-title">Portions cuisinées par semaine</h3>
+            {/* Une portion = un repas pour une personne : ce sont eux qui sont comptés. */}
+            <h3 className="panel-title">Repas cuisinés par semaine</h3>
             <span className="text-xs text-ink-soft">Sept dernières semaines</span>
           </div>
 

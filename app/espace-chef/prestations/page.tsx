@@ -12,13 +12,16 @@ import {
   Check,
   ClipboardList,
   Clock,
+  Download,
   FileText,
   History,
   Info,
   LayoutGrid,
   List,
   Loader2,
+  Lock,
   MapPin,
+  Minus,
   Plus,
   RotateCcw,
   RotateCw,
@@ -88,6 +91,8 @@ import {
   useReplyShoppingComments,
   useSaveMissionShoppingList,
   useSendMissionShoppingList,
+  useFinalizeMissionShoppingList,
+  useSetDishPortions,
   type Booking,
   type BookingStatus,
   type MissionLine,
@@ -108,6 +113,7 @@ import EatBeforeCard from '@/components/chef/prestation/EatBeforeCard'
 import GroceriesDone from '@/components/chef/prestation/GroceriesDone'
 import GroceriesChef from '@/components/chef/prestation/GroceriesChef'
 import { useGroceries } from '@/lib/api/groceries'
+import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Prestations.
@@ -1410,7 +1416,8 @@ const ETAT_LISTE: Record<ShoppingListStatus, string> = {
   preparing: 'Pas encore envoyée au client',
   sent: 'Envoyée, en attente de la réponse du client',
   update_sent: 'Mise à jour envoyée, en attente de la réponse du client',
-  final_received: 'Liste finale reçue du client',
+  final_received: 'Le client a renvoyé ses coches',
+  final_sent: 'Version finale envoyée : achetez ce qu’elle contient',
   frozen: 'Figée : achetez ce qu’elle contient',
 }
 
@@ -1427,6 +1434,8 @@ function ShoppingCard({
   const toast = useToast()
   const query = useMissionShoppingList(missionId)
   const envoyer = useSendMissionShoppingList()
+  const finaliser = useFinalizeMissionShoppingList()
+  const [aFinaliser, setAFinaliser] = useState(false)
   const groceries = useGroceries(missionId, 'chef')
   // Payées à part (carte enregistrée, mandat) : les tickets remplacent le montant libre.
   const groceriesPaidApart =
@@ -1444,6 +1453,23 @@ function ShoppingCard({
   const commentees = toutes.filter((l) => l.comment)
   const partielles = toutes.filter((l) => !l.alreadyHave && l.haveQty)
 
+  const fige = status === 'frozen' || status === 'final_sent'
+  // MajorD, 01/12 : la version finale, une fois les deux côtés cochés (ou sans réponse).
+  const peutFinaliser =
+    !fige && (liste?.shoppingByClient ? lignes > 0 : (liste?.version ?? 0) > 0)
+  const finale = () =>
+    finaliser.mutate(missionId, {
+      onSuccess: () => {
+        setAFinaliser(false)
+        toast.success('Version finale envoyée', 'La liste est figée pour vous et pour le client.')
+      },
+      onError: (e) =>
+        toast.error(
+          'La version finale n’a pas été envoyée',
+          reasonText(e instanceof ApiError ? e.body : null) ?? apiMessage(e),
+        ),
+    })
+
   const envoi = () =>
     envoyer.mutate(missionId, {
       onSuccess: () =>
@@ -1460,7 +1486,7 @@ function ShoppingCard({
       title="Liste de courses"
       action={
         <button onClick={onOpenFull} className="btn btn-outline px-3 py-1.5 text-xs">
-          Ouvrir et corriger
+          {fige ? 'Ouvrir et exporter' : 'Ouvrir et corriger'}
         </button>
       }
     >
@@ -1487,10 +1513,23 @@ function ShoppingCard({
           </p>
 
           {liste?.shoppingByClient ? (
-            <p className="mb-3 text-[12px] leading-relaxed text-ink-soft">
-              Le client fait les courses : il lit cette liste dans son espace, vos
-              corrections comprises. Rien à lui envoyer.
-            </p>
+            <div className="mb-3 rounded-xl bg-cream-soft px-3 py-2.5">
+              <p className="text-[12px] leading-relaxed text-ink-soft">
+                {status === 'final_sent'
+                  ? 'Version finale envoyée : le client fait les courses avec cette liste, figée.'
+                  : 'Le client fait les courses : il lit cette liste dans son espace, vos corrections comprises. Envoyez la version finale quand elle est prête.'}
+              </p>
+              {peutFinaliser && (
+                <button
+                  type="button"
+                  onClick={() => setAFinaliser(true)}
+                  className="btn btn-primary mt-2.5 px-3 py-1.5 text-xs"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  Envoyer la version finale de la liste de courses
+                </button>
+              )}
+            </div>
           ) : (
             <div className="mb-3 rounded-xl bg-cream-soft px-3 py-2.5">
               <p className="flex flex-wrap items-center gap-1 text-[13px] font-semibold text-navy">
@@ -1528,12 +1567,28 @@ function ShoppingCard({
               {liste?.pendingChanges && liste.changesSinceSent && (
                 <ChangesSinceSent diff={liste.changesSinceSent} />
               )}
-              {status !== 'frozen' && (
+              {status === 'final_sent' && liste?.finalSentAt && (
+                <p className="mt-0.5 text-[12px] text-ink-soft">
+                  Envoyée le {longDate(liste.finalSentAt)} à {hour(liste.finalSentAt)}. Plus
+                  rien ne change, ni chez vous ni chez le client.
+                </p>
+              )}
+              {peutFinaliser && (
+                <button
+                  type="button"
+                  onClick={() => setAFinaliser(true)}
+                  className="btn btn-primary mt-2.5 mr-2 px-3 py-1.5 text-xs"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  Envoyer la version finale de la liste de courses
+                </button>
+              )}
+              {!fige && (
                 <button
                   type="button"
                   onClick={envoi}
                   disabled={envoyer.isPending}
-                  className="btn btn-primary mt-2.5 px-3 py-1.5 text-xs disabled:opacity-50"
+                  className={`btn mt-2.5 px-3 py-1.5 text-xs disabled:opacity-50 ${peutFinaliser ? 'btn-outline' : 'btn-primary'}`}
                 >
                   {envoyer.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -1594,14 +1649,14 @@ function ShoppingCard({
                   {commentees.map((l) => (
                     <li key={`${l.name}|${l.unit}`} className="text-ink-mid">
                       <span className="font-semibold text-navy">{l.name}</span> : « {l.comment} »
-                      {!liste?.shoppingByClient && status !== 'frozen' && (
+                      {!liste?.shoppingByClient && !fige && (
                         <ReplyField
                           key={l.chefReply?.repliedAt ?? 'none'}
                           missionId={missionId}
                           line={l}
                         />
                       )}
-                      {(liste?.shoppingByClient || status === 'frozen') && l.chefReply && (
+                      {(liste?.shoppingByClient || fige) && l.chefReply && (
                         <span className="block text-ink-soft">Votre réponse : {l.chefReply.reply}</span>
                       )}
                     </li>
@@ -1623,6 +1678,20 @@ function ShoppingCard({
           </ul>
         </>
       )}
+      <ConfirmDialog
+        open={aFinaliser}
+        onClose={() => setAFinaliser(false)}
+        onConfirm={finale}
+        pending={finaliser.isPending}
+        title="Envoyer la version finale ?"
+        lead="La liste telle qu’elle est maintenant part chez le client et devient la liste de référence des courses."
+        detail={
+          liste?.shoppingByClient || liste?.marksUpdatedAt
+            ? 'Ensuite, plus rien ne change : ni vos corrections, ni les coches du client.'
+            : 'Le client n’a pas encore renvoyé ses coches. Ensuite, plus rien ne change : ni vos corrections, ni ses coches.'
+        }
+        confirmLabel="Envoyer la version finale"
+      />
     </Card>
   )
 }
@@ -1784,13 +1853,68 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
     (l) => l.name.trim() && Number.isFinite(l.qty) && l.unit.trim() && l.aisle.trim(),
   )
   const incompletes = lignes.length - valides.length
+  const status = query.data?.status ?? 'preparing'
+  // Version finale envoyée, ou date limite passée : on lit et on exporte, on ne corrige plus.
+  const fige = status === 'final_sent' || status === 'frozen'
+
+  /* Les lignes rangées par rayon, dans l'ordre des rayons du magasin : le même
+     format que chez le client. Une ligne garde son rang dans le brouillon. */
+  const ordre = aisles.map((a) => a.code)
+  const rang = (aisle: string) => (ordre.indexOf(aisle) < 0 ? 99 : ordre.indexOf(aisle))
+  const parRayon = lignes
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => rang(a.l.aisle) - rang(b.l.aisle))
+  const exporter = () => {
+    const texte = listeEnTexte(query.data?.groups ?? [], {
+      libelles: aisles,
+      titre: `Liste de courses${query.data?.persons ? ` · ${personnesLabel(query.data.persons)}` : ''}`,
+    })
+    navigator.clipboard?.writeText(texte).catch(() => {})
+    telechargerTexte('liste-de-courses.txt', texte)
+    toast.success('Liste exportée', 'Le fichier est téléchargé et le texte copié.')
+  }
+  const boutonExport = (
+    <button
+      type="button"
+      onClick={exporter}
+      disabled={modifie}
+      title={modifie ? 'Enregistrez d’abord vos corrections' : undefined}
+      className="btn btn-outline shrink-0 px-3 py-1.5 text-xs disabled:opacity-55"
+    >
+      <Download className="h-3.5 w-3.5" aria-hidden /> Exporter
+    </button>
+  )
+
+  if (fige) {
+    return (
+      <div>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <p className="max-w-prose text-[13px] leading-relaxed text-ink-mid">
+            {status === 'final_sent'
+              ? 'Version finale envoyée : la liste est figée, pour vous et pour le client.'
+              : 'Date limite passée : la liste est figée. Achetez ce qu’elle contient.'}
+          </p>
+          {boutonExport}
+        </div>
+        <ListeParRayon groups={query.data?.groups ?? []} aisles={aisles} />
+      </div>
+    )
+  }
 
   return (
     <div>
+      {(query.data?.dishes?.length ?? 0) > 0 && (
+        <PortionsParPlat
+          missionId={missionId}
+          dishes={query.data!.dishes!}
+          persons={query.data?.persons ?? null}
+          disabled={modifie}
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-prose text-[13px] leading-relaxed text-ink-mid">
-          Calculée depuis les recettes de la prestation, mise à l’échelle des
-          portions commandées.{' '}
+          La somme des fiches de courses des plats, au prorata des portions de chaque
+          plat, rangée par rayon.{' '}
           <strong className="font-semibold text-navy">
             Vos corrections survivent aux recalculs
           </strong>{' '}
@@ -1804,22 +1928,28 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
           Si la liste est déjà envoyée, le client
           ne voit vos corrections qu’après « Envoyer la mise à jour ».
         </p>
-        {query.data?.persons != null && (
-          <span className="shrink-0 rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
-            {query.data.persons} personnes
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {query.data?.persons != null && (
+            <span className="rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
+              {personnesLabel(query.data.persons)}
+            </span>
+          )}
+          {boutonExport}
+        </div>
       </div>
 
       {lignes.length === 0 ? (
         <Empty text="Aucune ligne. Les plats de cette prestation n’ont pas de recette renseignée." />
       ) : (
         <ul className="space-y-2">
-          {lignes.map((l, i) => (
-            <li
-              key={i}
-              className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-soft p-2"
-            >
+          {parRayon.map(({ l, i }, k) => (
+            <li key={i}>
+              {(k === 0 || parRayon[k - 1].l.aisle !== l.aisle) && (
+                <p className="mb-1.5 mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-ink first:mt-0">
+                  {aisleLabel(l.aisle, aisles) ?? 'Rayon à choisir'}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-soft p-2">
               <IngredientNameInput
                 value={l.name}
                 label={`Ingrédient ${i + 1}`}
@@ -1900,6 +2030,12 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
               >
                 <Trash2 className="h-4 w-4" />
               </button>
+              {(l.fromDishes?.length ?? 0) > 0 && (
+                <span className="w-full px-1 text-[11px] text-ink-soft">
+                  {l.fromDishes!.join(' · ')}
+                </span>
+              )}
+              </div>
             </li>
           ))}
         </ul>
@@ -1990,11 +2126,161 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
         pending={reset.isPending}
         tone="danger"
         title="Abandonner vos corrections ?"
-        lead="La liste redevient celle que vos recettes donnent, pour les portions commandées."
+        lead="La liste redevient celle que vos recettes donnent, pour les portions de chaque plat."
         detail="Toutes vos corrections sont perdues : les lignes ajoutées, les quantités changées et celles que vous aviez retirées."
         confirmLabel="Revenir à la liste calculée"
       />
     </div>
+  )
+}
+
+/**
+ * La liste rangée par rayon, en lecture : le même format que chez le client, avec
+ * ce qu'il a déjà barré et les plats qui demandent chaque ligne.
+ */
+function ListeParRayon({
+  groups,
+  aisles,
+}: {
+  groups: MissionShoppingList['groups']
+  aisles: { code: string; label: string }[]
+}) {
+  return (
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <section key={g.aisle}>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-ink">
+            {aisleLabel(g.aisle, aisles)}
+          </p>
+          <ul className="divide-y divide-[rgba(31,42,55,0.06)]">
+            {g.lines.map((l) => {
+              const barree = l.alreadyHave || l.providedByChef
+              return (
+                <li
+                  key={`${l.name}|${l.unit}`}
+                  className="flex items-baseline justify-between gap-3 py-2 text-[13px]"
+                >
+                  <span className={barree ? 'text-ink-soft line-through' : 'font-semibold text-navy'}>
+                    {l.name}
+                    <span className="block text-[11px] font-normal text-ink-soft no-underline">
+                      {[
+                        ...(l.fromDishes ?? []),
+                        l.alreadyHave ? 'le client l’a déjà' : null,
+                        l.providedByChef ? 'vous l’apportez' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 tabular-nums ${barree ? 'text-ink-soft line-through' : 'text-ink-mid'}`}
+                  >
+                    {displayQuantity(l.haveQty ? (l.toBuyQty ?? l.qty) : l.qty, l.unit)}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Portions par plat (MajorD, 01/12) : chaque plat est cuisiné pour les personnes
+ * réservées (1 personne = 1 portion). Le batch cooker peut en ajuster un, un gâteau
+ * entier de 7 parts pour 5 personnes ; la liste suit au prorata, le prix du client
+ * ne bouge pas.
+ */
+function PortionsParPlat({
+  missionId,
+  dishes,
+  persons,
+  disabled,
+}: {
+  missionId: string
+  dishes: NonNullable<MissionShoppingList['dishes']>
+  persons: number | null
+  disabled: boolean
+}) {
+  const toast = useToast()
+  const regler = useSetDishPortions()
+  const nombre = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+  const changer = (mealId: string, portions: number) =>
+    regler.mutate(
+      { id: missionId, mealId, portions },
+      {
+        onError: (e) =>
+          toast.error(
+            'Les portions n’ont pas été changées',
+            reasonText(e instanceof ApiError ? e.body : null) ?? apiMessage(e),
+          ),
+      },
+    )
+
+  return (
+    <section className="mb-5 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-white p-4">
+      <p className="flex items-center gap-1 font-display text-[15px] font-bold text-navy">
+        Portions par plat
+        <InfoPopover label="Comment ajuster les portions d’un plat ?">
+          Le client réserve pour des personnes : chaque plat est cuisiné pour autant de
+          portions (1 personne = 1 portion). Vous pouvez en ajuster un, par exemple
+          garder un gâteau entier de 7 parts pour 5 personnes. La liste de courses se
+          recalcule au prorata, vos corrections gardées. Le prix du client ne change
+          pas, et il ne voit que des personnes.
+        </InfoPopover>
+      </p>
+      {disabled && (
+        <p className="mt-1 text-[12px] text-ink-soft">
+          Enregistrez ou annulez vos corrections avant d’ajuster les portions.
+        </p>
+      )}
+      <ul className="mt-2 divide-y divide-[rgba(31,42,55,0.06)]">
+        {dishes.map((d) => {
+          const ajuste = persons != null && d.portions !== persons
+          return (
+            <li key={d.mealId} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-navy">{d.name}</span>
+                <span className="block text-[11px] text-ink-soft">
+                  Recette pour {nombre(d.recipePortions)} portion{d.recipePortions > 1 ? 's' : ''} ·
+                  quantités × {nombre(d.portions / (d.recipePortions || 1))}
+                  {ajuste && (
+                    <span className="ml-1.5 rounded-full bg-amber-soft px-2 py-0.5 font-semibold text-amber-ink">
+                      ajusté
+                    </span>
+                  )}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(31,42,55,0.16)] px-1.5 py-1">
+                <button
+                  type="button"
+                  disabled={disabled || regler.isPending || d.portions <= 1}
+                  onClick={() => changer(d.mealId, d.portions - 1)}
+                  aria-label={`Une portion de moins, ${d.name}`}
+                  className="hit flex h-7 w-7 items-center justify-center rounded-full text-navy disabled:opacity-40"
+                >
+                  <Minus className="h-3.5 w-3.5" aria-hidden />
+                </button>
+                <span className="min-w-20 text-center text-[13px] font-semibold tabular-nums text-navy">
+                  {nombre(d.portions)} portion{d.portions > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  disabled={disabled || regler.isPending || d.portions >= 100}
+                  onClick={() => changer(d.mealId, d.portions + 1)}
+                  aria-label={`Une portion de plus, ${d.name}`}
+                  className="hit flex h-7 w-7 items-center justify-center rounded-full text-navy disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 

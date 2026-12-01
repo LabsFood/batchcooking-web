@@ -759,19 +759,23 @@ export interface MissionLine {
   chefReply?: { reply: string; repliedAt: string } | null
   /** Vue batch cooker : « j'apporte » (produit de base qu'il a toujours). */
   providedByChef?: boolean
+  /** Les plats qui demandent cette ligne, montrés dessous, des deux côtés. */
+  fromDishes?: string[]
 }
 
 /**
  * L'échange autour de la liste (Recettes §10.7, quand le batch cooker fait les
  * courses). Calculé par l'API, jamais par nous : `preparing` (pas encore
  * envoyée), `sent`, `update_sent` (renvoyée depuis la dernière réponse du
- * client), `final_received`, `frozen` (après `deadline`, midi la veille).
+ * client), `final_received`, `final_sent` (le batch cooker a envoyé la version
+ * finale : figée des deux côtés), `frozen` (après `deadline`, midi la veille).
  */
 export type ShoppingListStatus =
   | 'preparing'
   | 'sent'
   | 'update_sent'
   | 'final_received'
+  | 'final_sent'
   | 'frozen'
 
 export interface MissionGroup {
@@ -792,6 +796,10 @@ export interface MissionShoppingList {
   version?: number
   sentAt?: string | null
   finalReceivedAt?: string | null
+  /** La version finale envoyée par le batch cooker : plus rien ne change. */
+  finalSentAt?: string | null
+  /** Vue batch cooker : chaque plat, les portions cuisinées et celles de sa recette. */
+  dishes?: MissionDish[]
   /** Recettes lot 4 : « Courses faites », et le total du ticket s'il a été saisi. */
   groceries?: Groceries
   /** Coches du client : `null` si elles ne répondent pas à la version courante. */
@@ -806,6 +814,16 @@ export interface MissionShoppingList {
   } | null
   /** Vue client : lignes apportées par le batch cooker, sans case à cocher. */
   providedByChef?: MissionLine[]
+}
+
+/** Un plat de la prestation : 1 personne = 1 portion, ajustable par le batch cooker. */
+export interface MissionDish {
+  mealId: string
+  name: string
+  /** Portions cuisinées pour la prestation (les personnes réservées, sauf ajustement). */
+  portions: number
+  /** Portions pour lesquelles la recette est écrite. */
+  recipePortions: number
 }
 
 export interface Groceries {
@@ -877,6 +895,28 @@ export const useResetMissionShoppingList = () =>
 export const useSendMissionShoppingList = () =>
   useMissionMutation<string>((f, id) =>
     f<MissionShoppingList>(`/chef-missions/${id}/shopping-list/send`, { method: 'POST' }),
+  )
+
+/**
+ * `POST /chef-missions/{id}/shopping-list/finalize` — la version finale : envoyée
+ * au client puis figée des deux côtés, quel que soit celui qui fait les courses.
+ */
+export const useFinalizeMissionShoppingList = () =>
+  useMissionMutation<string>((f, id) =>
+    f<MissionShoppingList>(`/chef-missions/${id}/shopping-list/finalize`, { method: 'POST' }),
+  )
+
+/**
+ * `PATCH /chef-missions/{id}/dish-portions` — cuisiner un plat pour d'autres
+ * portions (un gâteau entier). La liste suit au prorata ; le prix ne bouge pas.
+ */
+export const useSetDishPortions = () =>
+  useMissionMutation<{ id: string; mealId: string; portions: number }>(
+    (f, { id, mealId, portions }) =>
+      f<MissionShoppingList>(`/chef-missions/${id}/dish-portions`, {
+        method: 'PATCH',
+        body: { mealId, portions },
+      }),
   )
 
 export interface ShoppingMark {

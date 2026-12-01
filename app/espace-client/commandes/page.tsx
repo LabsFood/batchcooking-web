@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import {
   bookingMealNames,
-  bookingPortions,
   bookingLabel,
   bookingStatusText,
   bookingStatusTone,
@@ -145,7 +144,6 @@ export default function OrdersListPage() {
 
 function OrderCard({ booking: b, index }: { booking: Booking; index: number }) {
   const plats = bookingMealNames(b)
-  const portions = bookingPortions(b)
   const ttc = euros(b.amountTtc ?? b.priceCents)
   const reste = euros(b.amountAfterTax)
   const aRegler = b.status === 'pending' && !b.request
@@ -193,7 +191,7 @@ function OrderCard({ booking: b, index }: { booking: Booking; index: number }) {
           {plats.length > 0
             ? `${plats.length} plat${plats.length > 1 ? 's' : ''}`
             : 'Plats à définir'}
-          {portions > 0 && ` · ${portions} portions`}
+          {(b.persons ?? 0) > 0 && ` · pour ${b.persons} personne${(b.persons ?? 0) > 1 ? 's' : ''}`}
         </li>
         {b.city && (
           <li className="flex items-center gap-2">

@@ -34,7 +34,6 @@ import { useToast } from '@/components/shared/Toaster'
 import {
   bookingCardUrls,
   bookingLabel,
-  bookingPortions,
   euros,
   hour,
   PAYMENT_METHOD_LABEL,
@@ -169,9 +168,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
     {
       label: 'Personnes en plus',
       cents: b.extraPersonsCents ?? 0,
-      info: 'Les personnes au-delà de celles que la formule comprend, avec leurs portions.',
+      info: 'Les personnes au-delà de celles que la formule comprend.',
     },
     {
+      // Réservations d'avant le 01/12 seulement : les portions ne se facturent plus.
       label: 'Portions en plus',
       cents: b.extraPortionsCents ?? 0,
       info: 'Les portions de chaque plat au-delà de celles que la formule comprend.',
@@ -216,7 +216,6 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const creditImmediat = b.request?.paymentMethod === 'avance_immediate'
   const resteAPayer =
     b.amountTtc != null ? euros(Math.max(0, b.amountTtc - (b.paidCents ?? 0))) : null
-  const portions = bookingPortions(b)
 
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
   const aRegler = b.status === 'pending' && !b.request
@@ -353,10 +352,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   {b.chef.displayName}
                 </span>
               )}
-              {portions > 0 && (
+              {(b.persons ?? 0) > 0 && (
                 <span className="inline-flex items-center gap-1.5">
                   <UtensilsCrossed className="h-4 w-4 text-white/55" aria-hidden />
-                  {portions} portions
+                  {b.persons} personne{(b.persons ?? 0) > 1 ? 's' : ''}
                 </span>
               )}
               <span className="status status-on-dark">{bookingLabel(b)}</span>
@@ -538,8 +537,8 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     key={m.mealId}
                     className="flex items-center gap-3 rounded-2xl border border-[rgba(31,42,55,0.04)] bg-cream-soft px-4 py-3"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-soft text-xs font-bold text-amber-deep">
-                      {m.portions}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-soft text-amber-deep">
+                      <UtensilsCrossed className="h-4 w-4" aria-hidden />
                     </span>
                     <p className="min-w-0 text-sm font-semibold text-navy">
                       {m.name ?? 'Plat retiré du catalogue'}

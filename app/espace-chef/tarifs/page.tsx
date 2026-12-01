@@ -49,9 +49,7 @@ import { reasonText } from '@/lib/reason-codes'
 import {
   comprisLabel,
   LIMITES_SUPPLEMENTS,
-  partParPersonne,
   personnesLabel,
-  portionsLabel,
   supplementsLabel,
 } from '@/lib/offres/supplements'
 
@@ -64,10 +62,9 @@ import {
    des **offres** : un nom, une durée, un prix, et les courses. C'est tout le
    modèle, et c'est ce que le client choisit au moment de réserver.
 
-   Depuis le 29/11, l'offre dit aussi pour combien de **personnes** et de
-   **portions** est ce prix, et ce que coûte une de plus. Avant, une règle de la
-   console l'ajoutait sans que le batch cooker la voie, et les portions étaient
-   gratuites quel que soit leur nombre.
+   Depuis le 29/11, l'offre dit aussi pour combien de **personnes** est ce prix,
+   et ce que coûte une de plus. Depuis le 01/12 (MajorD), 1 personne = 1 portion
+   de chaque plat : plus aucune portion ne se règle ni ne se facture ici.
 
    Deux conséquences qui se voient à l'écran :
 
@@ -90,7 +87,7 @@ const VIDE: ServiceOfferInput = {
   mealsIncluded: 3,
   includedPersons: 2,
   extraPersonCents: null,
-  includedPortions: 2,
+  includedPortions: null,
   extraPortionCents: null,
   active: true,
 }
@@ -118,14 +115,12 @@ export default function ChefPricingPage() {
     !approved || (query.error instanceof ApiError && query.error.status === 403)
 
   const ouvrirNeuve = () => {
-    /* La règle de la console en point de départ, visible et modifiable. Le prix
-       d'une portion en plus ne s'invente pas : le batch cooker le dit. */
+    /* La règle de la console en point de départ, visible et modifiable. */
     const regle = rules.data?.supplements
     setBrouillon({
       ...VIDE,
       includedPersons: regle?.includedPersons ?? VIDE.includedPersons,
       extraPersonCents: regle?.extraPersonCents ?? null,
-      includedPortions: regle?.includedPersons ?? VIDE.includedPortions,
     })
     setEdite('')
   }
@@ -142,8 +137,9 @@ export default function ChefPricingPage() {
       // Ce qui s'applique aujourd'hui, la règle de la console comprise : elle se voit enfin.
       includedPersons: o.includedPersons ?? o.supplements?.includedPersons ?? null,
       extraPersonCents: o.extraPersonCents ?? o.supplements?.extraPersonCents ?? null,
-      includedPortions: o.includedPortions ?? null,
-      extraPortionCents: o.extraPortionCents ?? null,
+      // 1 personne = 1 portion (MajorD, 01/12) : les portions ne se règlent plus ici.
+      includedPortions: null,
+      extraPortionCents: null,
       active: o.active,
     })
     setEdite(o.id)
@@ -155,10 +151,9 @@ export default function ChefPricingPage() {
       name: brouillon.name.trim(),
       description: brouillon.description?.trim() || null,
       shoppingFeeCents: brouillon.shoppingIncluded ? (brouillon.shoppingFeeCents ?? 0) : 0,
-      // Des portions libres n'ont pas de prix.
-      includedPortions: brouillon.includedPortions ?? null,
-      extraPortionCents:
-        brouillon.includedPortions == null ? null : brouillon.extraPortionCents,
+      // 1 personne = 1 portion (MajorD, 01/12) : les anciennes portions sont effacées.
+      includedPortions: null,
+      extraPortionCents: null,
     }
     if (offerError(corps)) return
 
@@ -287,7 +282,6 @@ export default function ChefPricingPage() {
                               <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-ink" aria-hidden />
                               <span>
                                 {comprisLabel(o.supplements)} · {supplementsLabel(o.supplements)}
-                                {o.supplements.includedPortions == null && ' · portions libres'}
                                 {o.includedPersons == null &&
                                   o.extraPersonCents == null &&
                                   ' (règle Lab’s Food : modifiez l’offre pour fixer les vôtres)'}
@@ -494,8 +488,8 @@ function OfferForm({
           Nombre de plats
           <InfoPopover label="Pourquoi un nombre fixe ?">
             La formule est un forfait : le client choisit exactement ce nombre de
-            plats sur votre carte. Les personnes et les portions en plus se règlent
-            plus bas ; la liste de courses suit les portions.
+            plats sur votre carte. Les personnes en plus se règlent plus bas ;
+            chaque plat et sa liste de courses suivent le nombre de personnes.
           </InfoPopover>
         </span>
         <input
@@ -594,7 +588,7 @@ function OfferForm({
         </div>
       </div>
 
-      <PersonnesEtPortions value={value} onChange={onChange} />
+      <Personnes value={value} onChange={onChange} />
 
       <div className="mt-3 border-t border-[rgba(31,42,55,0.08)] pt-3">
         <label className="flex cursor-pointer items-start gap-3">
@@ -693,7 +687,7 @@ function OfferForm({
   )
 }
 
-/* ── Personnes et portions ─────────────────────────────────────────────────── */
+/* ── Personnes ─────────────────────────────────────────────────────────────── */
 
 /** Un nombre entier, ou rien : le champ vide vaut `null`. */
 function ChampNombre({
@@ -768,28 +762,24 @@ function ChampPrix({
 }
 
 /**
- * Pour combien de personnes et de portions est ce prix, et ce que coûte une de
- * plus (retour de recette du 29/11). Une personne payée en plus apporte ses
- * portions : on ne paie jamais la même portion deux fois.
+ * Pour combien de personnes est ce prix, et ce que coûte une de plus. Depuis le
+ * 01/12 (MajorD), 1 personne = 1 portion de chaque plat : le client ne voit que des
+ * personnes, les portions restent dans la fiche recette du batch cooker.
  */
-function PersonnesEtPortions({
+function Personnes({
   value,
   onChange,
 }: {
   value: ServiceOfferInput
   onChange: (v: ServiceOfferInput) => void
 }) {
-  const { includedPersons, includedPortions } = value
-  const part =
-    includedPersons && includedPortions
-      ? partParPersonne(includedPortions, includedPersons)
-      : null
+  const { includedPersons } = value
 
   return (
     <fieldset className="mt-3 border-t border-[rgba(31,42,55,0.08)] pt-3">
-      <legend className="sr-only">Personnes et portions</legend>
+      <legend className="sr-only">Personnes</legend>
       <p aria-hidden className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy">
-        <Users className="h-4 w-4 text-amber-ink" aria-hidden /> Personnes et portions
+        <Users className="h-4 w-4 text-amber-ink" aria-hidden /> Personnes
       </p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <ChampNombre
@@ -805,34 +795,11 @@ function PersonnesEtPortions({
           placeholder="18"
           onChange={(c) => onChange({ ...value, extraPersonCents: c })}
         />
-        <ChampNombre
-          label="Portions comprises, par plat"
-          value={includedPortions}
-          max={LIMITES_SUPPLEMENTS.portionsMax}
-          placeholder="Libres"
-          aide="Vide : portions libres, le client en demande autant qu’il veut au même prix."
-          onChange={(n) =>
-            onChange({
-              ...value,
-              includedPortions: n,
-              extraPortionCents: n == null ? null : value.extraPortionCents,
-            })
-          }
-        />
-        {includedPortions != null && (
-          <ChampPrix
-            label="Par portion en plus, par plat (0 pour l’offrir)"
-            cents={value.extraPortionCents}
-            placeholder="3"
-            onChange={(c) => onChange({ ...value, extraPortionCents: c })}
-          />
-        )}
       </div>
-      {part != null && includedPortions != null && includedPersons != null && (
+      {includedPersons != null && (
         <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-          {personnesLabel(includedPersons)} pour {portionsLabel(includedPortions)} de chaque
-          plat : une personne en plus apporte {portionsLabel(part)} de chaque plat, sans
-          supplément de portion.
+          Le prix couvre {personnesLabel(includedPersons)}. Chaque plat est cuisiné, et
+          ses courses calculées, pour le nombre de personnes réservé.
         </p>
       )}
     </fieldset>
