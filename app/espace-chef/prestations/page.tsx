@@ -1,8 +1,8 @@
 'use client'
 
-import { Onglets, type Onglet } from '@/components/shared/Onglets'
 import OptionalBadge from '@/components/shared/OptionalBadge'
-import { useId, useRef, useState } from 'react'
+import { Suspense, useId, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   AlertTriangle,
@@ -16,8 +16,6 @@ import {
   FileText,
   History,
   Info,
-  LayoutGrid,
-  List,
   Loader2,
   Lock,
   MapPin,
@@ -25,7 +23,6 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
-  Search,
   Send,
   Trash2,
   UserRound,
@@ -99,7 +96,21 @@ import {
   type MissionShoppingList,
   type ShoppingListStatus,
 } from '@/lib/api/bookings'
-import { etiquettes, filtrerPrestations } from '@/lib/chef/prestations-filtre'
+import {
+  A_FAIRE,
+  correspond,
+  jourComplet,
+  sections,
+  useFiltresListe,
+  useOptions,
+  type StatutConnu,
+} from '@/lib/sessions/liste'
+import { BarreSessions, ResumeFiltres, TitreMois, TitreSection } from '@/components/sessions/BarreSessions'
+import { BandeauAFaire } from '@/components/sessions/BandeauAFaire'
+import { aAccepter, reportARepondre } from '@/lib/sessions/chef'
+import { Surligne } from '@/components/sessions/Surligne'
+import { track } from '@/lib/analytics'
+import { cn } from '@/lib/utils'
 import { useVue, type Vue } from '@/lib/chef/vue'
 import { personnesLabel } from '@/lib/offres/supplements'
 import { apiMessage } from '@/lib/api/messages'
@@ -138,63 +149,116 @@ import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
    inchangés : ils vivent sur `/chef-missions/{id}/…`.
    ───────────────────────────────────────────────────────────────────────────── */
 
-type Filter = 'all' | 'upcoming' | 'history'
+/** L'étiquette lue sur la carte : c'est elle que le menu Statut filtre. */
+const etiquette = (m: Booking) =>
+  reportARepondre(m) ? 'Report à répondre' : bookingLabel(m, 'chef')
 
-const FILTERS: { id: Filter; label: string; match: (b: Booking) => boolean }[] = [
-  { id: 'all', label: 'Tout', match: () => true },
-  { id: 'upcoming', label: 'À venir', match: isBookingOpen },
-  { id: 'history', label: 'Passées', match: (b) => !isBookingOpen(b) },
+
+const DEUX_JOURS = 48 * 3600 * 1000
+
+/**
+ * Une étape à pointer bientôt : la prestation est en cours, ou réalisée et pas
+ * clôturée, ou commence dans les 48 h. Plus tôt, il n'y a rien à faire encore.
+ */
+const etapeProche = (m: Booking) =>
+  nextTransition(m) !== null &&
+  (m.status !== 'confirmed' || new Date(m.startsAt).getTime() - Date.now() < DEUX_JOURS)
+
+/** Ce qui attend un geste du batch cooker. */
+const aFaire = (m: Booking) => aAccepter(m) || reportARepondre(m) || etapeProche(m)
+
+const CATALOGUE: StatutConnu[] = [
+  { label: 'À accepter', groupe: 'faire', toujours: true },
+  { label: 'Report à répondre', groupe: 'faire' },
+  { label: 'Carte à enregistrer', groupe: 'cours' },
+  { label: 'À régler', groupe: 'cours' },
+  { label: 'Confirmée', groupe: 'cours', toujours: true },
+  { label: 'Courses en cours', groupe: 'cours', toujours: true },
+  { label: 'En cuisine', groupe: 'cours' },
+  { label: 'Réalisée', groupe: 'historique', toujours: true },
+  { label: 'Terminée', groupe: 'historique', toujours: true },
+  { label: 'Annulée', groupe: 'historique', toujours: true },
+  { label: 'Refusée', groupe: 'historique' },
+  { label: 'Sans réponse', groupe: 'historique' },
+  { label: 'En litige', groupe: 'historique', toujours: true },
 ]
 
-const VUES: Onglet<Vue>[] = [
-  { id: 'cartes', label: 'Cartes', Icon: LayoutGrid },
-  { id: 'liste', label: 'Liste', Icon: List },
+const montant = (m: Booking) => m.netCents ?? 0
+
+const textesCherches = (m: Booking) => [
+  m.client?.name,
+  m.city,
+  m.reference,
+  etiquette(m),
+  jourComplet(m.startsAt),
+  ...(m.meals ?? []).map((x) => x.name),
 ]
 
-/** L'étiquette lue sur la carte : c'est elle que les pastilles filtrent. */
-const etiquette = (m: Booking) => bookingLabel(m, 'chef')
+/** Une annulée sans rien d'encaissé ne rapporte rien : on le dit plutôt que d'afficher un net. */
+const nonRemuneree = (m: Booking) => m.status === 'cancelled' && !(m.collectedNetCents && m.collectedNetCents > 0)
 
-/** Le point de couleur d'une pastille : la famille d'état de l'étiquette. */
-const POINT: Record<string, string> = {
-  'status-ok': 'bg-mint-ink',
-  'status-warn': 'bg-amber',
-  'status-bad': 'bg-red-600',
-  '': 'bg-ink-soft',
-}
+const temps = (iso?: string | null) => (iso ? new Date(iso).getTime() : Infinity)
 
 export default function ChefMissionsPage() {
-  const [filter, setFilter] = useState<Filter>('all')
-  const [openId, setOpenId] = useState<string | null>(null)
-  // Retour de recette du 29/11 : retrouver une prestation parmi beaucoup.
-  const [recherche, setRecherche] = useState('')
-  const [statuts, setStatuts] = useState<string[]>([])
+  return (
+    <Suspense fallback={null}>
+      <Prestations />
+    </Suspense>
+  )
+}
+
+/*
+ * Le détail a sa propre adresse (`?prestation=<id>`, refonte du 01/12) : le
+ * bouton retour du navigateur revient à la liste, filtres compris.
+ */
+function Prestations() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const openId = params.get('prestation')
+  const ouvrir = (id: string) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set('prestation', id)
+    router.push(`${url.pathname}${url.search}`, { scroll: true })
+  }
+  const fermer = () => {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('prestation')
+    router.push(`${url.pathname}${url.search}`, { scroll: false })
+  }
+
+  if (openId) return <MissionDetail id={openId} onBack={fermer} />
+  return <ListePrestations ouvrir={ouvrir} />
+}
+
+function ListePrestations({ ouvrir }: { ouvrir: (id: string) => void }) {
+  const [filtres, changer] = useFiltresListe()
   const [vue, setVue] = useVue('prestations')
-  const champRecherche = useRef<HTMLInputElement>(null)
   const query = useAllChefBookings()
 
-  const missions = query.data ?? []
+  const missions = useMemo(() => query.data ?? [], [query.data])
+  const trouvees = useMemo(
+    () => missions.filter((m) => correspond(textesCherches(m), filtres.recherche)),
+    [missions, filtres.recherche],
+  )
+  const options = useOptions(trouvees, CATALOGUE, etiquette)
+  const liste = trouvees.filter((m) =>
+    !filtres.statut ? true : filtres.statut === A_FAIRE ? aFaire(m) : etiquette(m) === filtres.statut,
+  )
+  const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant)
+  const actif = filtres.recherche.trim() !== '' || filtres.statut !== null
+  const effacer = () => changer({ recherche: '', statut: null })
 
-  if (openId) {
-    return <MissionDetail id={openId} onBack={() => setOpenId(null)} />
-  }
-
-  const onglet = missions.filter(FILTERS.find((f) => f.id === filter)!.match)
-  const pastilles = etiquettes(onglet, etiquette)
-  const trouvees = filtrerPrestations(onglet, { recherche, statuts }, etiquette)
-  // L'historique se lit du plus récent au plus ancien ; l'agenda, dans l'ordre à venir.
-  const liste = filter === 'history' ? [...trouvees].reverse() : trouvees
-  const filtre = recherche.trim() !== '' || statuts.length > 0
-  const basculer = (label: string) =>
-    setStatuts((s) => (s.includes(label) ? s.filter((x) => x !== label) : [...s, label]))
-  // « Tout afficher » disparaît avec l'état vide : le curseur revient dans la recherche.
-  const toutAfficher = () => {
-    setRecherche('')
-    setStatuts([])
-    champRecherche.current?.focus()
-  }
-  const aPointer = missions.filter(
-    (m) => m.status === 'confirmed' || m.status === 'shopping',
-  ).length
+  // La plus urgente : la demande dont le délai de réponse expire le premier, puis le report, puis l'étape.
+  const urgentes = missions.filter(aFaire).sort((a, b) => {
+    const rang = (x: Booking) => (aAccepter(x) ? 0 : reportARepondre(x) ? 1 : 2)
+    const limite = (x: Booking) =>
+      aAccepter(x)
+        ? temps(x.request?.acceptBy)
+        : reportARepondre(x)
+          ? temps(x.reschedule?.expiresAt)
+          : temps(x.startsAt)
+    return rang(a) - rang(b) || limite(a) - limite(b)
+  })
 
   return (
     <ChefPage title="Prestations" subtitle="Vos sessions à venir, en cours et passées.">
@@ -212,150 +276,91 @@ export default function ChefMissionsPage() {
               <RotateCw className="h-3.5 w-3.5" aria-hidden /> Réessayer
             </button>
           </Card>
+        ) : query.isPending ? (
+          <SkeletonGroup className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <MissionCardSkeleton key={i} />
+            ))}
+          </SkeletonGroup>
+        ) : missions.length === 0 ? (
+          <Card>
+            <Empty text="Aucune prestation pour l’instant. Elles apparaîtront ici dès qu’un client réservera avec vous." />
+            <p className="mt-2 flex items-start gap-2 px-1 text-[12px] leading-relaxed text-ink-soft">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              Pour être réservable, il faut des horaires de travail posés dans votre{' '}
+              <Link href="/espace-chef/agenda" className="font-semibold text-amber-ink">
+                agenda
+              </Link>{' '}
+              — sans eux, aucun créneau n’est proposé aux clients.
+            </p>
+          </Card>
         ) : (
           <>
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="relative w-full sm:w-72">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
-                    aria-hidden
-                  />
-                  <input
-                    ref={champRecherche}
-                    type="search"
-                    value={recherche}
-                    onChange={(e) => setRecherche(e.target.value)}
-                    placeholder="Client, plat, ville, date, n°…"
-                    aria-label="Rechercher dans vos prestations"
-                    maxLength={80}
-                    className="input-base w-full pl-9"
-                  />
-                </div>
-                <Onglets
-                  label="Filtrer les prestations"
-                  value={filter}
-                  onChange={(f) => {
-                    setFilter(f)
-                    // Un statut de l'onglet quitté n'existe pas forcément dans celui-ci.
-                    setStatuts([])
-                  }}
-                  items={FILTERS.map((f) => ({
-                    id: f.id,
-                    label: f.label,
-                    count: query.isPending ? undefined : missions.filter(f.match).length,
-                  }))}
-                />
-                <Onglets
-                  label="Affichage des prestations"
-                  value={vue}
-                  onChange={setVue}
-                  items={VUES}
-                  className="sm:ml-auto"
-                />
-              </div>
+            {urgentes[0] && (
+              <BandeauPrestation
+                m={urgentes[0]}
+                ouvrir={(id) => {
+                  track('prestation_repondre', { depuis: 'bandeau', motif: aAccepter(urgentes[0]) ? 'demande' : reportARepondre(urgentes[0]) ? 'report' : 'etape' })
+                  ouvrir(id)
+                }}
+                autres={{ n: urgentes.length - 1, voir: () => changer({ statut: A_FAIRE, recherche: '' }) }}
+              />
+            )}
 
-              {/* Une seule étiquette : rien à départager. */}
-              {pastilles.length > 1 && (
-                <div role="group" aria-label="Filtrer par statut" className="flex flex-wrap gap-2">
-                  {pastilles.map((s) => {
-                    const active = statuts.includes(s.label)
-                    return (
-                      <button
-                        key={s.label}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => basculer(s.label)}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-                          active
-                            ? 'border-navy bg-navy text-white'
-                            : 'border-[var(--line-strong)] bg-paper text-ink-mid hover:border-navy hover:text-navy'
-                        }`}
-                      >
-                        <span
-                          aria-hidden
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${POINT[bookingStatusTone(s.status)] ?? POINT['']}`}
-                        />
-                        {s.label}
-                        <span className="tabular-nums opacity-70">{s.count}</span>
-                      </button>
-                    )
-                  })}
-                  {statuts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setStatuts([])}
-                      className="min-h-10 px-2 text-xs font-semibold text-ink-mid underline underline-offset-2 hover:text-navy"
-                    >
-                      Tous les statuts
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Toujours présente, remplie seulement sous un filtre : un lecteur d'écran
-                  annonce le nombre trouvé à chaque changement (WCAG 4.1.3). */}
-              <p role="status" className="text-sm tabular-nums text-ink-mid empty:hidden">
-                {!query.isPending && filtre
-                  ? `${liste.length} prestation${liste.length > 1 ? 's' : ''} trouvée${liste.length > 1 ? 's' : ''}`
-                  : ''}
-              </p>
+            <div className="space-y-2">
+              <BarreSessions
+                filtres={filtres}
+                changer={changer}
+                options={options}
+                total={trouvees.length}
+                nbAFaire={trouvees.filter(aFaire).length}
+                placeholder="Client, plat, ville, date, référence…"
+                vue={vue}
+                choisirVue={setVue}
+                ecran="prestations"
+              />
+              <ResumeFiltres n={liste.length} mot="prestation" actif={actif} effacer={effacer} />
             </div>
 
-            {query.isPending ? (
-              <SkeletonGroup className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {[0, 1, 2, 3].map((i) => (
-                  <MissionCardSkeleton key={i} />
-                ))}
-              </SkeletonGroup>
-            ) : missions.length === 0 ? (
+            {liste.length === 0 ? (
               <Card>
-                <Empty text="Aucune prestation pour l’instant. Elles apparaîtront ici dès qu’un client réservera avec vous." />
-                <p className="mt-2 flex items-start gap-2 px-1 text-[12px] leading-relaxed text-ink-soft">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                  Pour être réservable, il faut des horaires de travail posés
-                  dans votre{' '}
-                  <Link href="/espace-chef/agenda" className="font-semibold text-amber-ink">
-                    agenda
-                  </Link>{' '}
-                  — sans eux, aucun créneau n’est proposé aux clients.
-                </p>
-              </Card>
-            ) : liste.length === 0 && filtre ? (
-              <Card>
-                <Empty text="Aucune prestation ne correspond à votre recherche." />
+                <Empty
+                  text={
+                    filtres.recherche.trim()
+                      ? `Aucune prestation ne correspond à « ${filtres.recherche.trim()} ».`
+                      : 'Aucune prestation avec ce statut.'
+                  }
+                />
                 <div className="pb-2 text-center">
-                  <button type="button" onClick={toutAfficher} className="btn btn-outline text-xs">
-                    Tout afficher
+                  <button type="button" onClick={effacer} className="btn btn-outline text-xs">
+                    Effacer les filtres
                   </button>
                 </div>
               </Card>
-            ) : liste.length === 0 ? (
-              <Card>
-                <Empty text="Aucune prestation dans cette catégorie." />
-              </Card>
             ) : (
               <>
-                {aPointer > 0 && filter !== 'history' && (
-                  <p className="flex items-start gap-2 rounded-2xl bg-amber-soft/60 px-4 py-3 text-[13px] leading-relaxed text-[#8B6200]">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                    {aPointer === 1
-                      ? 'Une prestation attend que vous la fassiez avancer.'
-                      : `${aPointer} prestations attendent que vous les fassiez avancer.`}
-                  </p>
+                {aVenir.length > 0 && (
+                  <section className="space-y-3">
+                    <TitreSection
+                      titre="À venir"
+                      detail={`${aVenir.length} prestation${aVenir.length > 1 ? 's' : ''}`}
+                    />
+                    <RenduMissions vue={vue} items={aVenir} ouvrir={ouvrir} recherche={filtres.recherche} />
+                  </section>
                 )}
-                {vue === 'liste' ? (
-                  <ul className="panel divide-y divide-[var(--line)] overflow-hidden">
-                    {liste.map((m) => (
-                      <MissionRow key={m.id} mission={m} onOpen={() => setOpenId(m.id)} />
+                {nbPassees > 0 && (
+                  <section className="space-y-3">
+                    <TitreSection
+                      titre="Passées"
+                      detail={`${nbPassees} prestation${nbPassees > 1 ? 's' : ''}`}
+                    />
+                    {passees.map((g) => (
+                      <div key={g.mois} className="space-y-3">
+                        <TitreMois mois={g.mois} />
+                        <RenduMissions vue={vue} items={g.items} ouvrir={ouvrir} recherche={filtres.recherche} />
+                      </div>
                     ))}
-                  </ul>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {liste.map((m) => (
-                      <MissionCard key={m.id} mission={m} onOpen={() => setOpenId(m.id)} />
-                    ))}
-                  </div>
+                  </section>
                 )}
               </>
             )}
@@ -366,19 +371,140 @@ export default function ChefMissionsPage() {
   )
 }
 
+const quandCourt = (iso?: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString('fr-FR', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Paris',
+      })
+    : null
+
+/** Ce qu'il reste avant une limite, en heures puis en jours. */
+function resteAvant(iso?: string | null): string | null {
+  if (!iso) return null
+  const h = Math.floor((new Date(iso).getTime() - Date.now()) / 3600_000)
+  if (h < 0) return null
+  return h < 48 ? `encore ${h} h` : `encore ${Math.floor(h / 24)} jours`
+}
+
+/** La prochaine chose à faire sur cette prestation, en une phrase ; `null` s'il n'y en a pas. */
+function prochaineEtape(m: Booking): { texte: string; urgent: boolean } | null {
+  if (aAccepter(m)) {
+    const limite = quandCourt(m.request?.acceptBy)
+    return { texte: limite ? `À accepter avant le ${limite}` : 'À accepter', urgent: true }
+  }
+  if (reportARepondre(m)) return { texte: 'Accepter ou refuser le report', urgent: true }
+  if (m.reschedule?.status === 'pending') return { texte: 'Un report attend la réponse du client', urgent: false }
+  const suite = nextTransition(m)
+  if (!suite) return null
+  return { texte: `Prochaine étape : ${suite.label.toLowerCase()}`, urgent: etapeProche(m) }
+}
+
+function BandeauPrestation({
+  m,
+  ouvrir,
+  autres,
+}: {
+  m: Booking
+  ouvrir: (id: string) => void
+  autres: { n: number; voir: () => void }
+}) {
+  const client = m.client?.name ?? 'Un client'
+  const quand = longDate(m.startsAt) ?? 'une date à confirmer'
+  const portions = bookingPortions(m)
+  if (aAccepter(m)) {
+    const limite = quandCourt(m.request?.acceptBy)
+    const reste = resteAvant(m.request?.acceptBy)
+    return (
+      <BandeauAFaire
+        Icon={Clock}
+        titre={`${client} attend votre réponse`}
+        action={{ label: 'Répondre', onClick: () => ouvrir(m.id) }}
+        autres={autres}
+      >
+        Demande pour le <strong className="font-semibold text-navy">{quand}</strong>
+        {portions > 0 ? ` · ${portions} portions` : ''}
+        {limite ? (
+          <>
+            {' · '}à accepter avant le <strong className="font-semibold text-navy">{limite}</strong>
+            {reste ? `, ${reste}` : ''}
+          </>
+        ) : null}
+        .
+      </BandeauAFaire>
+    )
+  }
+  if (reportARepondre(m)) {
+    return (
+      <BandeauAFaire
+        Icon={CalendarClock}
+        titre={`${client} propose un report`}
+        action={{ label: 'Voir le report', onClick: () => ouvrir(m.id) }}
+        autres={autres}
+      >
+        La session du <strong className="font-semibold text-navy">{quand}</strong> passerait au{' '}
+        <strong className="font-semibold text-navy">{longDate(m.reschedule?.to) ?? 'nouveau créneau'}</strong>.
+      </BandeauAFaire>
+    )
+  }
+  const suite = nextTransition(m)
+  return (
+    <BandeauAFaire
+      Icon={ClipboardList}
+      titre={`${client} · ${quand}`}
+      action={{ label: 'Ouvrir la prestation', onClick: () => ouvrir(m.id) }}
+      autres={autres}
+    >
+      Prochaine étape : <strong className="font-semibold text-navy">{suite?.label.toLowerCase()}</strong>.
+    </BandeauAFaire>
+  )
+}
+
+function RenduMissions({
+  vue,
+  items,
+  ouvrir,
+  recherche,
+}: {
+  vue: Vue
+  items: Booking[]
+  ouvrir: (id: string) => void
+  recherche: string
+}) {
+  if (vue === 'liste') {
+    return (
+      <ul className="panel divide-y divide-[var(--line)] overflow-hidden">
+        {items.map((m) => (
+          <MissionRow key={m.id} mission={m} onOpen={() => ouvrir(m.id)} recherche={recherche} />
+        ))}
+      </ul>
+    )
+  }
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {items.map((m) => (
+        <MissionCard key={m.id} mission={m} onOpen={() => ouvrir(m.id)} recherche={recherche} />
+      ))}
+    </div>
+  )
+}
+
 // ── La carte d'une prestation ───────────────────────────────────────────────
 
-/** Même découpage que `MissionCard` : client + statut, date, plats, pied avec le bouton. */
+/** Même découpage que `MissionCard` : référence, client, date ; statut et net à droite ; pied. */
 function MissionCardSkeleton() {
   return (
     <SkeletonCard className="flex flex-col rounded-2xl p-5 lg:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1.5">
-          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-7 w-40" />
           <Skeleton className="h-5 w-56 max-w-full" />
-          <Skeleton className="h-4 w-40" />
         </div>
-        <Skeleton className="h-12 w-20" />
+        <Skeleton className="h-12 w-24" />
       </div>
       <div className="mt-3 flex gap-1.5">
         <Skeleton className="h-6 w-24 rounded-full" />
@@ -392,118 +518,195 @@ function MissionCardSkeleton() {
   )
 }
 
-function MissionCard({ mission: m, onOpen }: { mission: Booking; onOpen: () => void }) {
+function NetPrestation({ m, compact }: { m: Booking; compact?: boolean }) {
+  if (nonRemuneree(m)) return <p className={cn('whitespace-nowrap text-sm text-ink-soft', compact && 'text-right')}>Non rémunérée</p>
+  const net = euros(m.netCents)
+  if (!net) return null
+  return (
+    <div className="text-right">
+      <p
+        className={cn(
+          'font-display font-bold tabular-nums text-navy',
+          compact ? 'text-[15px]' : 'text-xl',
+        )}
+      >
+        {net}
+      </p>
+      {!compact && (
+        <p className="text-[11px] text-ink-soft">{m.commissionEstimated ? 'net estimé' : 'net perçu'}</p>
+      )}
+    </div>
+  )
+}
+
+function MissionCard({
+  mission: m,
+  onOpen,
+  recherche,
+}: {
+  mission: Booking
+  onOpen: () => void
+  recherche: string
+}) {
   const portions = bookingPortions(m)
   const plats = (m.meals ?? []).map((x) => x.name).filter(Boolean) as string[]
-  const net = euros(m.netCents)
-  const suite = nextTransition(m)
+  const etape = prochaineEtape(m)
+  const ouverte = isBookingOpen(m)
 
   return (
-    <Card className="flex flex-col">
+    <Card className={cn('flex flex-col', aAccepter(m) && 'ring-2 ring-amber', !ouverte && 'bg-[#FDFDFE]')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <p className="font-display text-lg font-bold text-navy">
-              {m.client?.name ?? 'Client'}
+          {m.reference && (
+            <p className="font-mono text-xs text-ink-soft">
+              <Surligne texte={m.reference} recherche={recherche} />
             </p>
-            <span className={`status ${bookingStatusTone(m.status)}`}>
-              {bookingLabel(m, 'chef')}
-            </span>
-          </div>
+          )}
+          <p className="mt-0.5 font-display text-lg font-bold text-navy">
+            <Surligne texte={m.client?.name ?? 'Client'} recherche={recherche} />
+          </p>
           <p className="text-sm cap-first text-ink-mid">
             {longDate(m.startsAt) ?? 'Date à confirmer'}
             {slot(m) ? ` · ${slot(m)}` : ''}
           </p>
-          <p className="mt-1 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-            {m.city && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5" aria-hidden /> {m.city}
-              </span>
-            )}
-            {portions > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5" aria-hidden /> {portions} portions
-              </span>
-            )}
-            {m.reference && <span className="font-mono">{m.reference}</span>}
-          </p>
         </div>
-        {net && (
-          <div className="shrink-0 text-right">
-            <p className="text-xs uppercase tracking-wide text-ink-soft">
-              {m.commissionEstimated ? 'Net estimé' : 'Net perçu'}
-            </p>
-            <p className="font-display text-xl font-bold text-navy">{net}</p>
-          </div>
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <span className={`status ${reportARepondre(m) ? 'status-warn' : bookingStatusTone(m.status)}`}>
+            {etiquette(m)}
+          </span>
+          <NetPrestation m={m} />
+        </div>
       </div>
 
-      {plats.length > 0 && (
+      <p className="mt-2 inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-mid">
+        {m.city && (
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-4 w-4 text-ink-soft" aria-hidden />
+            <Surligne texte={m.city} recherche={recherche} />
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1.5">
+          <UtensilsCrossed className="h-4 w-4 text-ink-soft" aria-hidden />
+          {plats.length} plat{plats.length > 1 ? 's' : ''}
+          {portions > 0 ? ` · ${portions} portions` : ''}
+        </span>
+      </p>
+
+      {ouverte && plats.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {plats.map((nom) => (
             <span key={nom} className="rounded-full bg-cream-soft px-2.5 py-1 text-xs text-navy">
-              {nom}
+              <Surligne texte={nom} recherche={recherche} />
             </span>
           ))}
         </div>
       )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(31,42,55,0.08)] pt-3">
-        <p className="text-xs text-ink-soft">
-          {m.reschedule?.status === 'pending'
-            ? 'Un report attend une réponse'
-            : suite
-              ? `Prochaine étape : ${suite.label.toLowerCase()}`
-              : ' '}
+        <p className={cn('text-[13px]', etape?.urgent ? 'font-semibold text-amber-ink' : 'text-ink-soft')}>
+          {etape?.texte ?? ' '}
         </p>
-        <button onClick={onOpen} className="btn btn-outline px-4 py-2 text-xs">
-          Ouvrir
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button onClick={onOpen} className="btn btn-ghost px-4 py-2 text-xs">
+            Ouvrir
+          </button>
+          {(aAccepter(m) || reportARepondre(m)) && (
+            <button
+              onClick={() => {
+                track('prestation_repondre', { depuis: 'carte', motif: aAccepter(m) ? 'demande' : 'report' })
+                onOpen()
+              }}
+              className="btn btn-outline px-4 py-2 text-xs"
+            >
+              Répondre
+            </button>
+          )}
+        </div>
       </div>
     </Card>
   )
 }
 
-/** La même prestation en une ligne : de quoi la reconnaître et l'ouvrir. */
-function MissionRow({ mission: m, onOpen }: { mission: Booking; onOpen: () => void }) {
-  const plats = (m.meals ?? []).map((x) => x.name).filter(Boolean) as string[]
-  const net = euros(m.netCents)
+/** La même prestation en une ligne : un tableau sur ordinateur, compacte sur téléphone. */
+function MissionRow({
+  mission: m,
+  onOpen,
+  recherche,
+}: {
+  mission: Booking
+  onOpen: () => void
+  recherche: string
+}) {
+  const plats = (m.meals ?? []).map((x) => x.name).filter(Boolean)
+  const portions = bookingPortions(m)
   const client = m.client?.name ?? 'Client'
+  const etape = prochaineEtape(m)
+  const court = m.startsAt
+    ? new Date(m.startsAt).toLocaleDateString('fr-FR', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'Europe/Paris',
+      })
+    : 'À confirmer'
 
   return (
-    <li className="row-link flex-wrap">
-      <div className="min-w-0 flex-1 basis-64">
-        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="font-display text-base font-bold leading-tight text-navy">{client}</span>
-          <span className={`status ${bookingStatusTone(m.status)}`}>{etiquette(m)}</span>
+    <li
+      className={cn(
+        'relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-cream-soft md:grid-cols-[7.5rem_minmax(0,1fr)_9rem_7.5rem_7.5rem_10.5rem_minmax(10rem,1fr)] lg:px-5',
+        aAccepter(m) && 'bg-[#FFFBF2] shadow-[inset_3px_0_0_var(--amber)]',
+      )}
+    >
+      <div className="min-w-0">
+        {/* Toute la ligne ouvre la prestation. */}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Ouvrir la prestation de ${client}`}
+          className="text-left font-display text-[15px] font-bold cap-first text-navy after:absolute after:inset-0"
+        >
+          {court}
+        </button>
+        <p className="text-xs tabular-nums text-ink-soft">{slot(m)}</p>
+      </div>
+      <div className="col-span-2 min-w-0 text-sm text-ink-mid md:col-span-1">
+        <p className="truncate font-semibold text-navy md:font-normal md:text-ink-mid">
+          <Surligne texte={client} recherche={recherche} />
+          {m.city && (
+            <span className="font-normal text-ink-soft md:hidden">
+              {' · '}
+              <Surligne texte={m.city} recherche={recherche} />
+            </span>
+          )}
         </p>
-        <p className="mt-1 text-sm cap-first text-ink-mid">
-          {longDate(m.startsAt) ?? 'Date à confirmer'}
-          {slot(m) ? ` · ${slot(m)}` : ''}
-          {m.city ? ` · ${m.city}` : ''}
-        </p>
-        {plats.length > 0 && (
-          <p className="mt-0.5 truncate text-xs text-ink-soft" title={plats.join(', ')}>
-            {plats.join(', ')}
+        {m.city && (
+          <p className="hidden truncate text-xs text-ink-soft md:block">
+            <Surligne texte={m.city} recherche={recherche} />
           </p>
         )}
       </div>
-      <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
-        <p className="text-xs text-ink-soft sm:text-right">
-          {net && (
-            <span className="block font-display text-base font-bold tabular-nums text-navy">
-              {net}
-            </span>
-          )}
-          {m.reference && <span className="font-mono">{m.reference}</span>}
+      <p className="hidden font-mono text-xs text-ink-soft md:block">
+        {m.reference && <Surligne texte={m.reference} recherche={recherche} />}
+      </p>
+      <p className="hidden text-sm text-ink-mid md:block">
+        {plats.length} plat{plats.length > 1 ? 's' : ''}
+        {portions > 0 ? ` · ${portions} port.` : ''}
+      </p>
+      <div className="hidden md:block">
+        <NetPrestation m={m} compact />
+      </div>
+      <div className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
+        <span className={`status ${reportARepondre(m) ? 'status-warn' : bookingStatusTone(m.status)}`}>
+          {etiquette(m)}
+        </span>
+      </div>
+      <div className="col-span-2 flex items-center justify-between gap-3 md:col-span-1">
+        <p className={cn('text-[13px] cap-first', etape?.urgent ? 'font-semibold text-amber-ink' : 'text-ink-soft')}>
+          {etape?.texte.replace(/^Prochaine étape : /, '') ?? '—'}
         </p>
-        <button
-          onClick={onOpen}
-          className="btn btn-outline shrink-0 text-xs"
-          aria-label={`Ouvrir la prestation de ${client}`}
-        >
-          Ouvrir
-        </button>
+        <div className="md:hidden">
+          <NetPrestation m={m} compact />
+        </div>
       </div>
     </li>
   )
