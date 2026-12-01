@@ -1,9 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { useRegionCommunes, useRegions } from '@/lib/api/referentials'
-import { ChevronDown, Loader2, MapPin, Plus, Search, X } from 'lucide-react'
+import { useCommuneSearch, useRegionCommunes, useRegions } from '@/lib/api/referentials'
+import { ChevronDown, Loader2, MapPin, Search, X } from 'lucide-react'
 import {
   METRO_REGION_CODES,
   REGIONS,
@@ -22,24 +21,10 @@ import { CheckBox } from './fields'
    Les 13 régions métropolitaines en liste, chacune dépliable sur toutes ses
    communes (`GET /referentials/regions/{code}/communes`, par ordre
    alphabétique). On coche une région entière, ou des villes précises. La
-   recherche du haut filtre la liste et interroge geo.api.gouv.fr pour
-   retrouver une commune sans savoir dans quelle région elle est : seul le
-   texte saisi est transmis, rien d'autre.
+   recherche du haut trouve une région par son nom, et n'importe quelle commune
+   de métropole par l'API (`GET /referentials/communes?q=`), rangée sous sa
+   région : seul le texte saisi est transmis, rien d'autre.
    ───────────────────────────────────────────────────────────────────────────── */
-
-interface CommuneResult {
-  nom: string
-  code: string
-  codeDepartement: string
-  codeRegion: string
-}
-
-async function searchCommunes(q: string, signal?: AbortSignal): Promise<CommuneResult[]> {
-  const url = `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&fields=nom,code,codeDepartement,codeRegion&boost=population&limit=12`
-  const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error(`geo.api.gouv.fr ${res.status}`)
-  return res.json()
-}
 
 export default function ZonePicker({
   value,
@@ -123,29 +108,22 @@ export default function ZonePicker({
         (c) => !r.cities.some((rc) => cityKey(rc) === cityKey(c)),
       )
       const all = [...r.cities, ...extra]
-      if (!q) return { region: r, cities: all, match: true }
-      const regionHit = normalize(r.label).includes(q)
-      const cities = regionHit ? all : all.filter((c) => normalize(c.name).includes(q))
-      return { region: r, cities, match: regionHit || cities.length > 0 }
+      // En recherche, une région s'affiche par son nom ; ses communes, plus bas.
+      return { region: r, cities: all, match: !q || normalize(r.label).includes(q) }
     }).filter((x) => x.match)
   }, [q, value, catalogue])
 
-  // ── Recherche distante (toutes les communes) ──────────────────────────────
-  const remote = useQuery({
-    queryKey: ['geo-communes', normalize(remoteQuery)],
-    queryFn: ({ signal }) => searchCommunes(remoteQuery, signal),
-    enabled: remoteQuery.length >= 2,
-    staleTime: 5 * 60_000,
-    retry: 0,
-  })
-
-  const listed = new Set(
-    filtered.flatMap((f) => f.cities.map((c) => normalize(`${c.dept}:${c.name}`))),
-  )
-  const others = (remote.data ?? [])
-    .filter((r) => METRO_REGION_CODES.has(r.codeRegion))
-    .filter((r) => !listed.has(normalize(`${r.codeDepartement}:${r.nom}`)))
-    .slice(0, 8)
+  // ── Recherche de communes (toutes celles de métropole, par l'API) ─────────
+  const remote = useCommuneSearch(remoteQuery)
+  const found = useMemo(() => {
+    const groups = new Map<string, City[]>()
+    for (const c of remote.data ?? []) {
+      if (!METRO_REGION_CODES.has(c.region)) continue
+      const city = { name: c.name, dept: c.department, insee: c.insee }
+      groups.set(c.region, [...(groups.get(c.region) ?? []), city])
+    }
+    return [...groups.entries()]
+  }, [remote.data])
 
   const selectedCount = value.reduce((n, z) => n + (z.wholeRegion ? 1 : z.cities.length), 0)
   const searching = q.length > 0
@@ -195,7 +173,7 @@ export default function ZonePicker({
             aria-label="Rechercher une région ou une ville"
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
-            className="w-full bg-transparent py-3.5 pl-11 pr-11 text-sm text-ink outline-none placeholder:text-ink-soft/80 focus-visible:bg-cream-soft/60"
+            className="w-full bg-transparent py-3.5 pl-11 pr-11 [&::-webkit-search-cancel-button]:appearance-none text-sm text-ink outline-none placeholder:text-ink-soft/80 focus-visible:bg-cream-soft/60"
           />
           {query && (
             <button
@@ -283,10 +261,10 @@ export default function ZonePicker({
             )
           })}
 
-          {/* Autres communes, via la recherche nationale */}
+          {/* Communes, par l'API, rangées sous leur région */}
           {searching && (
             <li className="px-4 py-3">
-              <p className="mb-2 text-xs font-semibold text-ink-mid">Autres communes</p>
+              <p className="mb-2 text-xs font-semibold text-ink-mid">Communes</p>
               {remoteQuery.length < 2 || remote.isFetching ? (
                 <p className="flex items-center gap-2 text-[13px] text-ink-soft">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Recherche en cours…
@@ -295,36 +273,28 @@ export default function ZonePicker({
                 <p className="text-[13px] text-ink-soft">
                   Recherche indisponible pour le moment. Choisissez dans la liste ou toute la région.
                 </p>
-              ) : others.length === 0 ? (
+              ) : found.length === 0 ? (
                 <p className="text-[13px] text-ink-soft">
                   {filtered.length === 0
                     ? 'Aucune commune de France métropolitaine ne correspond.'
-                    : 'Rien d’autre à proposer.'}
+                    : 'Aucune commune ne porte ce nom.'}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                  {others.map((r) => {
-                    const zone = zoneOf(r.codeRegion)
-                    return (
-                      <li key={r.code}>
-                        <button
-                          type="button"
-                          disabled={!!zone?.wholeRegion}
-                          onClick={() =>
-                            toggleCity(r.codeRegion, { name: r.nom, dept: r.codeDepartement, insee: r.code })
-                          }
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm hover:bg-cream-soft disabled:cursor-default disabled:opacity-50"
-                        >
-                          <Plus className="h-3.5 w-3.5 shrink-0 text-amber-ink" aria-hidden />
-                          <span className="min-w-0 truncate text-ink">{r.nom}</span>
-                          <span className="ml-auto shrink-0 text-xs text-ink-soft">
-                            {r.codeDepartement} · {regionLabel(r.codeRegion)}
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+                found.map(([code, cities]) => {
+                  const zone = zoneOf(code)
+                  return (
+                    <div key={code} className="mt-2.5 first-of-type:mt-0">
+                      <p className="text-xs font-semibold text-ink-mid">{regionLabel(code)}</p>
+                      <CityGrid
+                        cities={cities}
+                        zone={zone}
+                        whole={!!zone?.wholeRegion}
+                        onToggle={(city) => toggleCity(code, city)}
+                        indent={false}
+                      />
+                    </div>
+                  )
+                })
               )}
             </li>
           )}
