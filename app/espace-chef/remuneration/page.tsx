@@ -18,6 +18,7 @@ import {
 import ChefPage, { Card } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import ChefLegalForm from '@/components/chef/ChefLegalForm'
+import { StripeGuide, StripeProgress, StripeVirementsLigne } from '@/components/chef/StripeOnboarding'
 import { useToast } from '@/components/shared/Toaster'
 import { apiMessage } from '@/lib/api/messages'
 import { useAuth } from '@/lib/auth-context'
@@ -101,6 +102,8 @@ function PayoutMode() {
   const retour = useSearchParams()
   const router = useRouter()
   const traite = useRef(false)
+  // Revenu par `refresh_url` : on rouvre un lien neuf, l'encart le dit en attendant.
+  const [lienExpire, setLienExpire] = useState(() => retour.get('stripe') === 'expire')
 
   /* Retour de l'inscription Stripe (`return_url`/`refresh_url` du backend).
      `expire` : le lien a servi ou expiré, Stripe demande d'en refaire un.
@@ -122,7 +125,10 @@ function PayoutMode() {
         if (r?.url) window.location.href = r.url
         else toast.error('Stripe n’a pas renvoyé de lien')
       },
-      onError: (e) => toast.error('Le lien n’a pas pu être créé', apiMessage(e)),
+      onError: (e) => {
+        setLienExpire(false)
+        toast.error('Le lien n’a pas pu être créé', apiMessage(e))
+      },
     })
   }
 
@@ -367,13 +373,14 @@ function PayoutMode() {
                   />
                 </dl>
 
-                {!stripe.data?.payoutsEnabled && (
-                  <p className="mt-2 flex items-start gap-2 text-[12px] leading-relaxed text-amber-deep">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                    Tant que Stripe n’a pas validé votre dossier, vos prestations
-                    sont encaissées mais rien ne vous est versé.
-                  </p>
+                <StripeVirementsLigne actifs={Boolean(stripe.data?.payoutsEnabled)} />
+
+                {/* Au retour de Stripe : l'état réel du dossier et ce qui manque.
+                    Avant tout compte : ce qui attend le batch cooker chez Stripe. */}
+                {stripe.data?.onboarding && (
+                  <StripeProgress progress={stripe.data.onboarding} expire={lienExpire} />
                 )}
+                {!stripe.data?.stripeAccountId && <StripeGuide />}
 
                 {/* Empilés, et non côte à côte : `.btn` ne coupe pas ses
                     libellés, il les masque (`nowrap` + `overflow: hidden`).
@@ -393,7 +400,9 @@ function PayoutMode() {
                       ) : (
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                       )}
-                      Lier / créer mon compte Stripe
+                      {stripe.data?.stripeAccountId
+                        ? 'Reprendre mon dossier Stripe'
+                        : 'Lier / créer mon compte Stripe'}
                     </button>
                   )}
                   {stripe.data?.detailsSubmitted && (

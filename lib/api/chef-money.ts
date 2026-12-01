@@ -283,6 +283,19 @@ export interface StripeStatus {
   payoutsEnabled: boolean
   /** Le dossier Stripe est complet. */
   detailsSubmitted: boolean
+  /** Où en est le dossier, lu dans les exigences du compte. `null` : Stripe injoignable. */
+  onboarding?: StripeOnboardingProgress | null
+}
+
+/** Ce que le batch cooker doit encore donner à Stripe, en quatre groupes. */
+export type StripeOnboardingGroup = 'business' | 'identity' | 'bank_account' | 'terms'
+
+export interface StripeOnboardingProgress {
+  /** `not_started` : compte créé, rien saisi. `verifying` : plus rien à faire, Stripe vérifie. */
+  state: 'none' | 'not_started' | 'incomplete' | 'verifying' | 'active'
+  missing: StripeOnboardingGroup[]
+  /** Groupes où Stripe a refusé ce qui a été envoyé. */
+  withErrors: StripeOnboardingGroup[]
 }
 
 export function useStripeStatus() {
