@@ -76,6 +76,11 @@ const TITRES: Record<string, string> = {
   // Sur-mesure (15/11) : les plats express d'une prestation réalisée.
   'express_dish.decide':
     'Prestation réalisée : gardez ou retirez les plats express écrits pour cette demande.',
+  // Avis clients : l'invitation (le lendemain), le dernier jour, l'avis reçu, la décision.
+  'review.invite': 'Comment s’est passée votre session ? Donnez votre avis.',
+  'review.last_day': 'Dernier jour pour noter votre session.',
+  'review.received': 'Un client a laissé un avis sur votre prestation.',
+  'review.decision': 'Lab’s Food a examiné un avis signalé.',
 }
 
 export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle notification'
@@ -112,6 +117,9 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'groceries.awaiting_client': () => '/espace-chef/prestations',
   'groceries.line_contested': () => '/espace-chef/prestations',
   'express_dish.decide': () => '/espace-chef/recettes#plats-express',
+  'review.invite': (id) => `/espace-client/commandes/${id}#avis`,
+  'review.last_day': (id) => `/espace-client/commandes/${id}#avis`,
+  'review.received': () => '/espace-chef/avis',
 }
 
 /**
@@ -129,7 +137,12 @@ export const notificationHref = (
     ? pathname.startsWith('/espace-chef')
       ? '/espace-chef/prestations'
       : `/espace-client/commandes/${subjectId}`
-    : LIENS[type]?.(subjectId)
+    : type === 'review.decision'
+      ? // Le sujet est l'avis : chacun le retrouve dans son espace.
+        pathname.startsWith('/espace-chef')
+        ? '/espace-chef/avis'
+        : '/espace-client/commandes'
+      : LIENS[type]?.(subjectId)
 
 export function useNotifications() {
   const apiFetch = useApiFetch()

@@ -55,6 +55,7 @@ import { useAisles } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { Prix } from '@/components/shared/Prix'
 import { useChefPublic } from '@/lib/api/menus'
+import { BookingReview } from '@/components/reviews/BookingReview'
 import { apiMessage } from '@/lib/api/messages'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
@@ -481,6 +482,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             <Clock className="h-3.5 w-3.5 text-amber" aria-hidden />
             Votre batch cooker est arrivé à {hour(b.arrivedAt)}.
           </p>
+        )}
+        {/* Avis clients : une prestation réalisée se note, une fois, dans les 30 jours. */}
+        {(b.status === 'completed' || b.status === 'delivered') && (
+          <BookingReview bookingId={b.id} />
         )}
       </section>
 
