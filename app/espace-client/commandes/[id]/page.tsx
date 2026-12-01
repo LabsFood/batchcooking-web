@@ -51,6 +51,7 @@ import {
 import { aisleLabel } from '@/lib/recipe-fields'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import GroceriesClient from '@/components/client/GroceriesClient'
+import { useGroceries } from '@/lib/api/groceries'
 import { useAisles } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { Prix } from '@/components/shared/Prix'
@@ -148,6 +149,7 @@ export default function OrderDetailPage({
 function OrderDetail({ booking: b }: { booking: Booking }) {
   const toast = useToast()
   const courses = useMissionShoppingList(b.id)
+  const groceries = useGroceries(b.id, 'client')
   const update = useUpdateMyBooking()
   const repondre = useAnswerReschedule('client')
   const ics = useBookingIcs()
@@ -180,7 +182,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
       info: 'Les plats au-delà de ceux que la formule comprend.',
     },
   ].filter((l) => l.cents > 0)
-  const totalCourses = b.groceriesAmountCents != null ? euros(b.groceriesAmountCents) : null
+  /* Sous mandat de débours, le total des courses est ce que la carte paie (ou a payé) :
+     pas le total déposé, qui compte les lignes sans ticket non acceptées et les
+     contestations fondées. */
+  const mandat = groceries.data?.applies && groceries.data.receiptsSubmittedAt
+  const totalCoursesCents = mandat
+    ? (groceries.data!.capture?.cents ?? groceries.data!.dueCents ?? b.groceriesAmountCents)
+    : b.groceriesAmountCents
+  const totalCourses = totalCoursesCents != null ? euros(totalCoursesCents) : null
   const reste = euros(b.amountAfterTax)
   const credit =
     b.amountTtc != null && b.amountAfterTax != null

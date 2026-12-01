@@ -73,7 +73,10 @@ function echeance(iso: string, maintenant: Date): string {
   const a = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
   const b = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate())
   const n = Math.round((b.getTime() - a.getTime()) / JOUR_MS)
-  if (n <= 0) return 'Aujourd’hui'
+  // Une séance passée mais pas encore clôturée ne se dit pas « Aujourd'hui ».
+  if (n === -1) return 'Hier'
+  if (n < 0) return `Il y a ${-n} jours`
+  if (n === 0) return 'Aujourd’hui'
   if (n === 1) return 'Demain'
   return `Dans ${n} jours`
 }
@@ -89,7 +92,10 @@ export default function DashboardOverviewPage() {
   const aVenir = [...toutes]
     .filter(isBookingOpen)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-  const prochaine = aVenir[0] ?? null
+  // D'abord une séance qui n'est pas terminée ; une séance passée encore ouverte
+  // (pas clôturée) ne passe devant que s'il n'y en a pas d'autre.
+  const prochaine =
+    aVenir.find((b) => new Date(b.endsAt) >= maintenant) ?? aVenir[0] ?? null
   const etape = prochaine ? FLOW.indexOf(prochaine.status as (typeof FLOW)[number]) : -1
 
   /** Une prestation `pending` non réglée tient son créneau 72 h, puis tombe. */

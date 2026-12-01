@@ -3,6 +3,7 @@
 import Link from 'next/link'
 
 import { InfoPopover } from '@/components/shared/InfoPopover'
+import { euros, usePricingRules } from '@/lib/api/bookings'
 import type { ContractConsents, ContractGap, ContractTerms } from '@/lib/api/contract'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -40,6 +41,8 @@ export function ContractBoxes({
   /** Les cases qu'un refus de l'API a nommées : mises en évidence. */
   missing?: ContractGap[]
 }) {
+  // Le mandat dit « dans la limite de mon budget » : le client voit lequel en cochant.
+  const budgetCents = usePricingRules().data?.groceries?.budgetMaxCents
   const box = (gap: ContractGap, text: React.ReactNode, extra?: React.ReactNode) => (
     <label
       key={gap}
@@ -82,7 +85,14 @@ export function ContractBoxes({
       {gaps.includes('DEBOURS_MANDATE') &&
         box(
           'DEBOURS_MANDATE',
-          terms.deboursMandateText,
+          <>
+            {terms.deboursMandateText}
+            {budgetCents ? (
+              <span className="mt-1 block font-semibold text-navy">
+                Budget Courses : {euros(budgetCents)} au maximum.
+              </span>
+            ) : null}
+          </>,
           <InfoPopover label="Pourquoi un mandat ?">
             Votre batch cooker achète vos courses en votre nom. Elles vous sont
             refacturées au centime près, sur présentation des tickets, sans marge ni

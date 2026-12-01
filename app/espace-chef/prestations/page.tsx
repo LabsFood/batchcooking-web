@@ -908,26 +908,14 @@ function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
               </Link>
             </Card>
 
-            {/* Ce qui n'existe toujours pas. */}
+            {/* Ce qui n'existe toujours pas (le mandat de débours, lui, est en place :
+                bloc « Courses » de la prestation). */}
             <Card title="Pas encore disponible">
-              <ul className="space-y-1.5 text-[13px] leading-relaxed text-ink-mid">
-                {['La checklist d’hygiène', 'Le mandat de débours et vos justificatifs'].map(
-                  (x) => (
-                    <li key={x} className="flex items-start gap-2">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink-soft/50"
-                      />
-                      <span>
-                        {x} — <strong className="font-semibold text-navy">N/A</strong>
-                      </span>
-                    </li>
-                  ),
-                )}
-              </ul>
+              <p className="text-[13px] leading-relaxed text-ink-mid">
+                La checklist d’hygiène — <strong className="font-semibold text-navy">N/A</strong>
+              </p>
               <p className="mt-2.5 text-[12px] leading-relaxed text-ink-soft">
-                Les deux attendent un cadrage, pas du code : le contenu de la
-                checklist, et les conséquences juridiques du mandat.
+                Elle attend un cadrage, pas du code : son contenu.
               </p>
             </Card>
           </aside>
@@ -1517,7 +1505,12 @@ function ShoppingCard({
               </p>
               {liste?.deadline && (
                 <p className="mt-0.5 text-[12px] text-ink-soft">
-                  Date limite : {longDate(liste.deadline)} à {hour(liste.deadline)}
+                  {new Date(liste.deadline) <= new Date()
+                    ? liste.sentAt
+                      ? `Figée depuis le ${longDate(liste.deadline)} à ${hour(liste.deadline)} : achetez la liste finale.`
+                      : // Acceptée après midi la veille : rien n'a pu être envoyé, le client lit cette liste telle quelle.
+                        'Figée : la prestation a été acceptée après la date limite. Le client voit cette liste telle quelle ; achetez-la.'
+                    : `Date limite : ${longDate(liste.deadline)} à ${hour(liste.deadline)}`}
                 </p>
               )}
               {liste?.pendingChanges && (
