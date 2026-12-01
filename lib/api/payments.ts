@@ -130,10 +130,9 @@ export function useCardCheckout(bookingId: string) {
 /**
  * Déclarer un règlement en titres CESU.
  *
- * `proofUploadId` est **obligatoire pour l'e-CESU** : sans la confirmation de
- * l'émetteur, l'API refuse la déclaration. Il s'obtient par
- * `useUploadCesuProof` avant d'arriver ici. Sur des titres papier, il n'y a
- * rien à joindre.
+ * Aucun justificatif n'est demandé : la réception est confirmée par le
+ * rapprochement du virement CRCESU. `proofUploadId` reste accepté par l'API,
+ * facultatif.
  */
 export function useDeclareCesu(bookingId: string) {
   const apiFetch = useApiFetch()
@@ -201,8 +200,8 @@ export const CESU_ISSUERS: { id: CesuIssuer; label: string }[] = [
 /* ── La preuve e-CESU ──────────────────────────────────────────────────────── */
 
 /**
- * Un virement e-CESU ne se déclare pas sans la confirmation de l'émetteur :
- * `proofUploadId` est **obligatoire** pour `medium: 'ecesu'`. Le fichier ne
+ * Facultative depuis le passage au CRCESU : le checkout ne la demande plus.
+ * Si on en joint une, le fichier ne
  * passe pas par l'API — on demande un lien, on y dépose le fichier, et c'est
  * l'`uploadId` qu'on joint à la déclaration.
  *
