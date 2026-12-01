@@ -31,6 +31,8 @@ import { AlertBell } from '@/components/shared/AlertDrawer'
 import { useChefAlerts } from './ChefSignals'
 import { useChefDocuments } from '@/lib/api/chef-documents'
 import { useChefQuotes } from '@/lib/api/quotes'
+import { useAllChefBookings } from '@/lib/api/bookings'
+import { reponseAttendue } from '@/lib/sessions/chef'
 import { useUnreadCount } from '@/lib/api/messaging'
 import { openToCandidate, useChefApproved } from '@/lib/chef/approval'
 
@@ -103,6 +105,9 @@ function useNavCounts(): Record<string, number> {
   const quotes = useChefQuotes()
   const docs = useChefDocuments()
   const unread = useUnreadCount().data ?? 0
+  // Même requête que la page Prestations : le cache la partage.
+  const { approved } = useChefApproved()
+  const prestations = useAllChefBookings({ enabled: approved })
 
   // Les demandes sur-mesure qui attendent une réponse du batch cooker.
   const nOffres = (quotes.data ?? []).filter((q) =>
@@ -117,8 +122,12 @@ function useNavCounts(): Record<string, number> {
       (d.status === 'missing' && d.required),
   ).length
 
+  // Les demandes à accepter et les reports à répondre (refonte du 01/12).
+  const nPrestations = (prestations.data ?? []).filter(reponseAttendue).length
+
   return {
     '/espace-chef/offres': nOffres,
+    '/espace-chef/prestations': nPrestations,
     '/espace-chef/dossier': nPieces,
     [MESSAGING_HREF]: unread,
   }
