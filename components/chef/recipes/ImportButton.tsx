@@ -21,7 +21,7 @@ export default function ImportButton({
   if (!availability.data?.enabled) return null
   const button = (
     <button type="button" className={card ? 'btn btn-outline shrink-0 text-xs' : className} onClick={() => setOpen(true)}>
-      <Sparkles className="h-3.5 w-3.5" aria-hidden /> Importer une recette
+      <Sparkles className="h-3.5 w-3.5" aria-hidden /> Importer une recette via Artemis
     </button>
   )
   return (

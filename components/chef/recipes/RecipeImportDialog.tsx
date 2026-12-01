@@ -165,7 +165,7 @@ export default function RecipeImportDialog({ open, onClose }: { open: boolean; o
         <Dialog.Content className="fixed left-1/2 top-1/2 z-[80] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-paper p-6 shadow-[0_24px_60px_-20px_rgba(31,42,55,0.3)] focus:outline-none">
           <div className="flex items-start justify-between gap-3">
             <Dialog.Title className="font-display text-lg font-bold leading-snug text-navy">
-              Importer une recette
+              Importer une recette via Artemis
             </Dialog.Title>
             <Dialog.Close asChild>
               <button type="button" className="hit -m-2 rounded-full p-2 text-ink-soft hover:text-navy" aria-label="Fermer">
@@ -175,14 +175,14 @@ export default function RecipeImportDialog({ open, onClose }: { open: boolean; o
           </div>
           <Dialog.Description asChild>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-mid">
-              L’IA prépare un brouillon que vous relisez dans le formulaire habituel. Vous restez responsable des recettes que vous publiez.
+              Artemis, notre assistant d’IA, prépare un brouillon que vous relisez dans le formulaire habituel. Vous restez responsable des recettes que vous publiez.
             </p>
           </Dialog.Description>
 
           {started ? (
             <div className="mt-5 space-y-4">
               <ActivityTrail
-                title="Comment l’IA a lu la recette"
+                title="Comment Artemis a lu la recette"
                 summary={summary}
                 steps={steps}
                 open={trailOpen}
@@ -278,7 +278,7 @@ export default function RecipeImportDialog({ open, onClose }: { open: boolean; o
                   <label className="block">
                     <span className="text-[13px] font-semibold text-navy">Nom du plat</span>
                     <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} placeholder="Ex. : Poulet basquaise" className="input-base mt-1.5 w-full text-sm" />
-                    <span className="mt-1.5 block text-[13px] text-ink-soft">L’IA propose une base classique, tous les champs marqués « estimés » : à adapter à votre recette.</span>
+                    <span className="mt-1.5 block text-[13px] text-ink-soft">Artemis propose une base classique, tous les champs marqués « estimés » : à adapter à votre recette.</span>
                   </label>
                 )}
               </div>
@@ -476,7 +476,7 @@ function buildSteps({
       meta: uploadFailed && !created
         ? uploadFailed
         : tab === 'title'
-          ? 'Pas de source : l’IA propose une recette classique, entièrement à relire.'
+          ? 'Pas de source : Artemis propose une recette classique, entièrement à relire.'
           : tab === 'url'
             ? 'Une source publiée : les étapes seront reformulées.'
             : undefined,
@@ -496,7 +496,7 @@ function buildSteps({
       : finished
         ? `Recette lue${trace?.model ? ` par ${trace.model}` : ''}`
         : data?.status === 'processing'
-          ? 'Lecture par l’IA'
+          ? 'Lecture par Artemis'
           : 'En attente de lecture',
     status: !data ? 'pending' : readFailed ? 'error' : reading ? 'active' : trace?.belowThreshold ? 'warning' : 'done',
     meta: finished
