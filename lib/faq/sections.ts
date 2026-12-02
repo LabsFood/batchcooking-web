@@ -6,11 +6,12 @@
    remplace un jour par un appel d'API en faisant le ménage des faux jeux de
    données.
 
-   Deux FAQ ont été écrites en parallèle et fusionnées ici : celle du document
-   validé par l'équipe, qui fait foi sur le service, et celle de `develop`, qui
-   apportait les questions sur les allergies, le fonctionnement de la
-   plateforme, et surtout les sources légales — Légifrance, BOFiP, Urssaf.
-   Les onze questions d'origine, que le document corrigeait, ont été retirées.
+   Le texte suit le document « FAQ client » de l'équipe (décembre 2026) :
+   vingt-cinq questions, rangées dans l'ordre où un client se les pose. On y a
+   gardé les sources légales (Légifrance, BOFiP, Urssaf) et la question sur le
+   contrôle des avis, obligatoire (art. D. 111-19 du Code de la consommation)
+   et liée depuis le « ? » des avis. Les ancres des questions reprises gardent
+   leur ancien id.
 
    Deux usages, une seule source :
    - la page `/faq` déroule tout, section par section ;
@@ -43,7 +44,32 @@ export interface FaqQuestion {
   reponse: FaqReponse
   /** Textes de loi et pages officielles, affichés en lien sous la réponse. */
   sources?: readonly FAQSource[]
+  /** Le guide du blog qui développe les nuances de la réponse. */
+  guide?: FaqGuide
 }
+
+/** Un guide de blog.labsfood.fr, par son slug (`src/content/guides/<slug>.md`). */
+export interface FaqGuide {
+  slug: string
+  titre: string
+}
+
+export const BLOG_GUIDES = 'https://blog.labsfood.fr/guides/'
+
+const GUIDES = {
+  batchCooking: {
+    slug: 'batch-cooking-a-domicile',
+    titre: 'Batch cooking à domicile : comment ça marche, combien ça coûte, pour qui',
+  },
+  creditImpot: {
+    slug: 'credit-impot-cuisinier-a-domicile',
+    titre: 'Crédit d’impôt de 50 % : qui y a droit et combien vous payez vraiment',
+  },
+  avanceImmediate: {
+    slug: 'avance-immediate-urssaf',
+    titre: 'Avance immédiate Urssaf : payer moitié prix tout de suite, pas à pas',
+  },
+} satisfies Record<string, FaqGuide>
 
 export interface FaqSection {
   id: string
@@ -54,98 +80,269 @@ export interface FaqSection {
 export const FAQ_SECTIONS: FaqSection[] = [
   {
     id: 'decouvrir',
-    titre: 'Découvrir Lab’s Food',
+    titre: 'Découvrir',
     questions: [
       {
-        id: 'quest-ce-que',
-        question: 'Qu’est-ce que Lab’s Food ?',
-        reponse: {
-          texte:
-            'Lab’s Food est une plateforme qui vous met en relation avec des batch cookers indépendants près de chez vous. Le batch cooker se déplace à votre domicile et prépare en une fois les repas de votre semaine, avec des produits frais.',
-        },
-      },
-      {
         id: 'cest-quoi-le-batch-cooking',
-        question: 'C’est quoi, le batch cooking ?',
+        guide: GUIDES.batchCooking,
+        question: 'C’est quoi, le batch cooking à domicile ?',
         reponse: {
           texte:
-            'C’est le fait de cuisiner en une seule session plusieurs repas pour les jours suivants. Résultat : chaque soir, il suffit de réchauffer un bon plat maison. Vous gagnez du temps, vous mangez mieux et vous jetez moins.',
+            'Un batch cooker vient chez vous et cuisine vos repas de la semaine en une seule fois. Il range les plats au frigo et laisse la cuisine propre. Le soir, vous n’avez plus qu’à réchauffer.',
         },
       },
       {
         id: 'difference-traiteur',
         question: 'Quelle différence avec un traiteur ou une livraison de repas ?',
         reponse: {
-          liste: [
-            'Tout est cuisiné chez vous, sous vos yeux si vous le souhaitez.',
-            'Les menus sont faits pour vous : vos goûts, votre famille, vos contraintes alimentaires.',
-            'Pas de plats industriels ni de barquettes jetables : de vrais repas maison, dans vos propres boîtes.',
-            'Une partie du prix vous est rendue grâce au crédit d’impôt.',
-          ],
+          texte:
+            'Tout est cuisiné chez vous, avec des produits frais, et le menu est fait pour vous. Et comme c’est un service à la personne, la moitié du prix vous est rendue.',
         },
       },
       {
-        id: 'difference-chef-a-domicile',
-        question: 'Quelle différence avec un chef à domicile ?',
+        id: 'qui-sont-ils',
+        question: 'Qui sont les batch cookers ?',
         reponse: {
           texte:
-            'Un chef à domicile cuisine le plus souvent un repas, pour une occasion, et le sert à table. Un batch cooker prépare en une seule session les repas de toute votre semaine : vous les gardez au frigo et vous n’avez plus qu’à les réchauffer. C’est de la préparation de repas du quotidien, un service à la personne qui ouvre droit au crédit d’impôt de 50 %.',
+            'Des cuisiniers vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
         },
       },
       {
         id: 'disponible-dans-ma-ville',
-        question: 'Lab’s Food est-il disponible dans ma ville ?',
+        question: 'Est-ce disponible près de chez moi ?',
         reponse: {
           texte:
-            'La plateforme fonctionne partout en France, selon les batch cookers présents dans votre secteur. Ils sont déjà sur la Côte d’Azur, à Monaco et à Montpellier. Indiquez votre code postal pour voir qui intervient près de chez vous.',
-          apres:
-            'À Monaco, le paiement se fait par carte uniquement : l’avance immédiate, le CESU et le crédit d’impôt français ne s’y appliquent pas.',
-          note: 'Personne dans votre zone pour le moment ? Laissez-nous votre contact : nous vous prévenons dès qu’un batch cooker arrive.',
-        },
-      },
-      {
-        id: 'pour-qui',
-        question: 'Pour qui est fait Lab’s Food ?',
-        reponse: {
-          texte:
-            'Pour tous ceux qui veulent bien manger sans y passer des heures : familles, parents de jeunes enfants, personnes qui travaillent beaucoup, seniors, sportifs, personnes qui suivent un régime particulier ou qui veulent simplement retrouver le plaisir des repas maison.',
+            'Indiquez votre code postal pour voir les batch cookers qui se déplacent chez vous. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
         },
       },
     ],
   },
 
   {
-    id: 'batch-cookers',
-    titre: 'Nos batch cookers',
+    id: 'prix',
+    titre: 'Prix et crédit d’impôt',
     questions: [
       {
-        id: 'qui-sont-ils',
-        question: 'Qui sont les batch cookers de la plateforme ?',
+        id: 'combien-ca-coute',
+        guide: GUIDES.batchCooking,
+        question: 'Combien ça coûte ?',
         reponse: {
           texte:
-            'Ce sont des cuisiniers indépendants, passionnés de cuisine maison et spécialistes de l’organisation des repas. Chacun a son propre style, ses spécialités et sa zone d’intervention.',
+            'Chaque batch cooker fixe ses prix, affichés sur sa carte. Avec le crédit d’impôt, vous ne payez que la moitié : une session à 100 € vous revient à 50 €. À Monaco, le crédit d’impôt ne s’applique pas : voir la question plus bas.',
+          apres:
+            'Les ingrédients sont en plus. Le compte est gratuit et nous ne prenons aucun frais de service.',
         },
       },
       {
-        id: 'selection',
-        question: 'Comment les batch cookers sont-ils sélectionnés ?',
+        id: 'credit-dimpot',
+        guide: GUIDES.creditImpot,
+        sources: [SOURCES.cgi199sexdecies, SOURCES.codeTravailD7231, SOURCES.bofipRepas],
+        question: 'Ai-je droit au crédit d’impôt de 50 % ?',
         reponse: {
           texte:
-            'Chaque batch cooker passe par une étape de vérification avant d’apparaître sur la plateforme. L’équipe Lab’s Food contrôle notamment :',
+            'Oui. Le batch cooking à domicile est un service à la personne : la moitié du prix de la session vous est rendue, même si vous ne payez pas d’impôt. Le crédit ne porte pas sur les ingrédients. Votre attestation fiscale est dans votre espace client chaque année.',
+        },
+      },
+      {
+        id: 'monaco',
+        question: 'J’habite à Monaco. Ai-je droit au crédit d’impôt ?',
+        reponse: {
+          texte:
+            'Non. Le crédit d’impôt et l’avance immédiate dépendent de l’impôt français, et la session doit avoir lieu en France. À Monaco, vous payez le prix complet, celui affiché avant déduction sur la carte. Le service, lui, est exactement le même.',
+        },
+      },
+      {
+        id: 'avance-immediate',
+        guide: GUIDES.avanceImmediate,
+        sources: [SOURCES.urssafAvanceImmediate, SOURCES.servicePublic],
+        question: 'Dois-je avancer l’argent ?',
+        reponse: {
+          texte:
+            'Non. Avec l’avance immédiate de l’Urssaf, vous ne payez que votre moitié tout de suite. C’est gratuit : nous vous inscrivons à votre première réservation, puis vous activez votre espace avec l’e-mail reçu de l’Urssaf. Il faut être domicilié en France et avoir déjà déclaré ses revenus une fois : ce n’est donc pas possible depuis Monaco.',
+        },
+      },
+      {
+        id: 'moyens-de-paiement',
+        question: 'Comment et quand est-ce que je paie ?',
+        reponse: {
+          texte:
+            'Par carte, en ligne, sur un espace sécurisé. Certains batch cookers acceptent aussi le e-CESU (pas les titres papier, et pas à Monaco) : c’est indiqué sur leur vitrine.',
+          apres:
+            'Votre carte bancaire est enregistrée à la réservation. La session est prélevée à la fin, ou dès que le batch cooker accepte si vous réservez moins de 48 h avant. Si votre batch cooker fait les courses, une empreinte du budget courses est posée 48 h avant la session, puis seul le montant du ticket est prélevé.',
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'reserver',
+    titre: 'Réserver',
+    questions: [
+      {
+        id: 'comment-reserver',
+        question: 'Comment réserver ?',
+        reponse: {
           liste: [
-            'son identité ;',
-            'son statut d’indépendant déclaré (numéro SIRET) ;',
-            'son assurance responsabilité civile professionnelle ;',
-            'sa formation aux règles d’hygiène alimentaire.',
+            'Choisissez votre batch cooker et une de ses formules.',
+            'Choisissez vos plats, la date et le créneau.',
+            'Indiquez vos allergies et qui fait les courses.',
+            'Envoyez votre demande : il la confirme sous 48 h.',
           ],
+          apres:
+            'Réservez au moins 3 jours à l’avance, c’est plus confortable pour préparer le menu ensemble.',
         },
       },
       {
-        id: 'comment-choisir',
-        question: 'Comment choisir mon batch cooker ?',
+        id: 'demande-sur-mesure',
+        question: 'Aucune carte ne me plaît, ou j’ai une demande précise. Que faire ?',
         reponse: {
           texte:
-            'Chaque batch cooker a un profil complet : photo, présentation, spécialités, régimes maîtrisés, tarifs, disponibilités et avis des clients. Prenez le temps de comparer, puis échangez avec lui par la messagerie avant de réserver si vous avez des questions.',
+            'Faites une demande sur-mesure. Vous écrivez ce que vous aimeriez manger, vos allergies et votre budget, et les batch cookers disponibles vous répondent avec une proposition et un prix.',
+          apres:
+            'Le bouton est sur la page des cartes, et dans la carte de chaque batch cooker pour écrire à l’un d’eux en particulier.',
+        },
+      },
+      {
+        id: 'une-seule-fois',
+        question: 'Puis-je essayer une seule fois ?',
+        reponse: {
+          texte:
+            'Oui, sans engagement. Si ça vous plaît, vous pouvez ensuite revenir chaque semaine, toutes les deux semaines ou une fois par mois, avec le même batch cooker.',
+        },
+      },
+      {
+        id: 'parler-avant',
+        question: 'Puis-je parler au batch cooker avant de réserver ?',
+        reponse: {
+          texte:
+            'Oui, en lui faisant une demande sur-mesure : la messagerie s’ouvre avec lui dès votre demande. Vos échanges restent au même endroit.',
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'repas',
+    titre: 'Vos repas',
+    questions: [
+      {
+        id: 'choisir-mes-recettes',
+        question: 'Qui choisit les plats ?',
+        reponse: {
+          texte:
+            'Vous, dans la carte de votre batch cooker. Vous avez une idée précise, un plat préféré, une recette de famille ? Passez par la demande sur-mesure : il vous dit si c’est faisable dans le temps prévu.',
+        },
+      },
+      {
+        id: 'combien-de-plats',
+        question: 'Combien de plats, et pour combien de jours ?',
+        reponse: {
+          texte:
+            'Cela dépend de la formule et du nombre de personnes. Tout est indiqué avant de réserver, par exemple 4 recettes pour 4 personnes. Les plats se gardent 3 à 4 jours au frigo, les autres se congèlent. Vous recevez une fiche pour conserver et réchauffer.',
+        },
+      },
+      {
+        id: 'allergies',
+        question: 'J’ai une allergie ou un régime particulier. Comment faire ?',
+        reponse: {
+          texte:
+            'Indiquez-le dans votre compte avant de réserver : les plats concernés vous sont signalés, vous décidez de les garder ou non, et votre batch cooker est prévenu. Chaque carte indique les régimes qu’il maîtrise.',
+          apres:
+            'Beaucoup de contraintes ? La demande sur-mesure est faite pour ça : le menu est construit autour de vous.',
+          note: 'la cuisine se fait chez vous, avec vos ustensiles. L’absence de traces ne peut donc pas être garantie. En cas d’allergie sévère, parlez-en avant de réserver.',
+        },
+      },
+      {
+        id: 'enfants',
+        question: 'Cuisinez-vous pour les enfants et les bébés ?',
+        reponse: {
+          texte:
+            'Oui. Indiquez leur âge : les portions, les textures et l’assaisonnement sont adaptés.',
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'jour-j',
+    titre: 'Les courses et le jour de la session',
+    questions: [
+      {
+        id: 'qui-fait-les-courses',
+        question: 'Qui fait les courses, et comment je les paie ?',
+        reponse: {
+          texte: 'C’est vous qui choisissez.',
+          liste: [
+            'Vous les faites : vous recevez la liste, rangée par rayon, avec les quantités.',
+            'Votre batch cooker les fait : il achète juste avant de venir et dépose le ticket de caisse sur le site. Vous remboursez le montant du ticket en ligne, frais de paiement compris, affichés avant que vous validiez.',
+          ],
+          apres: 'Vous avez déjà des ingrédients ? Prévenez le batch cooker.',
+        },
+      },
+      {
+        id: 'ce-quil-faut-prevoir',
+        guide: GUIDES.batchCooking,
+        question: 'De quoi le batch cooker a-t-il besoin chez moi ?',
+        reponse: {
+          texte:
+            'De votre cuisine telle qu’elle est : des plaques, un four, de la place au frigo, des casseroles et un plan de travail dégagé. Prévoyez aussi des boîtes, en verre de préférence. S’il manque quelque chose, il vous prévient avant.',
+        },
+      },
+      {
+        id: 'duree',
+        question: 'Combien de temps dure une session ? Dois-je être là ?',
+        reponse: {
+          texte:
+            'Entre 2 h et 4 h selon le nombre de plats et de personnes. La durée est indiquée à la réservation.',
+          apres:
+            'Votre présence n’est pas obligatoire. La première fois, mieux vaut être là pour montrer votre cuisine.',
+        },
+      },
+      {
+        id: 'cuisine-propre',
+        question: 'Ma cuisine sera-t-elle propre après ?',
+        reponse: {
+          texte:
+            'Oui, c’est compris dans le prix. Il lave ce qu’il a utilisé, nettoie le plan de travail et les plaques, et range les plats dans votre frigo.',
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'annulation',
+    titre: 'Changer, annuler, un souci',
+    questions: [
+      {
+        id: 'conditions-annulation',
+        question: 'Puis-je modifier ou annuler ma réservation ?',
+        reponse: {
+          texte: 'Oui, depuis votre espace client.',
+          liste: [
+            'Plus de 48 h avant : c’est gratuit.',
+            'Entre 48 h et 24 h avant : 50 % du prix de la session.',
+            'Moins de 24 h avant, ou si vous êtes absent : 100 % du prix de la session.',
+          ],
+          apres: 'Les courses déjà achetées restent à votre charge et vous sont remises.',
+          note: 'vous avez aussi 14 jours après la confirmation pour vous rétracter sans frais. Tant que ce délai court, il passe avant ce barème.',
+        },
+      },
+      {
+        id: 'annulation-batch-cooker',
+        question: 'Et si c’est le batch cooker qui annule, ou s’il est en retard ?',
+        reponse: {
+          texte:
+            'Vous êtes remboursé en totalité et nous vous aidons à trouver une autre date ou un autre batch cooker.',
+          apres:
+            'S’il annule moins de 48 h avant, vous recevez en plus une indemnité : 50 % du prix de la session entre 48 h et 24 h avant, 100 % à moins de 24 h. Un retard de plus de 30 minutes sans votre accord compte comme une annulation à moins de 24 h.',
+        },
+      },
+      {
+        id: 'insatisfaction',
+        question: 'Un problème, de la casse, pas satisfait ?',
+        reponse: {
+          texte:
+            'Parlez-en d’abord à votre batch cooker : la plupart des soucis se règlent simplement. Sinon, écrivez-nous dans les 48 h à contact@labsfood.fr. Chaque batch cooker est assuré. Après chaque session, vous pouvez aussi laisser un avis.',
         },
       },
       {
@@ -168,661 +365,11 @@ export const FAQ_SECTIONS: FaqSection[] = [
         sources: [SOURCES.consoAvisEnLigne],
       },
       {
-        id: 'garder-le-meme',
-        question: 'Puis-je garder le même batch cooker chaque semaine ?',
-        reponse: {
-          texte:
-            'Oui, s’il est disponible. C’est d’ailleurs ce que font la plupart de nos clients : au fil des prestations, votre batch cooker connaît votre cuisine, vos goûts et ceux de vos enfants.',
-        },
-      },
-      {
-        id: 'plus-disponible',
-        question: 'Et si mon batch cooker n’est plus disponible ?',
-        reponse: {
-          texte:
-            'Vous pouvez en choisir un autre dans votre secteur, à tout moment. Vos préférences et vos allergies restent enregistrées dans votre compte : vous n’avez pas à tout réexpliquer.',
-        },
-      },
-      {
-        id: 'hygiene',
-        question: 'Les batch cookers respectent-ils les règles d’hygiène ?',
-        reponse: {
-          texte:
-            'Oui. Ils s’engagent à respecter les règles d’hygiène en cuisine : lavage des mains, tenue propre, respect de la chaîne du froid, séparation des aliments crus et cuits, nettoyage du plan de travail.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'menus',
-    titre: 'Les menus et les repas',
-    questions: [
-      {
-        id: 'proposer-des-repas',
-        question: 'Le batch cooker peut-il me proposer des repas ?',
-        reponse: {
-          texte:
-            'Oui, c’est même son rôle. Avant la prestation, il vous propose un menu adapté à vos goûts, à la saison, au nombre de personnes et à vos contraintes. Vous le validez, ou vous demandez des changements. Vous n’avez rien à préparer.',
-        },
-      },
-      {
-        id: 'choisir-mes-recettes',
-        question: 'Puis-je choisir moi-même mes recettes ?',
-        reponse: {
-          texte:
-            'Bien sûr. Vous pouvez demander vos plats préférés, une recette de famille ou des idées précises. Le batch cooker vous dit simplement si c’est réalisable dans le temps prévu.',
-        },
-      },
-      {
-        id: 'combien-de-plats',
-        question: 'Combien de plats vais-je recevoir ?',
-        reponse: {
-          texte:
-            'Cela dépend de la formule choisie et du nombre de personnes dans votre foyer. Le nombre de recettes et de portions est indiqué clairement avant la réservation — par exemple quatre recettes pour quatre personnes, soit les repas de trois à quatre jours.',
-        },
-      },
-      {
-        id: 'regimes',
-        question: 'Les repas peuvent-ils suivre un régime particulier ?',
-        reponse: {
-          texte:
-            'Oui. Précisez-le lors de la réservation : végétarien, végan, sans porc, halal, sans gluten, sans lactose, pauvre en sel, riche en protéines… Chaque batch cooker indique sur son profil les régimes qu’il maîtrise.',
-        },
-      },
-      {
-        id: 'allergies',
-        question: 'J’ai une allergie alimentaire. Comment faire ?',
-        reponse: {
-          texte:
-            'Indiquez toutes vos allergies et intolérances dans votre compte et au moment de la réservation. Le batch cooker en tient compte dans le menu et dans la liste de courses.',
-          note: 'La cuisine se fait chez vous, avec vos ustensiles. Si l’aliment allergisant est déjà présent dans votre cuisine, l’absence totale de traces ne peut pas être garantie. En cas d’allergie sévère, parlez-en avec votre batch cooker avant de réserver.',
-        },
-      },
-      {
-        id: 'enfants',
-        question: 'Pouvez-vous cuisiner pour mes enfants ou mon bébé ?',
-        reponse: {
-          texte:
-            'Oui. Indiquez l’âge des enfants : le batch cooker adapte les portions, les textures et l’assaisonnement.',
-        },
-      },
-      {
-        id: 'conservation',
-        question: 'Combien de temps se conservent les plats ?',
-        reponse: {
-          texte:
-            'La plupart des plats se gardent trois à quatre jours au réfrigérateur. Ceux prévus pour la fin de la semaine peuvent être congelés. Le batch cooker vous explique comment conserver et réchauffer chaque plat, et dans quel ordre les manger.',
-        },
-      },
-      {
-        id: 'plat-qui-deplait',
-        question: 'Un plat ne m’a pas plu. Que faire ?',
-        reponse: {
-          texte:
-            'Dites-le simplement à votre batch cooker par la messagerie. Il en tiendra compte pour vos prochains menus.',
-        },
-      },
-      {
-        id: 'r10',
-        question: 'Les régimes et les saisons affichés sur les plats sont-ils fiables ?',
-        reponse: {
-          texte:
-            'Ils sont calculés d’après les ingrédients de la recette, selon les produits habituellement achetés. Une marque différente peut contenir une trace : en cas d’allergie ou de régime strict, déclarez-le et dites-le au batch cooker. Halal et casher sont déclarés par le batch cooker, pas calculés.',
-        },
-      },
-      {
-        id: 'r11',
-        question: 'Que voit-on d’une recette sur le site ?',
-        reponse: {
-          texte:
-            'Le nom, la description, la photo, les régimes, les saisons et les profils du plat. Les temps de préparation, la recette détaillée et les notes personnelles du batch cooker restent privés.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'allergies',
-    titre: 'Allergies et consentement',
-    questions: [
-      {
-        id: 'r1',
-        question: 'Dois-je déclarer mes allergies pour réserver ?',
-        reponse: {
-          texte:
-            'Oui. Avant de valider un menu, vous indiquez vos allergies parmi les 14 allergènes réglementaires (et d’autres si besoin), ou vous précisez que vous n’en avez aucune. Sans cette déclaration, la réservation ne peut pas être validée. Vous la faites une fois, depuis « Bien démarrer » ou votre profil.',
-        },
-      },
-      {
-        id: 'r2',
-        question: 'Pourquoi me demande-t-on mon consentement ?',
-        reponse: {
-          texte:
-            'Une allergie est une donnée de santé. Nous l’enregistrons seulement avec votre accord, pour écarter les plats qui la contiennent et la transmettre au batch cooker qui cuisine pour vous. Si vous n’avez aucune allergie, aucun consentement n’est demandé.',
-        },
-      },
-      {
-        id: 'r3',
-        question: 'Puis-je retirer mon consentement ?',
-        reponse: {
-          texte:
-            'Oui, à tout moment depuis votre profil. Vos allergies sont alors effacées, et vous devrez les déclarer à nouveau avant de valider un prochain menu.',
-        },
-      },
-      {
-        id: 'r4',
-        question: 'Que se passe-t-il si un plat contient un allergène que j’ai déclaré ?',
-        reponse: {
-          texte:
-            'Le plat est refusé : il ne peut pas entrer dans votre menu. Un plat dont les allergènes n’ont pas encore été vérifiés est refusé de la même façon si vous avez déclaré des allergies.',
-        },
-      },
-      {
-        id: 'r5',
-        question: 'Et si je déclare une nouvelle allergie après avoir réservé ?',
-        reponse: {
-          texte:
-            'Vos menus déjà validés sont revérifiés aussitôt. Un plat devenu incompatible est signalé « à remplacer », vous recevez une notification, et le plat peut être remplacé par un autre, compatible.',
-        },
-      },
-      {
-        id: 'r6',
-        question: 'Le batch cooker connaît-il mes allergies ?',
-        reponse: {
-          texte:
-            'Oui, il voit vos allergies sur la prestation, avec leur statut vérifié. Elles ne sont jamais affichées publiquement.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'reserver',
-    titre: 'Réserver une prestation',
-    questions: [
-      {
-        id: 'comment-reserver',
-        question: 'Comment réserver ?',
-        reponse: {
-          liste: [
-            'Créez votre compte.',
-            'Indiquez votre code postal et choisissez votre batch cooker.',
-            'Sélectionnez une date et un créneau.',
-            'Précisez le nombre de personnes, vos goûts et vos allergies.',
-            'Choisissez qui fait les courses : vous ou le batch cooker.',
-            'Validez et payez en ligne.',
-          ],
-          apres:
-            'Vous recevez une confirmation, puis vous préparez le menu avec votre batch cooker par la messagerie.',
-        },
-      },
-      {
-        id: 'delai',
-        question: 'Combien de temps à l’avance faut-il réserver ?',
-        reponse: {
-          texte:
-            'Cela dépend des disponibilités de chaque batch cooker. Nous vous conseillons de réserver au moins trois jours à l’avance, pour avoir le temps de préparer le menu ensemble.',
-        },
-      },
-      {
-        id: 'une-seule-fois',
-        question: 'Puis-je réserver une seule fois pour essayer ?',
-        reponse: {
-          texte:
-            'Oui. Vous pouvez réserver une prestation ponctuelle, sans engagement. Si vous êtes conquis, vous pouvez ensuite réserver chaque semaine, toutes les deux semaines ou une fois par mois.',
-        },
-      },
-      {
-        id: 'parler-avant',
-        question: 'Puis-je parler au batch cooker avant de réserver ?',
-        reponse: {
-          texte:
-            'Oui. La messagerie de la plateforme vous permet de poser vos questions et de parler de vos envies. Tous vos échanges restent au même endroit.',
-        },
-      },
-      {
-        id: 'presence',
-        question: 'Dois-je être présent pendant la prestation ?',
-        reponse: {
-          texte:
-            'Ce n’est pas obligatoire. Pour la première fois, nous vous conseillons d’être là pour accueillir votre batch cooker et lui montrer votre cuisine. Ensuite, vous convenez ensemble de l’accès à votre logement : remise de clés, boîte à clés, voisin ou gardien. Rien ne se fait sans votre accord.',
-        },
-      },
-      {
-        id: 'r7',
-        question: 'À quoi sert « Bien démarrer » ?',
-        reponse: {
-          texte:
-            'C’est la liste de vos premiers pas : coordonnées, adresse, allergies, goûts et première session. Elle indique où vous en êtes (par exemple « 2 étapes sur 5 ») et ne bloque rien, sauf l’étape allergies, nécessaire pour valider un menu.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'jour-j',
-    titre: 'Le jour de la prestation',
-    questions: [
-      {
-        id: 'duree',
-        question: 'Combien de temps dure une prestation ?',
-        reponse: {
-          texte:
-            'En général entre 2 h 30 et 4 h, selon le nombre de plats et de personnes. La durée prévue est indiquée lors de la réservation.',
-        },
-      },
-      {
-        id: 'ce-quil-faut-prevoir',
-        question: 'De quoi le batch cooker a-t-il besoin chez moi ?',
-        reponse: {
-          texte:
-            'Il cuisine avec votre équipement : plaques, four, casseroles, poêles, plats, couteaux et planches. Pensez à prévoir :',
-          liste: [
-            'des boîtes de conservation en nombre suffisant, en verre de préférence ;',
-            'de la place dans votre réfrigérateur ;',
-            'un plan de travail dégagé.',
-          ],
-          apres: 'S’il manque quelque chose, votre batch cooker vous prévient avant la prestation.',
-        },
-      },
-      {
-        id: 'cuisine-propre',
-        question: 'Ma cuisine sera-t-elle propre après le passage du batch cooker ?',
-        reponse: {
-          texte:
-            'Oui, c’est inclus dans la prestation. Avant de partir, le batch cooker lave la vaisselle et les ustensiles utilisés, nettoie le plan de travail et les plaques, et range la cuisine. Vous retrouvez une cuisine propre et des plats prêts, bien rangés dans votre frigo.',
-        },
-      },
-      {
-        id: 'casse',
-        question: 'Et en cas de casse ou de dégât ?',
-        reponse: {
-          texte:
-            'Signalez-le tout de suite par la messagerie ou à notre service client. Nous trouvons une solution avec vous et le batch cooker.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'courses',
-    titre: 'Les courses',
-    questions: [
-      {
-        id: 'qui-fait-les-courses',
-        question: 'Qui fait les courses ?',
-        reponse: {
-          texte: 'C’est vous qui choisissez :',
-          liste: [
-            'Vous faites les courses vous-même : vous recevez la liste complète, avec les quantités exactes, avant la prestation.',
-            'Le batch cooker s’en charge : il achète les ingrédients juste avant de venir, et vous n’avez plus rien à faire.',
-          ],
-        },
-      },
-      {
-        id: 'payer-les-courses',
-        question: 'Comment je paie les courses si le batch cooker les fait ?',
-        reponse: {
-          liste: [
-            'Le batch cooker avance l’argent des courses.',
-            'Il ajoute le ticket de caisse sur la plateforme.',
-            'Vous remboursez le montant exact du ticket, en ligne.',
-          ],
-          apres:
-            'Tout se fait sur la plateforme : vous n’avez jamais d’espèces à donner. Des frais de paiement en ligne s’ajoutent au montant des courses ; ils vous sont indiqués avant que vous validiez.',
-        },
-      },
-      {
-        id: 'choisir-le-magasin',
-        question: 'Puis-je choisir le magasin ou le type de produits ?',
-        reponse: {
-          texte:
-            'Oui. Indiquez vos préférences dans la messagerie : votre magasin habituel, des produits bio, locaux, de saison, ou vos marques préférées.',
-        },
-      },
-      {
-        id: 'budget-courses',
-        question: 'Combien vont coûter les courses ?',
-        reponse: {
-          texte:
-            'Cela dépend du menu et du nombre de personnes. La liste de courses vous donne une idée du budget à l’avance. Vous avez un budget à respecter ? Dites-le à votre batch cooker : il adapte le menu.',
-        },
-      },
-      {
-        id: 'ingredients-deja-chez-moi',
-        question: 'J’ai déjà des ingrédients chez moi. Que faire ?',
-        reponse: {
-          texte:
-            'Signalez-le à votre batch cooker : il les retire de la liste pour éviter les achats en double.',
-        },
-      },
-      {
-        id: 'r8',
-        question: 'Comment fonctionne la liste de courses ?',
-        reponse: {
-          texte:
-            'Le batch cooker vous envoie la liste des ingrédients de vos plats, rangée par rayon. Vous cochez « J’ai déjà » pour ce que vous avez, ajoutez un commentaire si besoin, puis renvoyez votre liste. Vous recevez une notification à chaque envoi.',
-        },
-      },
-      {
-        id: 'r9',
-        question: 'Jusqu’à quand puis-je modifier ma liste de courses ?',
-        reponse: {
-          texte:
-            'Jusqu’à midi la veille de la prestation. Si le batch cooker vous envoie une nouvelle version entre-temps, répondez sur cette dernière version : une réponse à une ancienne liste est refusée.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'prix',
-    titre: 'Prix, crédit d’impôt et avance immédiate',
-    questions: [
-      {
-        id: 'combien-ca-coute',
-        question: 'Combien coûte un batch cooking à domicile ?',
-        reponse: {
-          texte:
-            'Chaque batch cooker fixe ses propres tarifs. Ils sont affichés clairement sur son profil, avant toute réservation. Le prix dépend surtout du nombre de personnes, du nombre de plats et de la durée.',
-          apres:
-            'Le crédit d’impôt de 50 % divise ce prix par deux : une prestation facturée 100 € vous revient à 50 €, et avec l’avance immédiate vous ne payez que ces 50 € le jour même. Les ingrédients sont payés à part.',
-        },
-      },
-      {
-        id: 'ce-qui-est-compris',
-        question: 'Qu’est-ce qui est compris dans le prix ?',
-        reponse: {
-          liste: [
-            'la création du menu avec vous ;',
-            'la préparation et la cuisson des plats chez vous ;',
-            'la vaisselle, le nettoyage et le rangement de la cuisine ;',
-            'le temps passé à faire les courses, si vous choisissez cette option.',
-          ],
-          apres: 'Les ingrédients sont payés à part, au prix réel du ticket de caisse.',
-        },
-      },
-      {
-        id: 'credit-dimpot',
-        sources: [SOURCES.cgi199sexdecies, SOURCES.codeTravailD7231, SOURCES.bofipRepas],
-        question: 'Ai-je droit à un crédit d’impôt ?',
-        reponse: {
-          texte:
-            'Oui. La préparation de repas à domicile fait partie des services à la personne : vous avez droit à un crédit d’impôt de 50 % sur le prix de la prestation. Autrement dit, la moitié de ce que vous payez pour la prestation vous est rendue.',
-          liste: [
-            'Il s’applique à la prestation, y compris le temps passé aux courses, mais pas au prix des ingrédients.',
-            'C’est un crédit et non une réduction : même si vous ne payez pas d’impôt, vous êtes remboursé.',
-            'Les dépenses sont prises en compte jusqu’à 12 000 € par an et par foyer. Ce plafond peut être augmenté selon votre situation, par exemple avec des enfants à charge.',
-            'Vous recevez chaque année une attestation fiscale dans votre espace client.',
-          ],
-        },
-      },
-      {
-        id: 'avance-immediate',
-        sources: [SOURCES.urssafAvanceImmediate, SOURCES.servicePublic],
-        question: 'L’avance immédiate est-elle proposée ?',
-        reponse: {
-          texte:
-            'Oui. Grâce à l’avance immédiate de l’URSSAF, vous n’avancez plus le crédit d’impôt : vous payez directement la moitié du prix de la prestation, et l’URSSAF verse l’autre moitié. Le service est gratuit, et vous n’attendez plus l’année suivante pour être remboursé.',
-          tableau: {
-            entetes: ['Prestation à 80 €', 'Sans avance immédiate', 'Avec avance immédiate'],
-            lignes: [
-              ['Vous payez le jour J', '80 €', '40 €'],
-              ['Vous récupérez plus tard', '40 € l’année suivante', 'Rien à attendre'],
-              ['Coût final pour vous', '40 €', '40 €'],
-            ],
-          },
-        },
-      },
-      {
-        id: 'activer-avance-immediate',
-        sources: [SOURCES.urssafAvanceImmediate],
-        question: 'Comment activer l’avance immédiate ?',
-        reponse: {
-          liste: [
-            'Lors de votre première réservation, choisissez l’avance immédiate.',
-            'Lab’s Food vous inscrit auprès de l’URSSAF avec les informations de votre compte.',
-            'Vous recevez un e-mail de l’URSSAF pour activer votre espace en ligne.',
-            'Après chaque prestation, vous validez la demande de paiement sur votre espace URSSAF. Seule votre moitié est prélevée.',
-          ],
-          note: 'Pour en profiter, vous devez être domicilié en France et avoir déjà fait au moins une déclaration de revenus.',
-        },
-      },
-      {
-        id: 'moyens-de-paiement',
-        question: 'Comment puis-je payer ?',
-        reponse: {
-          texte:
-            'En ligne, par carte bancaire, sur un espace de paiement sécurisé. Le paiement en e-CESU est aussi accepté. Vous ne donnez jamais d’argent directement au batch cooker.',
-        },
-      },
-      {
-        id: 'payer-en-cesu',
-        question: 'Peut-on payer un batch cooker en CESU ?',
-        reponse: {
-          texte:
-            'Oui, en e-CESU, si votre batch cooker l’accepte : c’est indiqué au moment de payer. Le e-CESU est versé à Lab’s Food, jamais au batch cooker. Il couvre la prestation, et la carte paie le reste.',
-          liste: [
-            'Les titres CESU papier ne sont pas acceptés.',
-            'Les courses se paient par carte, pas en e-CESU.',
-            'Le e-CESU ne se combine pas avec l’avance immédiate : c’est l’un ou l’autre.',
-            'La part payée en e-CESU préfinancé ne compte pas dans votre crédit d’impôt, comme toute aide reçue.',
-          ],
-        },
-      },
-      {
-        id: 'facture',
-        question: 'Vais-je recevoir une facture ?',
-        reponse: {
-          texte:
-            'Oui. Toutes vos factures sont disponibles dans votre espace client, à télécharger quand vous le souhaitez.',
-        },
-      },
-      {
-        id: 'f15',
-        question: 'L’intervenant doit-il être déclaré ?',
-        reponse: {
-          texte:
-            'Oui. L’activité de services à la personne doit être déclarée (article L. 7232-1-1 du Code du travail) pour que vous puissiez bénéficier du crédit d’impôt. Une dérogation à l’activité exclusive (article L. 7232-1-2) permet notamment aux micro-entrepreneurs d’exercer d’autres activités. Votre attestation fiscale annuelle indique la déclaration de chaque batch cooker.',
-        },
-        sources: [SOURCES.cgi199sexdecies, SOURCES.codeTravailL7232, SOURCES.bofipDeclaration],
-      },
-      {
-        id: 'f18',
-        question: 'Et si je n’utilise pas l’avance immédiate ?',
-        reponse: {
-          texte:
-            'Vous payez le prix complet et recevez une attestation fiscale annuelle. Vous reportez le total de vos dépenses de services à la personne en case 7DB de votre déclaration de revenus. Le crédit vous est versé l’été suivant, avec un acompte de 60 % possible en janvier.',
-        },
-        sources: [SOURCES.impotsEmploiDomicile, SOURCES.servicePublic],
-      },
-      {
-        id: 'f19',
-        question: 'Les aides que je perçois sont-elles déduites ?',
-        reponse: {
-          texte:
-            'Oui. Le crédit d’impôt porte uniquement sur ce qui reste à votre charge : les aides reçues (APA, PCH, CESU préfinancé…) se reportent en case 7DR et ne comptent pas dans la base. Ces informations sont générales : votre situation fiscale se confirme auprès de l’administration fiscale.',
-        },
-        sources: [SOURCES.impotsEmploiDomicile, SOURCES.cgi199sexdecies],
-      },
-    ],
-  },
-
-  {
-    id: 'annulation',
-    titre: 'Annulation et modification',
-    questions: [
-      {
-        id: 'modifier',
-        question: 'Puis-je modifier ma réservation ?',
-        reponse: {
-          texte:
-            'Oui, directement depuis votre espace client : changement de date, de créneau ou du nombre de personnes, selon les disponibilités de votre batch cooker. Il est prévenu automatiquement.',
-        },
-      },
-      {
-        id: 'comment-annuler',
-        question: 'Comment annuler une prestation ?',
-        reponse: {
-          texte:
-            'En quelques clics depuis votre espace client. La plateforme prévient le batch cooker et s’occupe du remboursement s’il y en a un.',
-        },
-      },
-      {
-        id: 'conditions-annulation',
-        question: 'Quelles sont les conditions d’annulation ?',
-        reponse: {
-          tableau: {
-            entetes: ['Vous annulez', 'Ce qui se passe'],
-            lignes: [
-              ['Plus de 48 h avant la prestation', 'Annulation gratuite : vous êtes remboursé en totalité.'],
-              [
-                'Moins de 48 h avant la prestation',
-                'Une part du prix est conservée pour dédommager le batch cooker. Le montant exact vous est indiqué avant que vous confirmiez l’annulation.',
-              ],
-              [
-                'Après l’achat des courses',
-                'Les courses déjà achetées restent à votre charge. Elles vous sont remises.',
-              ],
-            ],
-          },
-        },
-      },
-      {
-        id: 'annulation-batch-cooker',
-        question: 'Et si c’est le batch cooker qui annule ?',
-        reponse: {
-          texte:
-            'Vous êtes remboursé intégralement. Nous vous aidons aussi à trouver une nouvelle date, ou un autre batch cooker disponible près de chez vous.',
-        },
-      },
-      {
-        id: 'retard',
-        question: 'Le batch cooker est en retard. Que faire ?',
-        reponse: {
-          texte:
-            'Il doit vous prévenir dès que possible par la messagerie. Si vous n’avez pas de nouvelles, contactez notre service client.',
-        },
-      },
-      {
-        id: 'insatisfaction',
-        question: 'Je ne suis pas satisfait. Que faire ?',
-        reponse: {
-          texte:
-            'Parlez-en d’abord à votre batch cooker : la plupart des soucis se règlent simplement. Si le problème continue, contactez notre service client dans les 48 h qui suivent la prestation. Nous étudions chaque demande et cherchons une solution avec vous.',
-        },
-      },
-      {
-        id: 'avis',
-        question: 'Puis-je laisser un avis ?',
-        reponse: {
-          texte:
-            'Oui, après chaque prestation. Votre avis aide les autres clients à choisir, et permet aux batch cookers de s’améliorer.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'compte',
-    titre: 'Mon compte et mes données',
-    questions: [
-      {
-        id: 'inscription-gratuite',
-        question: 'L’inscription est-elle payante ?',
-        reponse: {
-          texte:
-            'Non. La création de votre compte est gratuite. Vous ne payez que les prestations que vous réservez.',
-        },
-      },
-      {
-        id: 'paiement-securise',
-        question: 'Le paiement en ligne est-il sécurisé ?',
-        reponse: {
-          texte:
-            'Oui. Les paiements passent par un prestataire de paiement sécurisé. Lab’s Food ne conserve jamais vos coordonnées bancaires.',
-        },
-      },
-      {
         id: 'donnees-personnelles',
-        question: 'Que faites-vous de mes données personnelles ?',
+        question: 'Que faites-vous de mes données ?',
         reponse: {
           texte:
-            'Elles servent uniquement à organiser vos prestations. Elles ne sont jamais vendues. Vous pouvez à tout moment demander à les consulter, les modifier ou les supprimer — notre politique de confidentialité détaille tout cela.',
-        },
-      },
-      {
-        id: 'supprimer-mon-compte',
-        question: 'Comment supprimer mon compte ?',
-        reponse: {
-          texte:
-            'Depuis les paramètres de votre espace client, ou en nous écrivant à contact@labsfood.fr.',
-        },
-      },
-    ],
-  },
-
-  // Questions des batch cookers, gardées en fin de page : la FAQ parle
-  // d'abord aux clients (audit SEO du 02/12). Les ancres ne changent pas.
-  {
-    id: 'recettes-plateforme',
-    titre: 'Pour les batch cookers : les recettes',
-    questions: [
-      {
-        id: 'r12',
-        question: 'Quand une recette est-elle « Prête » ?',
-        reponse: {
-          texte:
-            'Quand elle a un type de plat, un temps de cuisson, au moins un ingrédient, des étapes avec leur type, une conservation, un mode de réchauffage et des allergènes confirmés. L’écran liste ce qui manque. Une courte description est demandée en plus pour publier.',
-        },
-      },
-      {
-        id: 'r13',
-        question: 'Pourquoi dois-je reconfirmer les allergènes ?',
-        reponse: {
-          texte:
-            'Ajouter, retirer ou renommer un ingrédient efface la confirmation : le plat doit être revérifié avant d’être réservé par un client allergique. Changer seulement une quantité ne l’efface pas.',
-        },
-      },
-      {
-        id: 'r14',
-        question: 'Qu’est-ce qu’une version de recette ?',
-        reponse: {
-          texte:
-            'Une fois la recette Prête, chaque enregistrement crée une nouvelle version. Les prestations déjà validées gardent la version du moment : vos modifications ne changent pas un menu déjà accepté.',
-        },
-      },
-      {
-        id: 'r15',
-        question: 'Y a-t-il des limites à une recette ?',
-        reponse: {
-          texte:
-            'Oui : 60 ingrédients, 40 étapes et 2 000 caractères par étape au plus.',
-        },
-      },
-      {
-        id: 'r16',
-        question: 'Puis-je dupliquer un plat ou un menu ?',
-        reponse: {
-          texte:
-            'Oui. La copie s’appelle « (copie) », reste en brouillon et n’est jamais publiée d’office. Pour un plat, les allergènes sont à confirmer à nouveau. Un menu copié reprend les mêmes plats, sans les dupliquer.',
-        },
-      },
-      {
-        id: 'r17',
-        question: 'Puis-je adapter un ingrédient de la liste commune ?',
-        reponse: {
-          texte:
-            'Oui. Depuis « Mes ingrédients », vous adoptez une entrée de la liste commune et corrigez votre version (nom, mois de saison, régimes). Vos plats se classent alors depuis votre version.',
-        },
-      },
-      {
-        id: 'r18',
-        question: 'Puis-je télécharger ma fiche recette ?',
-        reponse: {
-          texte:
-            'Oui, en PDF, depuis le formulaire de la recette.',
+            'Elles servent uniquement à organiser vos sessions et ne sont jamais vendues. Vos allergies ne sont enregistrées qu’avec votre accord, que vous pouvez retirer à tout moment.',
         },
       },
     ],

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, ExternalLink, Mail, Minus, Phone, Plus } from 'lucide-react'
 import { fadeUpInView } from '@/lib/motion'
-import { FAQ_SECTIONS, questionsAccueil, type FaqQuestion } from '@/lib/faq'
+import { BLOG_GUIDES, FAQ_SECTIONS, questionsAccueil, type FaqQuestion } from '@/lib/faq'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les questions fréquentes.
@@ -274,6 +274,17 @@ function Reponse({ question }: { question: FaqQuestion }) {
         <p className="rounded-xl bg-mint/45 px-4 py-3 text-[13px] leading-relaxed text-mint-ink">
           <strong className="font-semibold">Bon à savoir :</strong> {reponse.note}
         </p>
+      )}
+
+      {/* Une réponse de FAQ reste courte : les nuances sont dans le guide. */}
+      {question.guide && (
+        <a
+          href={`${BLOG_GUIDES}${question.guide.slug}/`}
+          className="inline-flex items-start gap-1.5 text-sm font-medium leading-relaxed text-amber-deep underline-offset-2 hover:underline"
+        >
+          <span>Pour aller plus loin : {question.guide.titre}</span>
+          <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden />
+        </a>
       )}
 
       {/* Sur l'avantage fiscal, une affirmation sans sa source ne vaut rien :
