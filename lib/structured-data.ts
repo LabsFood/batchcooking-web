@@ -26,6 +26,7 @@ function organization() {
     '@id': ORGANIZATION_ID,
     name: SITE_NAME,
     legalName: 'LAB’S FOOD - BATCHCOOKING',
+    slogan: 'We create what you love!',
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
