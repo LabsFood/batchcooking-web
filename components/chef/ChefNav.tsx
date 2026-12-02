@@ -171,6 +171,7 @@ export function ChefSidebar() {
       home={CHEF_HOME}
       groups={groups}
       note={candidate ? <LockedNote /> : undefined}
+      accent
     />
   )
 }
@@ -212,6 +213,7 @@ export function ChefMobileNav() {
       note={candidate ? <LockedNote /> : undefined}
       accountLinks={CHEF_ACCOUNT_LINKS}
       accountHint
+      accent
     />
   )
 }
