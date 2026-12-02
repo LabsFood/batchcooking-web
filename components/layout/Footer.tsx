@@ -25,6 +25,8 @@ const LINKS = {
     { label: 'CGU', href: '/cgu' },
     { label: 'CGV', href: '/cgv' },
     { label: 'Confidentialité', href: '/confidentialite' },
+    { label: 'Se rétracter', href: '/espace-client/commandes' },
+    { label: 'Signaler un contenu', href: 'mailto:signalement@labsfood.fr' },
   ],
 }
 
