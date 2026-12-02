@@ -1278,6 +1278,17 @@ h1, h2, h3 {
     background: var(--cream-soft);
   }
 
+  /* ── Case de sélection d'un plat (sélection multiple, 02/12) ─────────────────
+     La case native, à la taille d'un doigt sur sa zone (le label ou le cadre
+     autour l'agrandissent), cochée en marine comme le reste des contrôles. */
+  .case-plat {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    cursor: pointer;
+    accent-color: var(--navy);
+  }
+
   /* ── Étiquette d'état ────────────────────────────────────────────────────── */
   .status {
     display: inline-flex;
