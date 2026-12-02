@@ -34,7 +34,7 @@ const STEPS = [
   {
     number: '04',
     Anim: SteamingPot,
-    title: 'Le chef cuisine chez vous',
+    title: 'Le batch cooker cuisine chez vous',
     description:
       'Deux à trois heures de cuisine, une semaine de repas au frigo, la cuisine rendue propre. Il ne reste qu’à réchauffer.',
   },

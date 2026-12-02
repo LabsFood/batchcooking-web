@@ -50,8 +50,15 @@ export default function Hero() {
               className="h-display text-navy font-fraunces"
               style={{ fontSize: 'clamp(2.6rem, 6.5vw, 5rem)' }}
             >
-              Une semaine entière<br />
-              de repas faits maison<br />
+              {/* La recherche visée ouvre le H1 (audit SEO du 02/12), en
+                  surtitre pour garder la composition du titre. L'espace avant
+                  chaque <br /> : sans elle, le texte lu par les moteurs
+                  collait « entièrede repas faits maisonen 2 heures ». */}
+              <span className="mb-4 block font-semibold" style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.75rem)', letterSpacing: '-0.01em' }}>
+                Batch cooking à domicile :
+              </span>{' '}
+              une semaine entière{' '}<br />
+              de repas faits maison{' '}<br />
               <span className="text-terra italic font-medium">en 2 heures.</span>
             </motion.h1>
 
@@ -59,8 +66,9 @@ export default function Hero() {
               variants={FADE} custom={0.18} initial="hidden" animate="show"
               className="mt-7 text-ink-mid text-lg leading-relaxed max-w-xl"
             >
-              Un cuisinier se déplace chez vous et prépare l&apos;ensemble de vos repas
-              de la semaine en une seule session.
+              Un batch cooker vient chez vous et cuisine tous vos repas de la semaine en
+              une seule session. C&apos;est de la préparation de repas à domicile, un service
+              à la personne : la moitié vous est rendue grâce au crédit d&apos;impôt.
             </motion.p>
 
             {/* CTAs */}
@@ -103,7 +111,7 @@ export default function Hero() {
               <div className="relative">
                 <Image
                   src="/shapeIvy_transparent.png"
-                  alt="Chef cuisinier à domicile"
+                  alt="Ivy, fondatrice de Lab's Food, prépare des légumes sautés dans une cuisine"
                   width={1122}
                   height={1402}
                   preload

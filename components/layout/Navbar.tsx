@@ -16,6 +16,9 @@ const NAV_LINKS = [
   { label: 'Menu et Tarifs', href: '/menu' },
   { label: 'À propos', href: '/a-propos' },
   { label: 'FAQ', href: '/faq' },
+  // Le blog (site à part, même marque) : ses guides répondent aux recherches
+  // pratiques, tarifs, crédit d'impôt, villes (audit SEO du 02/12).
+  { label: 'Guides', href: 'https://blog.labsfood.fr/guides/' },
   // Entrée de recrutement : elle ne s'adresse pas aux clients, d'où le
   // traitement visuel distinct (encadré discret) et sa place en fin de liste.
   { label: 'Nous rejoindre', href: '/devenir-chef', kind: 'recruit' as const },

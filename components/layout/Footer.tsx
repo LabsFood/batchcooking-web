@@ -17,6 +17,7 @@ const LINKS = {
   about: [
     { label: 'À propos', href: '/a-propos' },
     { label: 'FAQ', href: '/faq' },
+    { label: 'Nos guides', href: 'https://blog.labsfood.fr/guides/' },
     { label: 'Contact', href: '/contact' },
   ],
   legal: [

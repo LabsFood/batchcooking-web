@@ -24,10 +24,12 @@ export default function ServiceArea() {
           <h2 className="h-section">
             Lab&apos;s Food intervient <span className="accent">partout en France.</span>
           </h2>
-          {/* <p className="text-ink-mid mt-5 leading-relaxed">
-            Nous lançons d&apos;abord là où le soleil et les marchés sont les meilleurs.
-            Ivy se déplace dans toute la French Riviera, de Cannes à Monaco.
-          </p> */}
+          {/* Les zones où des batch cookers interviennent déjà, nommées (audit
+              SEO du 02/12). À tenir à jour à chaque nouvelle ville. */}
+          <p className="text-ink-mid mt-5 leading-relaxed">
+            Nos batch cookers sont déjà sur la Côte d&apos;Azur, à Monaco et à Montpellier.
+            Ailleurs, indiquez votre région : vous verrez qui peut venir chez vous.
+          </p>
         </motion.div>
 
         <motion.div
