@@ -54,7 +54,12 @@ import { REGULATED_ALLERGENS } from '@/lib/recipe-fields'
 import { lieuDuChef } from '@/lib/menu/lieu'
 import { Prix } from '@/components/shared/Prix'
 import { useChefSlots } from '@/lib/api/bookings'
-import { offerAfterTaxCents, offerEuros, offerSummary, platsLabel } from '@/lib/api/service-offers'
+import {
+  offerEuros,
+  offerFormulaAfterTaxCents,
+  offerSummary,
+  platsLabel,
+} from '@/lib/api/service-offers'
 import { comprisLabel } from '@/lib/offres/supplements'
 import { fadeUp } from '@/lib/motion'
 
@@ -1113,7 +1118,8 @@ function useVu<T extends Element>() {
  * en appels, et quarante fiches d'un coup la satureraient.
  *
  * Le prix suit la règle de la maison : le reste à charge après crédit d'impôt
- * d'abord, le total avant déduction dessous.
+ * d'abord, le total avant déduction dessous. C'est celui de la formule seule,
+ * sans le forfait courses (02/12).
  */
 function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
   const fiche = useChefPublic(vu ? chefId : undefined)
@@ -1143,8 +1149,9 @@ function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
               détail (plats, durée, total avant crédit) est dans sa carte. */}
           <ul className="mt-2 divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
             {offres.slice(0, 2).map((o) => {
-              // Forfait courses compris, après crédit d'impôt, connecté ou pas.
-              const apres = offerEuros(offerAfterTaxCents(o))
+              // La formule seule (02/12), après crédit d'impôt, connecté ou pas :
+              // le forfait courses est une option, dite dans sa carte.
+              const apres = offerEuros(offerFormulaAfterTaxCents(o))
               return (
                 <li key={o.id} className="flex items-baseline justify-between gap-3 px-3 py-2.5">
                   <span className="min-w-0 truncate text-sm font-semibold text-navy" title={o.name}>
@@ -1967,8 +1974,8 @@ function ChefPanel({ card }: { card: WeekCard }) {
               </div>
               <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
                 {offres.map((o) => {
-                  // Forfait courses compris, connecté ou pas.
-                  const apres = offerEuros(offerAfterTaxCents(o))
+                  // La formule seule (02/12) ; les courses suivent dans le résumé.
+                  const apres = offerEuros(offerFormulaAfterTaxCents(o))
                   return (
                     <li key={o.id} className="px-3 py-2.5">
                       <div className="flex items-baseline justify-between gap-3">

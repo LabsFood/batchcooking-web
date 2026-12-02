@@ -79,9 +79,9 @@ installe automatiquement via `npm install` (`scripts.prepare`).
 
 ## Deploiement
 
-Actuellement sur Vercel (deploiement implicite, pas de config-as-code). Cible a
-terme : Railway (conteneur Docker, `output: 'standalone'` a ajouter dans
-`next.config.mjs`) — voir le plan de migration global.
+Railway (projet `LF-Frontend`), pas Vercel. `develop` est servi sur
+`batchcooking-dev.labsfood.fr`, `main` en production. C'est la qu'on verifie un
+changement d'ecran une fois fusionne dans `develop`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
