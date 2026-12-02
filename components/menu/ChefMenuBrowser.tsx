@@ -62,6 +62,7 @@ import {
 } from '@/lib/api/service-offers'
 import { comprisLabel } from '@/lib/offres/supplements'
 import { fadeUp } from '@/lib/motion'
+import Link from 'next/link'
 
 /**
  * Un aliment « sans gluten » ou « sans lactose » peut avoir croisé l'allergène en
@@ -163,7 +164,8 @@ export interface MenuFilters {
   reset: () => void
 }
 
-export function useMenuFilters(): MenuFilters {
+/** `cityPage` : la page ville qui l'appelle, ses batch cookers seulement. */
+export function useMenuFilters(cityPage?: string): MenuFilters {
   /* Figées au montage : lire l'horloge pendant le rendu rendrait la liste
      différente à chaque passage, et la semaine choisie sauterait. */
   const [semaines] = useState(() => semainesAVenir())
@@ -197,6 +199,7 @@ export function useMenuFilters(): MenuFilters {
 
   const weeks = mode === 'mois' ? semainesDuMois(mois, semaines[0]) : [semaine]
   const q = useWeeksMenus(weeks, {
+    cityPage,
     q: queryApi || undefined,
     region: region === 'all' ? undefined : region,
     diets: diets.length > 0 ? diets : undefined,
@@ -1053,7 +1056,7 @@ export function NoMenus({
 
 /* ── Carte d'un batch cooker ───────────────────────────────────────────────── */
 
-function Avatar({ card, className }: { card: WeekCard; className: string }) {
+export function Avatar({ card, className }: { card: WeekCard; className: string }) {
   // Une photo qui ne charge pas (lien expiré, fichier retiré) laissait un trou
   // à la place du visage : on retombe sur les initiales.
   const [casse, setCasse] = useState(false)
@@ -1314,6 +1317,7 @@ export function MenuCard({
   menu,
   index,
   onOpen,
+  href,
   openLabel = 'Voir la carte',
   customOrder = false,
   dietLabel,
@@ -1327,6 +1331,12 @@ export function MenuCard({
    */
   semaine?: string
   onOpen: () => void
+  /**
+   * La vitrine publique du batch cooker. Présente, « Voir la carte » est un
+   * lien vers elle (une vraie adresse, que l'on partage et qu'un moteur suit) ;
+   * absente, le bouton ouvre la carte en modale, comme dans l'espace client.
+   */
+  href?: string | null
   openLabel?: string
   /**
    * Propose la commande personnalisée à ce batch cooker : la demande sur-mesure
@@ -1493,13 +1503,19 @@ export function MenuCard({
             </div>
             {/* Un seul bouton : ouvrir la carte. La demande sur-mesure est une
                 autre route, plus rare — elle reste à portée, en lien. */}
-            <button
-              type="button"
-              onClick={onOpen}
-              className="btn btn-primary mt-4 w-full justify-center"
-            >
-              {openLabel}
-            </button>
+            {href ? (
+              <Link href={href} className="btn btn-primary mt-4 w-full justify-center">
+                {openLabel}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpen}
+                className="btn btn-primary mt-4 w-full justify-center"
+              >
+                {openLabel}
+              </button>
+            )}
             <ReserveButton
               asChild
               href={`/espace-client/personnalisation?chef=${encodeURIComponent(menu.chef.id)}`}
@@ -1553,9 +1569,16 @@ export function MenuDialog({
   renderBeforeDishes,
   maxDishes = MAX_DISHES,
   maxDishesFixed = true,
+  variant = 'dialog',
 }: {
   menu: WeekCard | null
   onClose: () => void
+  /**
+   * `page` : la même carte, posée dans la vitrine publique du batch cooker
+   * (`/menu/[ville]/[chef]`) au lieu d'une modale. Pas d'en-tête (la page a le
+   * sien), le pied reste collé en bas de l'écran.
+   */
+  variant?: 'dialog' | 'page'
   /** Ce que fait le bouton final : se connecter, ou continuer la réservation. */
   renderAction: (ctx: {
     menu: WeekCard
@@ -1675,49 +1698,9 @@ export function MenuDialog({
           : selected,
     )
 
-  return (
-    <Dialog.Root
-      open={Boolean(menu)}
-      onOpenChange={(v) => {
-        if (!v) {
-          onClose()
-          // Une sélection portée par le parent lui appartient : on ne l'efface
-          // pas derrière lui.
-          if (controlled === undefined) setOwn([])
-          setOfferId(null)
-        }
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-deep/70 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:[animation-duration:120ms]" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 top-10 z-50 flex flex-col overflow-hidden rounded-t-3xl bg-cream focus:outline-none sm:inset-6 sm:rounded-3xl lg:inset-x-[10%] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=closed]:[animation-duration:120ms]">
-          {menu && (
-            <>
-              <header className="flex items-start gap-4 border-b border-[rgba(31,42,55,0.08)] bg-paper px-5 py-4 sm:px-7">
-                <Avatar card={menu} className="h-12 w-12" />
-                <div className="min-w-0 flex-1">
-                  <Dialog.Title className="font-display text-lg font-bold leading-tight text-navy">
-                    {menu.hasMenu && menu.title ? menu.title : 'Ses plats de la semaine'}
-                  </Dialog.Title>
-                  <Dialog.Description className="text-xs text-ink-soft">
-                    {[
-                      menu.chef.displayName,
-                      lieuDuChef(menu.chef),
-                      menu.chef.rating != null ? `${ratingLabel(menu.chef.rating)}/5` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Dialog.Description>
-                </div>
-                <Dialog.Close
-                  aria-label="Fermer"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-mid hover:bg-cream-soft hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
-                >
-                  <X className="h-4 w-4" />
-                </Dialog.Close>
-              </header>
-
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-7">
+  const corps = menu && (
+    <>
+              <div className={variant === 'page' ? 'py-8' : 'min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-7'}>
                 <div className="grid grid-cols-1 gap-7 lg:grid-cols-[19rem_1fr] lg:gap-9">
                   <ChefPanel card={menu} />
 
@@ -1820,7 +1803,11 @@ export function MenuDialog({
                 </div>
               </div>
 
-              <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(31,42,55,0.08)] bg-paper px-5 py-4 sm:px-7">
+    </>
+  )
+  const pied = menu && (
+    <>
+              <footer className={`flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(31,42,55,0.08)] bg-paper px-5 py-4 sm:px-7 ${variant === 'page' ? 'sticky bottom-0 z-20 rounded-t-2xl shadow-[var(--shadow-card)]' : ''}`}>
                 <p className="text-sm text-ink-mid">
                   {effMax === 0 ? (
                     'Choisissez d’abord votre formule.'
@@ -1851,6 +1838,62 @@ export function MenuDialog({
                   {renderAction({ menu, selected, close: onClose, offer: offre })}
                 </div>
               </footer>
+    </>
+  )
+
+  if (variant === 'page') {
+    return menu ? (
+      <div>
+        {corps}
+        {pied}
+      </div>
+    ) : null
+  }
+
+  return (
+    <Dialog.Root
+      open={Boolean(menu)}
+      onOpenChange={(v) => {
+        if (!v) {
+          onClose()
+          // Une sélection portée par le parent lui appartient : on ne l'efface
+          // pas derrière lui.
+          if (controlled === undefined) setOwn([])
+          setOfferId(null)
+        }
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-deep/70 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:[animation-duration:120ms]" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 top-10 z-50 flex flex-col overflow-hidden rounded-t-3xl bg-cream focus:outline-none sm:inset-6 sm:rounded-3xl lg:inset-x-[10%] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=closed]:[animation-duration:120ms]">
+          {menu && (
+            <>
+              <header className="flex items-start gap-4 border-b border-[rgba(31,42,55,0.08)] bg-paper px-5 py-4 sm:px-7">
+                <Avatar card={menu} className="h-12 w-12" />
+                <div className="min-w-0 flex-1">
+                  <Dialog.Title className="font-display text-lg font-bold leading-tight text-navy">
+                    {menu.hasMenu && menu.title ? menu.title : 'Ses plats de la semaine'}
+                  </Dialog.Title>
+                  <Dialog.Description className="text-xs text-ink-soft">
+                    {[
+                      menu.chef.displayName,
+                      lieuDuChef(menu.chef),
+                      menu.chef.rating != null ? `${ratingLabel(menu.chef.rating)}/5` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Dialog.Description>
+                </div>
+                <Dialog.Close
+                  aria-label="Fermer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-mid hover:bg-cream-soft hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                >
+                  <X className="h-4 w-4" />
+                </Dialog.Close>
+              </header>
+
+              {corps}
+              {pied}
             </>
           )}
         </Dialog.Content>

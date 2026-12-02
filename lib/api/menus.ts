@@ -51,6 +51,13 @@ export interface WeekDish {
 
 export interface WeekChef {
   id: string
+  /**
+   * Le nom de sa vitrine publique : prénom et trigramme du nom (`camille-cro`),
+   * fixé une fois pour toutes (décision du 02/12).
+   */
+  slug?: string | null
+  /** Sa page ville, `batch-cooker-a-montpellier` : la vitrine se range dessous. */
+  citySlug?: string | null
   displayName: string
   city: string | null
   /** Le rayon d'intervention de « Ma vitrine » ; absent d'une API antérieure au 26/11. */
@@ -120,6 +127,13 @@ export interface WeekQuery {
   region?: string
   /** Code INSEE d'une commune. À envoyer avec sa région. */
   city?: string
+  /**
+   * Une page ville (`/menu/[ville]`) : `cote-d-azur`, `monaco`, `montpellier`.
+   * L'API sait quelles communes chacune couvre ; seuls les batch cookers qui y
+   * vont reviennent.
+   */
+  /** Une page ville (`batch-cooker-a-montpellier`) : ses batch cookers seulement. */
+  cityPage?: string
   /** Régimes que le menu entier doit respecter. */
   diets?: string[]
   shoppingIncluded?: boolean
@@ -131,12 +145,13 @@ export interface WeekQuery {
 
 /** Le chemin et la clé de cache d'une semaine : partagés par une et plusieurs semaines. */
 function weekRequest(params: WeekQuery) {
-  const { week, region, city, diets, shoppingIncluded, q, page, limit } = params
+  const { week, region, city, cityPage, diets, shoppingIncluded, q, page, limit } = params
 
   const search = new URLSearchParams()
   if (week) search.set('week', week)
   if (region) search.set('region', region)
   if (city) search.set('city', city)
+  if (cityPage) search.set('cityPage', cityPage)
   if (diets && diets.length > 0) search.set('diets', diets.join(','))
   if (shoppingIncluded) search.set('shoppingIncluded', 'true')
   if (q?.trim()) search.set('q', q.trim())
@@ -148,7 +163,7 @@ function weekRequest(params: WeekQuery) {
     queryKey: [
       'menus',
       'week',
-      { week: week ?? 'now', region: region ?? 'all', city: city ?? '', diets: diets ?? [], shoppingIncluded: !!shoppingIncluded, q: q?.trim() ?? '', page, limit },
+      { week: week ?? 'now', region: region ?? 'all', city: city ?? '', cityPage: cityPage ?? '', diets: diets ?? [], shoppingIncluded: !!shoppingIncluded, q: q?.trim() ?? '', page, limit },
     ],
     path: `/menus/week${qs ? `?${qs}` : ''}`,
   }
@@ -525,4 +540,23 @@ export function semaineCourte(lundi: string): string {
   fin.setDate(fin.getDate() + 6)
   const f = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
   return `${f(debut)} – ${f(fin)}`
+}
+
+/**
+ * `GET /chefs/by-slug/{slug}` — publique. La vitrine d'un batch cooker : sa
+ * fiche, et sa carte de la semaine telle que `/menus/week` la rendrait
+ * (`weekCard`), pour poser la même carte que la modale.
+ */
+export interface ChefVitrine extends ChefPublic {
+  weekCard: WeekCard
+}
+
+export function useChefBySlug(slug: string, initialData?: ChefVitrine) {
+  const apiFetch = useApiFetch()
+  return useQuery({
+    queryKey: ['chefs', 'by-slug', slug],
+    queryFn: () => apiFetch<ChefVitrine>(`/chefs/by-slug/${encodeURIComponent(slug)}`),
+    initialData,
+    staleTime: 5 * 60 * 1000,
+  })
 }

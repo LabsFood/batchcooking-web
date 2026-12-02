@@ -28,6 +28,8 @@ import MultiSelect from '@/components/shared/MultiSelect'
 import VitrineDuMois from '@/components/chef/VitrineDuMois'
 import { ratingLabel, useReceivedReviews } from '@/lib/api/reviews'
 import type { ChefProfile } from '@/lib/api/types'
+import { vitrinePath } from '@/lib/villes'
+import LienPublic from '@/components/chef/LienVitrine'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Ma vitrine — `PATCH /me/chef-profile`.
@@ -214,6 +216,10 @@ export default function ChefShowcasePage() {
                 </p>
               </div>
             </div>
+          )}
+
+          {approuve && chef && vitrinePath(chef) && (
+            <LienPublic path={vitrinePath(chef)!} enLigne={chef.isActive === true} />
           )}
 
           {manques.length > 0 && (
@@ -651,3 +657,4 @@ function VitrineRating() {
     </p>
   )
 }
+

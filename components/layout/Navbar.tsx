@@ -12,9 +12,9 @@ import ReserveButton from '@/components/shared/ReserveButton'
 import { useAuth } from '@/lib/auth-context'
 
 const NAV_LINKS = [
-  { label: 'Accueil', href: '/' },
+  // Quatre entrées et l'inscription (retour du 02/12, « trop d'options ») :
+  // l'accueil passe par le logo, À propos et Contact par le pied de page.
   { label: 'Menu et Tarifs', href: '/menu' },
-  { label: 'À propos', href: '/a-propos' },
   { label: 'FAQ', href: '/faq' },
   // Le blog (site à part, même marque) : ses guides répondent aux recherches
   // pratiques, tarifs, crédit d'impôt, villes (audit SEO du 02/12).
@@ -22,7 +22,6 @@ const NAV_LINKS = [
   // Entrée de recrutement : elle ne s'adresse pas aux clients, d'où le
   // traitement visuel distinct (encadré discret) et sa place en fin de liste.
   { label: 'Nous rejoindre', href: '/devenir-chef', kind: 'recruit' as const },
-  { label: 'Contact', href: '/contact' },
 ]
 
 export default function Navbar() {
