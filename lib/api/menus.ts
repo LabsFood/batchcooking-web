@@ -89,7 +89,10 @@ export interface WeekCard {
   /** Les régimes que **tous** les plats respectent. C'est là-dessus qu'on filtre. */
   coveredDiets: string[]
   shoppingIncluded: boolean
-  /** En centimes, avant commission. `null` quand aucune offre n'est configurée. */
+  /**
+   * La formule la moins chère, seule : sans forfait courses (02/12). En
+   * centimes, avant commission. `null` quand aucune offre n'est configurée.
+   */
   sessionFromCents: number | null
   afterTaxCreditCents: number | null
   /** `null` : aucun créneau configuré — disponible sur demande. */
@@ -277,6 +280,10 @@ export interface PublicServiceOffer {
   clientPriceCents?: number
   /** Ce total après crédit d'impôt, connecté ou pas. Depuis le 21/11. */
   afterTaxCreditCents?: number
+  /** La formule seule après crédit d'impôt, sans le forfait courses (02/12). */
+  formulaAfterTaxCreditCents?: number
+  /** Le forfait courses après crédit d'impôt, `0` sans courses faites (02/12). */
+  shoppingFeeAfterTaxCreditCents?: number
 }
 
 export interface ChefPublic extends WeekChef {

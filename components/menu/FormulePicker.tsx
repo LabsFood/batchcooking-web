@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, ShoppingBasket } from 'lucide-react'
 import type { PublicServiceOffer } from '@/lib/api/menus'
 import {
-  offerAfterTaxCents,
-  offerClientCents,
+  offerCoursesLabel,
   offerEuros,
-  offerSummary,
+  offerFormulaAfterTaxCents,
+  platsLabel,
 } from '@/lib/api/service-offers'
 import { comprisLabel, supplementsLabel } from '@/lib/offres/supplements'
 import { Prix } from '@/components/shared/Prix'
@@ -26,6 +26,7 @@ export function FormulePicker({
   chosenId: string | null
   onPick: (o: PublicServiceOffer) => void
 }) {
+  const prenom = chefName.split(/\s+/)[0] || 'Votre batch cooker'
   return (
     <div className="mb-6">
       <p className="mb-3 text-sm font-semibold text-navy">1. Choisissez votre formule</p>
@@ -52,6 +53,7 @@ export function FormulePicker({
         <div role="radiogroup" aria-label="Formules" className="space-y-2">
           {offres.map((o) => {
             const choisie = o.id === chosenId
+            const courses = offerCoursesLabel(o, prenom)
             return (
               <button
                 key={o.id}
@@ -59,7 +61,7 @@ export function FormulePicker({
                 role="radio"
                 aria-checked={choisie}
                 onClick={() => onPick(o)}
-                className={`flex w-full items-center gap-3 rounded-xl border bg-paper px-4 py-3 text-left transition-colors sm:gap-4 ${
+                className={`flex w-full items-start gap-3 rounded-xl border bg-paper px-4 py-3 text-left transition-colors sm:gap-4 ${
                   choisie
                     ? 'border-navy shadow-[inset_0_0_0_1px_var(--navy)]'
                     : 'border-[var(--line-strong)] hover:border-[rgba(31,42,55,0.32)]'
@@ -67,41 +69,55 @@ export function FormulePicker({
               >
                 <span
                   aria-hidden
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                     choisie ? 'border-navy bg-navy text-white' : 'border-[var(--line-strong)] bg-paper'
                   }`}
                 >
                   {choisie && <Check className="h-3 w-3" strokeWidth={3} />}
                 </span>
-                {/* Étroit, le prix passe sous le nom : côte à côte, il l'écrasait. */}
-                <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold leading-snug text-navy">{o.name}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
-                      {offerSummary(o)}
+                <span className="min-w-0 flex-1">
+                  {/* Étroit, le prix passe sous le nom : côte à côte, il l'écrasait. */}
+                  <span className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold leading-snug text-navy">{o.name}</span>
+                      {o.mealsIncluded ? (
+                        <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                          {platsLabel(o.mealsIncluded)}
+                        </span>
+                      ) : null}
+                      {/* Pour qui est ce prix, et ce que coûte une personne ou une
+                          portion de plus : dit avant de choisir, pas après. */}
+                      {o.supplements && (
+                        <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                          {comprisLabel(o.supplements)}, puis {supplementsLabel(o.supplements)}
+                        </span>
+                      )}
+                      {/* Ce que le batch cooker dit de sa formule : le client la
+                          choisit en sachant ce qu'elle comprend. */}
+                      {o.description?.trim() && (
+                        <span className="mt-1.5 block whitespace-pre-line text-xs leading-relaxed text-ink-mid">
+                          {o.description.trim()}
+                        </span>
+                      )}
                     </span>
-                    {/* Pour qui est ce prix, et ce que coûte une personne ou une
-                        portion de plus : dit avant de choisir, pas après. */}
-                    {o.supplements && (
-                      <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
-                        {comprisLabel(o.supplements)}, puis {supplementsLabel(o.supplements)}
-                      </span>
-                    )}
-                    {/* Ce que le batch cooker dit de sa formule : le client la
-                        choisit en sachant ce qu'elle comprend. */}
-                    {o.description?.trim() && (
-                      <span className="mt-1.5 block whitespace-pre-line text-xs leading-relaxed text-ink-mid">
-                        {o.description.trim()}
-                      </span>
-                    )}
+                    <Prix
+                      // La formule seule (02/12), reste à charge d'abord : le
+                      // forfait courses est une option, dit sur sa propre ligne.
+                      apresCredit={offerEuros(offerFormulaAfterTaxCents(o))}
+                      total={offerEuros(o.priceCents)}
+                      taille="sm"
+                      className="shrink-0 sm:text-right sm:[&>p]:justify-end"
+                    />
                   </span>
-                  <Prix
-                    // Toujours le reste à charge d'abord, connecté ou pas.
-                    apresCredit={offerEuros(offerAfterTaxCents(o))}
-                    total={offerEuros(offerClientCents(o))}
-                    taille="sm"
-                    className="shrink-0 sm:text-right sm:[&>p]:justify-end"
-                  />
+                  {/* Les courses, à part : offertes, en option avec leur montant,
+                      ou à la charge du client. Le client sait avant de choisir
+                      ce qu'il paiera s'il les confie au batch cooker. */}
+                  <span className="mt-2.5 flex items-start gap-2 border-t border-[var(--line)] pt-2 text-xs leading-relaxed text-ink-mid">
+                    <ShoppingBasket aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-soft" />
+                    <span>
+                      <span className="font-semibold text-navy">{courses.titre}</span> : {courses.detail}
+                    </span>
+                  </span>
                 </span>
               </button>
             )
