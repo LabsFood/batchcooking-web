@@ -1,7 +1,7 @@
 'use client'
 
 import { Onglets, type Onglet } from '@/components/shared/Onglets'
-import { Suspense, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Clock,
   Copy,
+  Flame,
   Image as ImageIcon,
   LayoutGrid,
   List,
@@ -19,6 +20,7 @@ import {
   Plus,
   RotateCw,
   Search,
+  Archive,
   Trash2,
   Users,
   UtensilsCrossed,
@@ -41,7 +43,7 @@ import {
   phraseManque,
   type FiltreStatut,
 } from '@/lib/chef/plats-filtre'
-import { useVuePlats, type VuePlats } from '@/lib/chef/vue-plats'
+import { useVue, type Vue } from '@/lib/chef/vue'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { refLabel, useAllergens, useDiets, useDishCategories } from '@/lib/api/referentials'
 import {
@@ -52,7 +54,10 @@ import {
   useAdoptSuggestion,
   useAnswerOffer,
   useCreateMenu,
+  useArchiveDishes,
   useDeleteDish,
+  useDeleteDishes,
+  useRestoreDish,
   useDeleteMenu,
   useDuplicateDish,
   useDuplicateMenu,
@@ -66,6 +71,7 @@ import {
   usePublishMenu,
   useSuggestions,
   useUpdateMenu,
+  type BilanSuppression,
   type Dish,
   type DishStatus,
   type Menu,
@@ -73,6 +79,7 @@ import {
   type MenuInput,
   type Suggestions,
 } from '@/lib/api/chef-catalog'
+import { ApiError } from '@/lib/api/client'
 import { apiMessage } from '@/lib/api/messages'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -102,7 +109,7 @@ const STATUS_STYLE: Record<DishStatus, { dot: string; text: string }> = {
   archived: { dot: 'bg-ink-soft/40', text: 'text-ink-soft' },
 }
 
-const VUES: Onglet<VuePlats>[] = [
+const VUES: Onglet<Vue>[] = [
   { id: 'cartes', label: 'Cartes', Icon: LayoutGrid },
   { id: 'liste', label: 'Liste', Icon: List },
 ]
@@ -124,9 +131,12 @@ function Recettes() {
   const menus = useMenus()
   const offers = useOffers()
   const nOffres = (offers.data?.dishes?.length ?? 0) + (offers.data?.menus?.length ?? 0)
+  // Les plats archivés (02/12) sont rangés en bas de « Mes plats » : ils ne
+  // comptent plus et ne se choisissent plus dans une carte.
+  const actifs = dishes.data?.filter((d) => d.status !== 'archived')
 
   const TABS: { id: Tab; label: string; count?: number }[] = [
-    { id: 'dishes', label: 'Mes plats', count: dishes.data?.length },
+    { id: 'dishes', label: 'Mes plats', count: actifs?.length },
     { id: 'menus', label: 'Mes menus', count: menus.data?.length },
     {
       id: 'suggestions',
@@ -149,7 +159,7 @@ function Recettes() {
         <ExpressDishesToDecide />
 
         {tab === 'dishes' && <DishesTab query={dishes} />}
-        {tab === 'menus' && <MenusTab query={menus} dishes={dishes.data ?? []} />}
+        {tab === 'menus' && <MenusTab query={menus} dishes={actifs ?? []} />}
         {tab === 'suggestions' && (
           <div className="space-y-10">
             <OffersSection />
@@ -163,27 +173,98 @@ function Recettes() {
 
 // ── Plats ───────────────────────────────────────────────────────────────────
 
+/** Ce qu'il reste à dire après une suppression : les plats qui n'ont pas pu partir. */
+type Bilan = { supprimes: number; restes: (Dish & { raison: 'lie' | 'echec' })[] }
+
 function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   // Retour de recette du 26/11 : retrouver un plat parmi beaucoup.
-  const [recherche, setRecherche] = useState('')
-  const [statut, setStatut] = useState<FiltreStatut>('tous')
-  const [vue, setVue] = useVuePlats()
+  const [recherche, choisirRecherche] = useState('')
+  const [statut, choisirStatut] = useState<FiltreStatut>('tous')
+  const [vue, setVue] = useVue('plats')
   const champRecherche = useRef<HTMLInputElement>(null)
+  // Sélection multiple (02/12). Changer de recherche ou de filtre la vide : on ne
+  // supprime jamais un plat qu'on ne voit pas.
+  const [choix, setChoix] = useState<ReadonlySet<string>>(new Set())
+  const [confirmer, setConfirmer] = useState(false)
+  const [bilan, setBilan] = useState<Bilan | null>(null)
+  const suppression = useDeleteDishes()
+  const toast = useToast()
+
+  const setRecherche = (v: string) => {
+    choisirRecherche(v)
+    setChoix(new Set())
+  }
+  const setStatut = (v: FiltreStatut) => {
+    choisirStatut(v)
+    setChoix(new Set())
+  }
+
+  const nChoisis = choix.size
+  // Échap vide la sélection, sauf quand une fenêtre est ouverte (elle se ferme d'abord).
+  useEffect(() => {
+    if (nChoisis === 0 || confirmer) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setChoix(new Set())
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [nChoisis, confirmer])
 
   if (query.isPending) return <TabSkeleton layout="plats" />
   if (query.isError) return <Failure onRetry={() => query.refetch()} what="vos plats" />
 
-  const dishes = query.data ?? []
+  const tous = query.data ?? []
+  const dishes = tous.filter((d) => d.status !== 'archived')
+  const archives = tous.filter((d) => d.status === 'archived')
   const published = dishes.filter((d) => d.status === 'published').length
   const visibles = filtrerPlats(dishes, recherche, statut, countryLabel)
   const filtre = recherche.trim() !== '' || statut !== 'tous'
   const comptes = compterParFiltre(dishes)
+  // Seuls les plats encore affichés comptent : un plat supprimé ailleurs sort du choix.
+  const choisis = visibles.filter((d) => choix.has(d.id))
+  const tousChoisis = visibles.length > 0 && choisis.length === visibles.length
   // « Tout afficher » disparaît avec l'état vide : le curseur revient dans la recherche.
   const toutAfficher = () => {
     setRecherche('')
     setStatut('tous')
     champRecherche.current?.focus()
   }
+  const basculer = (id: string) =>
+    setChoix((avant) => {
+      const apres = new Set(avant)
+      if (apres.has(id)) apres.delete(id)
+      else apres.add(id)
+      return apres
+    })
+  const toutChoisir = (oui: boolean) =>
+    setChoix(oui ? new Set(visibles.map((d) => d.id)) : new Set())
+
+  const supprimer = () => {
+    const cibles = choisis
+    suppression.mutate(
+      cibles.map((d) => d.id),
+      {
+        onSuccess: (resultat: BilanSuppression) => {
+          setConfirmer(false)
+          setChoix(new Set())
+          const restes = resultat.restes.flatMap(({ id, raison }) => {
+            const dish = cibles.find((d) => d.id === id)
+            return dish ? [{ ...dish, raison }] : []
+          })
+          const n = resultat.supprimes.length
+          if (restes.length === 0) {
+            setBilan(null)
+            toast.success(`${n} plat${n > 1 ? 's' : ''} supprimé${n > 1 ? 's' : ''}`)
+          } else {
+            setBilan({ supprimes: n, restes })
+          }
+        },
+      },
+    )
+  }
+  // Un plat supprimé seul depuis sa ligne ou sa carte, et refusé : même bilan.
+  const refuse = (dish: Dish, raison: 'lie' | 'echec') =>
+    setBilan({ supprimes: 0, restes: [{ ...dish, raison }] })
 
   return (
     <section>
@@ -242,6 +323,14 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
         </div>
       )}
 
+      {bilan && (
+        <BilanRefus
+          key={bilan.restes.map((d) => d.id).join()}
+          bilan={bilan}
+          onFermer={() => setBilan(null)}
+        />
+      )}
+
       {dishes.length === 0 ? (
         <Empty
           icon={UtensilsCrossed}
@@ -265,29 +354,350 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
           }
         />
       ) : vue === 'liste' ? (
-        <ul className="panel mt-4 divide-y divide-[var(--line)] overflow-hidden">
-          {visibles.map((dish) => (
-            <DishRow key={dish.id} dish={dish} />
-          ))}
-        </ul>
+        <div className="panel mt-4 overflow-hidden">
+          <ToutChoisir
+            n={visibles.length}
+            tous={tousChoisis}
+            certains={choisis.length > 0}
+            onChange={toutChoisir}
+            className="border-b border-[var(--line)] bg-cream-soft px-4 py-2.5"
+          />
+          <ul className="divide-y divide-[var(--line)]">
+            {visibles.map((dish) => (
+              <DishRow
+                key={dish.id}
+                dish={dish}
+                choisi={choix.has(dish.id)}
+                onChoisir={() => basculer(dish.id)}
+                onRefus={refuse}
+              />
+            ))}
+          </ul>
+        </div>
       ) : (
-        <ul className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {visibles.map((dish) => (
-            <DishCard
-              key={dish.id}
-              dish={dish}
-              variantOfName={dishes.find((x) => x.id === dish.variantOfId)?.name ?? null}
-            />
+        <>
+          <ToutChoisir
+            n={visibles.length}
+            tous={tousChoisis}
+            certains={choisis.length > 0}
+            onChange={toutChoisir}
+            className="mt-4 px-1"
+          />
+          <ul className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {visibles.map((dish) => (
+              <DishCard
+                key={dish.id}
+                dish={dish}
+                variantOfName={dishes.find((x) => x.id === dish.variantOfId)?.name ?? null}
+                choisi={choix.has(dish.id)}
+                onChoisir={() => basculer(dish.id)}
+                onRefus={refuse}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {choisis.length > 0 && (
+        <BarreSelection
+          n={choisis.length}
+          total={visibles.length}
+          onToutChoisir={() => toutChoisir(true)}
+          onVider={() => toutChoisir(false)}
+          onSupprimer={() => setConfirmer(true)}
+        />
+      )}
+
+      <ConfirmDialog
+        open={confirmer}
+        onClose={() => setConfirmer(false)}
+        onConfirm={supprimer}
+        pending={suppression.isPending}
+        error={suppression.isError ? apiMessage(suppression.error) : null}
+        tone="danger"
+        title={`Supprimer ${choisis.length > 1 ? `${choisis.length} plats` : `« ${choisis[0]?.name ?? ''} »`} ?`}
+        lead={
+          choisis.length > 1
+            ? 'Ces plats, leurs recettes et leurs photos disparaissent. C’est définitif.'
+            : 'Le plat, sa recette et sa photo disparaissent. C’est définitif.'
+        }
+        detail="Ceux qui font partie d’une de vos cartes en sortent aussi. Un plat déjà réservé par un client, ou proposé dans une offre sur-mesure, ne peut pas être supprimé : il restera dans vos plats, et vous pourrez l’archiver."
+        confirmLabel={
+          choisis.length > 1 ? `Supprimer les ${choisis.length} plats` : 'Supprimer le plat'
+        }
+      >
+        <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto rounded-2xl bg-cream-soft px-4 py-3 text-sm text-navy">
+          {choisis.map((d) => (
+            <li key={d.id} className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate">{d.name}</span>
+              {d.status === 'published' && (
+                <span className="shrink-0 text-xs text-ink-soft">Publié : il quitte aussi le site</span>
+              )}
+            </li>
           ))}
         </ul>
-      )}
+      </ConfirmDialog>
+
+      <Archives archives={archives} />
     </section>
+  )
+}
+
+/** « Tout sélectionner » : les plats affichés, et eux seuls. */
+function ToutChoisir({
+  n,
+  tous,
+  certains,
+  onChange,
+  className,
+}: {
+  n: number
+  tous: boolean
+  certains: boolean
+  onChange: (oui: boolean) => void
+  className?: string
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = certains && !tous
+  }, [certains, tous])
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-3 text-[13px] font-semibold text-ink-mid ${className ?? ''}`}
+    >
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={tous}
+        onChange={(e) => onChange(e.target.checked)}
+        className="case-plat"
+      />
+      Tout sélectionner
+      <span className="font-normal text-ink-soft">
+        · {n > 1 ? `les ${n} plats affichés` : 'le plat affiché'}
+      </span>
+    </label>
+  )
+}
+
+/* La barre des actions groupées : collée en bas de l'écran tant qu'un plat est
+   coché. Marine, pour se détacher de la page sans ajouter de couleur. */
+function BarreSelection({
+  n,
+  total,
+  onToutChoisir,
+  onVider,
+  onSupprimer,
+}: {
+  n: number
+  total: number
+  onToutChoisir: () => void
+  onVider: () => void
+  onSupprimer: () => void
+}) {
+  return (
+    <div
+      role="region"
+      aria-label="Plats sélectionnés"
+      className="sticky bottom-4 z-30 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-navy px-4 py-2.5 text-sm text-white shadow-[0_18px_40px_-16px_rgba(31,42,55,0.55)]"
+    >
+      <span role="status" className="font-bold tabular-nums">
+        {n} plat{n > 1 ? 's' : ''} sélectionné{n > 1 ? 's' : ''}
+      </span>
+      {n < total && (
+        <button
+          type="button"
+          onClick={onToutChoisir}
+          className="font-semibold underline underline-offset-4 opacity-90 hover:opacity-100"
+        >
+          Sélectionner les {total} plats affichés
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onVider}
+        className="font-semibold underline underline-offset-4 opacity-90 hover:opacity-100"
+      >
+        Tout désélectionner
+      </button>
+      <button
+        type="button"
+        onClick={onSupprimer}
+        className="btn ml-auto bg-white text-xs text-red-700 hover:bg-red-50"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden /> Supprimer ({n})
+      </button>
+    </div>
+  )
+}
+
+/* Après une suppression refusée : les plats restés, et la seule issue qui leur
+   reste, l'archive. Reste affiché jusqu'à ce qu'on le ferme. */
+function BilanRefus({ bilan, onFermer }: { bilan: Bilan; onFermer: () => void }) {
+  const toast = useToast()
+  const archivage = useArchiveDishes()
+  const [restes, setRestes] = useState(bilan.restes)
+  const lies = restes.filter((d) => d.raison === 'lie')
+  const nRestes = restes.length
+
+  const archiver = (cibles: Bilan['restes']) =>
+    archivage.mutate(
+      cibles.map((d) => d.id),
+      {
+        onSuccess: (faits) => {
+          const n = faits.length
+          toast.success(
+            n === 1
+              ? `« ${cibles.find((d) => d.id === faits[0])?.name ?? ''} » archivé`
+              : `${n} plats archivés`,
+            'Ils sont rangés tout en bas de la page.',
+          )
+          const reste = restes.filter((d) => !faits.includes(d.id))
+          if (reste.length === 0) onFermer()
+          else setRestes(reste)
+        },
+        onError: (e) => toast.error('L’archivage a échoué', apiMessage(e)),
+      },
+    )
+
+  if (nRestes === 0) return null
+  const titre =
+    bilan.supprimes === 0 && nRestes === 1 && bilan.restes.length === 1
+      ? `« ${restes[0].name} » n’a pas pu être supprimé`
+      : `${bilan.supprimes} plat${bilan.supprimes > 1 ? 's' : ''} supprimé${bilan.supprimes > 1 ? 's' : ''}, ${nRestes} n’${nRestes > 1 ? 'ont' : 'a'} pas pu l’être`
+
+  return (
+    <div
+      role="alert"
+      className="mt-4 rounded-2xl border border-red-700/15 bg-red-50/60 px-4 py-3.5"
+    >
+      <div className="flex items-start gap-2.5">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-base font-bold text-navy">{titre}</p>
+          {lies.length > 0 && (
+            <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
+              {lies.length > 1 ? 'Ils sont liés' : 'Il est lié'} à une prestation ou à une
+              offre sur-mesure et {lies.length > 1 ? 'doivent' : 'doit'} rester pour elle.
+              {lies.length > 1 ? ' Archivez-les : ils quittent' : ' Archivez-le : il quitte'} vos
+              plats et le site, et {lies.length > 1 ? 'rejoignent' : 'rejoint'} les archives en
+              bas de page.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onFermer}
+          aria-label="Fermer le bilan"
+          className="-m-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-white hover:text-navy"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      <ul className="mt-2">
+        {restes.map((d) => (
+          <li
+            key={d.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-red-700/10 py-2"
+          >
+            <span className="font-display text-[15px] font-bold text-navy">{d.name}</span>
+            <span className="text-[13px] text-ink-mid">
+              {DISH_STATUS_LABEL[d.status]} ·{' '}
+              {d.raison === 'lie'
+                ? 'lié à une prestation ou une offre'
+                : 'la suppression a échoué, réessayez'}
+            </span>
+            {d.raison === 'lie' && (
+              <button
+                type="button"
+                onClick={() => archiver([d])}
+                disabled={archivage.isPending}
+                className="btn btn-outline ml-auto text-xs disabled:opacity-55"
+              >
+                <Archive className="h-4 w-4" aria-hidden /> Archiver
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {lies.length > 1 && (
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={() => archiver(lies)}
+            disabled={archivage.isPending}
+            className="btn bg-navy text-xs text-white hover:bg-navy/90 disabled:opacity-55"
+          >
+            {archivage.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            )}
+            Archiver les {lies.length} plats
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* Les plats archivés (02/12) : tout en bas, discrets, fermés à chaque visite.
+   Ni onglet ni compteur dans les filtres ; un seul geste, les restaurer. */
+function Archives({ archives }: { archives: Dish[] }) {
+  const [ouvert, setOuvert] = useState(false)
+  const toast = useToast()
+  const restauration = useRestoreDish()
+  if (archives.length === 0) return null
+
+  return (
+    <div className="mt-12 border-t border-[var(--line)] pt-3">
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-expanded={ouvert}
+        aria-controls="plats-archives"
+        className="inline-flex min-h-10 items-center gap-1.5 text-[13px] text-ink-soft hover:text-navy"
+      >
+        Plats archivés ({archives.length})
+        <ChevronDown
+          className={`h-3.5 w-3.5 ${ouvert ? 'rotate-180' : ''}`}
+          aria-hidden
+        />
+      </button>
+      {ouvert && (
+        <div id="plats-archives">
+          <p className="mb-2.5 text-[13px] leading-relaxed text-ink-soft">
+            Ils ne sont plus proposés et n’apparaissent ni sur le site ni dans les filtres. Ils
+            restent pour les prestations et offres qui les ont utilisés.
+          </p>
+          <ul className="divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-paper/60">
+            {archives.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center gap-x-3 px-4 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-sm text-ink-mid">{d.name}</span>
+                <button
+                  type="button"
+                  disabled={restauration.isPending}
+                  onClick={() =>
+                    restauration.mutate(d.id, {
+                      onSuccess: () =>
+                        toast.success(`« ${d.name} » restauré`, 'Il revient dans vos plats, en brouillon.'),
+                      onError: (e) => toast.error('La restauration a échoué', apiMessage(e)),
+                    })
+                  }
+                  className="min-h-10 text-[13px] font-semibold text-ink-mid underline underline-offset-4 hover:text-navy disabled:opacity-55"
+                >
+                  Restaurer en brouillon
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }
 
 /* Les gestes d'un plat, les mêmes en carte et en ligne : mêmes messages, même
    confirmation avant de supprimer. */
-function useDishGestures(dish: Dish) {
+function useDishGestures(dish: Dish, onRefus: (dish: Dish, raison: 'lie' | 'echec') => void) {
   const toast = useToast()
   const router = useRouter()
   const publication = usePublishDish()
@@ -333,14 +743,20 @@ function useDishGestures(dish: Dish) {
             setConfirmDelete(false)
             toast.success(`« ${dish.name} » supprimé`)
           },
-          onError: (e) => toast.error('La suppression a échoué', apiMessage(e)),
+          // Refusé parce qu'il sert à une prestation ou une offre : le bilan
+          // au-dessus de la liste propose de l'archiver.
+          onError: (e) => {
+            setConfirmDelete(false)
+            if (e instanceof ApiError && e.status === 409) onRefus(dish, 'lie')
+            else toast.error('La suppression a échoué', apiMessage(e))
+          },
         })
       }
       pending={remove.isPending}
       tone="danger"
       title={`Supprimer « ${dish.name} » ?`}
       lead="Le plat, sa recette et sa photo disparaissent. C’est définitif."
-      detail="S’il fait partie d’une de vos cartes, il en sort aussi. Un plat déjà cuisiné pour un client ne peut pas être supprimé : l’API refusera."
+      detail="S’il fait partie d’une de vos cartes, il en sort aussi. Un plat déjà réservé par un client, ou proposé dans une offre sur-mesure, ne peut pas être supprimé : vous pourrez l’archiver."
       confirmLabel="Supprimer le plat"
     />
   )
@@ -386,12 +802,25 @@ function ReadinessPills({ dish }: { dish: Dish }) {
   )
 }
 
-function DishCard({ dish, variantOfName }: { dish: Dish; variantOfName: string | null }) {
+/** Ce que la liste passe à chaque plat pour la sélection multiple (02/12). */
+type Selection = {
+  choisi: boolean
+  onChoisir: () => void
+  onRefus: (dish: Dish, raison: 'lie' | 'echec') => void
+}
+
+function DishCard({
+  dish,
+  variantOfName,
+  choisi,
+  onChoisir,
+  onRefus,
+}: { dish: Dish; variantOfName: string | null } & Selection) {
   const toast = useToast()
   const photo = useDishPhoto()
   const diets = useDiets()
   const allergens = useAllergens()
-  const gestes = useDishGestures(dish)
+  const gestes = useDishGestures(dish, onRefus)
   const [photoError, setPhotoError] = useState<string | null>(null)
 
   const blockers = gestes.blockers
@@ -418,7 +847,21 @@ function DishCard({ dish, variantOfName }: { dish: Dish; variantOfName: string |
   }
 
   return (
-    <li className="overflow-hidden rounded-2xl bg-paper">
+    <li
+      className={`relative overflow-hidden rounded-2xl bg-paper ${
+        choisi ? 'shadow-[0_0_0_2px_var(--navy)]' : ''
+      }`}
+    >
+      {/* Posée sur le coin de la photo, hors du clic « changer la photo ». */}
+      <span className="absolute left-2.5 top-2.5 z-10 flex rounded-lg bg-white/90 p-1.5">
+        <input
+          type="checkbox"
+          checked={choisi}
+          onChange={onChoisir}
+          aria-label={`Sélectionner ${dish.name}`}
+          className="case-plat"
+        />
+      </span>
       <div className="flex gap-4 p-4">
         <label
           htmlFor={`photo-${dish.id}`}
@@ -591,13 +1034,24 @@ function DishCard({ dish, variantOfName }: { dish: Dish; variantOfName: string |
 
 /* Une ligne de la vue Liste (retour de recette du 26/11) : de quoi reconnaître
    le plat et agir dessus. La photo se change en vue Cartes ou dans la fiche. */
-function DishRow({ dish }: { dish: Dish }) {
-  const gestes = useDishGestures(dish)
+function DishRow({ dish, choisi, onChoisir, onRefus }: { dish: Dish } & Selection) {
+  const gestes = useDishGestures(dish, onRefus)
   const manque = phraseManque(dish, gestes.blockers)
   const style = STATUS_STYLE[dish.status]
 
   return (
-    <li className="row-link flex-wrap">
+    <li
+      className={`row-link flex-wrap ${
+        choisi ? 'bg-cream-soft/70 shadow-[inset_3px_0_0_var(--navy)]' : ''
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={choisi}
+        onChange={onChoisir}
+        aria-label={`Sélectionner ${dish.name}`}
+        className="case-plat"
+      />
       <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-cream-soft">
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -1918,6 +2372,12 @@ function SuggestionCard({
           >
             {dish.name}
           </button>
+          {/* Mis en vedette par l'équipe dans la console : l'API l'envoie en tête. */}
+          {dish.isFeatured && (
+            <span className="status status-warn">
+              <Flame className="h-4 w-4" aria-hidden /> Vedette
+            </span>
+          )}
           {dish.category && (
             <span className="rounded-lg bg-cream-soft px-2 py-0.5 text-xs font-semibold text-ink-mid">
               {refLabel(categoryList, dish.category)}

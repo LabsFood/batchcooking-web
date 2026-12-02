@@ -71,7 +71,7 @@ export default function ConservationPage() {
         <div className="card-shell rounded-2xl p-6">
           <p className="font-display text-lg font-bold text-navy">Pas encore de fiche</p>
           <p className="mt-1 text-sm leading-relaxed text-ink-mid">
-            Dès que vos plats sont livrés, vous retrouvez ici, plat par plat, jusqu’à
+            Dès que votre session est réalisée, vous retrouvez ici, plat par plat, jusqu’à
             quand les manger et comment les réchauffer et les conserver.
           </p>
           <Link href="/espace-client/commandes" className="btn btn-outline mt-4 text-xs">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Check,
@@ -18,6 +18,7 @@ import {
   hour,
   useMissionShoppingList,
   useMyBookings,
+  useSaveShoppingMarks,
   useSubmitShoppingList,
   type Booking,
   type MissionLine,
@@ -27,6 +28,7 @@ import {
 } from '@/lib/api/bookings'
 import { ApiError } from '@/lib/api/client'
 import { aisleLabel, displayQuantity } from '@/lib/recipe-fields'
+import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import { reasonText } from '@/lib/reason-codes'
 import { STORES } from '@/lib/client/mock'
@@ -54,8 +56,10 @@ import { useToast } from '@/components/shared/Toaster'
    - le batch cooker (cas 1) : il envoie la liste, le client coche ce qu'il a
      déjà, commente une ligne et lui renvoie sa liste finale, autant de fois
      qu'il veut jusqu'à midi la veille. Tout part à l'API ;
-   - le client lui-même (cas 2) : la liste est son outil. « J'ai déjà » vit
-     dans la page, le temps de faire ses courses, et les enseignes sont des
+   - le client lui-même (cas 2) : la liste est son outil. Rien ne lui est
+     envoyé : il la lit telle qu'elle est, les corrections du batch cooker
+     comprises, et ce que celui-ci apporte est à part. « J'ai déjà » vit dans
+     la page, le temps de faire ses courses, et les enseignes sont des
      liens vers des drives, pas des données prétendues.
    ───────────────────────────────────────────────────────────────────────────── */
 
@@ -176,6 +180,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
 
   const store = STORES.find((s) => s.id === storeId)!
   const groupes = courses.data?.groups ?? []
+  const apportes = courses.data?.providedByChef ?? []
   const total = groupes.reduce((n, g) => n + g.lines.length, 0)
   const restants = total - possedes.length
 
@@ -226,6 +231,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
               {possedes.length} déjà dans vos placards · {total} au total
               {courses.data?.persons ? ` · pour ${courses.data.persons} personnes` : ''}
             </p>
+            {courses.data?.status === 'final_sent' && <PastilleFinale />}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -255,7 +261,11 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
               {copie ? <Check className="h-4 w-4" /> : <ClipboardCopy className="h-4 w-4" />}
               {copie ? 'Liste copiée' : 'Faire mes courses'}
             </button>
-            <button onClick={() => window.print()} className="btn btn-outline text-sm">
+            <button
+              onClick={() => telechargerTexte('liste-de-courses.txt', enTexte())}
+              disabled={total === 0}
+              className="btn btn-outline text-sm disabled:opacity-50"
+            >
               <Download className="h-4 w-4" /> Exporter
             </button>
           </div>
@@ -280,7 +290,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
           si votre batch cooker ne les a pas encore renseignées, elle apparaîtra
           dès qu’il l’aura fait.
         </p>
-      ) : groupes.length === 0 ? (
+      ) : groupes.length === 0 && apportes.length === 0 ? (
         <p className="rounded-2xl card-shell p-8 text-center text-sm text-ink-mid">
           Aucun ingrédient pour l’instant : les recettes de cette session ne sont
           pas encore détaillées.
@@ -331,6 +341,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
                         >
                           {l.name}
                           {l.optional && <OptionalBadge />}
+                          <Origine plats={l.fromDishes} />
                           {l.edited && (
                             <span
                               title="Ligne corrigée par votre batch cooker"
@@ -353,6 +364,8 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
         </div>
       )}
 
+      <Apportes lignes={apportes} />
+
       <p className="text-center text-xs text-ink-soft print:hidden">
         Cochez « j’ai déjà » pour retirer un article de l’export.
       </p>
@@ -362,7 +375,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
 
 /* ── Cas 1 : le batch cooker fait les courses, le client répond ─────────────── */
 
-type Marque = { alreadyHave: boolean; comment: string }
+type Marque = { alreadyHave: boolean; comment: string; haveQty: string }
 
 /** Une ligne par ingrédient et par unité : c'est ainsi que l'API les reconnaît. */
 const cle = (l: MissionLine) => `${l.name}|${l.unit}`
@@ -371,8 +384,25 @@ const TITRE: Record<ShoppingListStatus, string> = {
   preparing: 'Votre batch cooker prépare la liste',
   sent: 'Vérifiez votre liste de courses',
   update_sent: 'Votre liste a été mise à jour',
-  final_received: 'Liste envoyée à votre batch cooker',
+  final_received: 'Vos coches sont envoyées',
+  final_sent: 'Votre liste de courses finale',
   frozen: 'Liste figée',
+}
+
+/** Les commentaires partent après une courte pause de frappe, les coches tout de suite. */
+const DEBOUNCE_MS = 700
+
+/** Une marque vide (rien coché, rien écrit) est retirée côté API. */
+function versMark(l: MissionLine, m: Marque): ShoppingMark {
+  const comment = m.comment.trim()
+  const have = Number(m.haveQty.replace(',', '.'))
+  return {
+    name: l.name,
+    unit: l.unit,
+    alreadyHave: m.alreadyHave,
+    ...(m.haveQty.trim() && have > 0 && { haveQty: have }),
+    ...(comment && { comment }),
+  }
 }
 
 function Reponse({
@@ -383,50 +413,87 @@ function Reponse({
 }: ListeProps & { liste: MissionShoppingList; onRecharger: () => void }) {
   const toast = useToast()
   const envoyer = useSubmitShoppingList()
+  const enregistrer = useSaveShoppingMarks()
   const status = liste.status ?? 'preparing'
   const modifiable =
     status === 'sent' || status === 'update_sent' || status === 'final_received'
   const groupes = liste.groups
   const lignes = groupes.flatMap((g) => g.lines)
+  const apportes = liste.providedByChef ?? []
 
-  // La réponse telle que l'API la connaît : le point de départ, et la référence
-  // pour savoir s'il reste des modifications à envoyer.
-  const depart = useMemo(
-    () =>
-      Object.fromEntries(
-        groupes
-          .flatMap((g) => g.lines)
-          .map((l) => [cle(l), { alreadyHave: !!l.alreadyHave, comment: l.comment ?? '' }]),
-      ) as Record<string, Marque>,
-    [groupes],
+  const [marques, setMarques] = useState<Record<string, Marque>>(() =>
+    Object.fromEntries(
+      lignes.map((l) => [
+        cle(l),
+        {
+          alreadyHave: !!l.alreadyHave,
+          comment: l.comment ?? '',
+          haveQty: l.haveQty != null ? String(l.haveQty) : '',
+        },
+      ]),
+    ),
   )
-  const [marques, setMarques] = useState(depart)
   const [ouverts, setOuverts] = useState<string[]>([])
 
-  const changer = (k: string, patch: Partial<Marque>) =>
+  // Les lignes touchées depuis le dernier envoi à l'API, et la version des marques en cours.
+  const sale = useRef(new Set<string>())
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const courant = useRef({ marques, lignes, version: liste.version ?? 0 })
+  useEffect(() => {
+    courant.current = { marques, lignes, version: liste.version ?? 0 }
+  })
+
+  const erreur = (e: unknown, titre: string) => {
+    const body = e instanceof ApiError ? e.body : null
+    const code = (body as { code?: string } | null)?.code
+    // 422 : quantité « déjà chez moi » refusée (elle doit être supérieure à zéro).
+    const texte =
+      reasonText(body) ??
+      (e instanceof ApiError && e.status === 422
+        ? 'Quantité refusée : indiquez un nombre supérieur à zéro.'
+        : undefined)
+    toast.error(titre, texte)
+    if (code === 'SHOPPING_LIST_UPDATED' || code === 'SHOPPING_LIST_FROZEN') onRecharger()
+  }
+
+  const vider = () => {
+    clearTimeout(timer.current)
+    const { marques: m, lignes: ls, version } = courant.current
+    const touchees = ls.filter((l) => sale.current.has(cle(l)))
+    sale.current.clear()
+    if (touchees.length === 0) return
+    enregistrer.mutate(
+      { id: booking.id, version, marks: touchees.map((l) => versMark(l, m[cle(l)])) },
+      { onError: (e) => erreur(e, 'Votre dernière modification n’a pas été enregistrée') },
+    )
+  }
+
+  // Une page quittée avec un commentaire en cours ne le perd pas.
+  useEffect(() => () => vider(), []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const changer = (k: string, patch: Partial<Marque>, differe = false) => {
     setMarques((m) => ({ ...m, [k]: { ...m[k], ...patch } }))
+    sale.current.add(k)
+    clearTimeout(timer.current)
+    // `courant` ne voit la nouvelle valeur qu'au rendu suivant : on vide après lui.
+    timer.current = setTimeout(vider, differe ? DEBOUNCE_MS : 0)
+  }
 
   const possedes = Object.values(marques).filter((m) => m.alreadyHave).length
   const commentes = Object.values(marques).filter((m) => m.comment.trim()).length
-  const modifie = JSON.stringify(marques) !== JSON.stringify(depart)
 
   const envoi = () => {
-    const marks: ShoppingMark[] = lignes.flatMap((l) => {
-      const m = marques[cle(l)]
-      const comment = m.comment.trim()
-      if (!m.alreadyHave && !comment) return []
-      return [{ name: l.name, unit: l.unit, alreadyHave: m.alreadyHave, ...(comment && { comment }) }]
-    })
+    clearTimeout(timer.current)
+    sale.current.clear()
+    const marks = lignes
+      .map((l) => versMark(l, marques[cle(l)]))
+      .filter((mk) => mk.alreadyHave || mk.haveQty || mk.comment)
     envoyer.mutate(
       { id: booking.id, version: liste.version ?? 0, marks },
       {
         onSuccess: () =>
           toast.success('Liste envoyée', 'Votre batch cooker la reçoit tout de suite.'),
-        onError: (e) => {
-          const body = e instanceof ApiError ? e.body : null
-          toast.error('La liste n’a pas été envoyée', reasonText(body) ?? undefined)
-          if ((body as { code?: string } | null)?.code === 'SHOPPING_LIST_UPDATED') onRecharger()
-        },
+        onError: (e) => erreur(e, 'La liste n’a pas été envoyée'),
       },
     )
   }
@@ -448,6 +515,7 @@ function Reponse({
               {booking.startsAt ? sessionLabel(booking) : 'Prochaine session'}
             </p>
             <p className="font-display text-2xl font-bold text-navy">{TITRE[status]}</p>
+            {status === 'final_sent' && <PastilleFinale />}
             {status === 'preparing' ? (
               <p className="mt-1 text-xs text-ink-soft">
                 Vous pourrez la vérifier dès qu’il vous l’aura envoyée.
@@ -458,19 +526,23 @@ function Reponse({
                 {lignes.length} au total
                 <InfoPopover label="Que veut dire « j’ai déjà » ?">
                   Cochez ce que vous avez chez vous en quantité suffisante : votre batch
-                  cooker ne l’achète pas. Si la quantité change dans une mise à jour de
-                  la liste, la case se décoche : vérifiez-la.
+                  cooker ne l’achète pas. Vos coches sont enregistrées au fur et à
+                  mesure. Si la quantité change dans une mise à jour de la liste, la
+                  case se décoche : vérifiez-la.
                 </InfoPopover>
               </p>
             )}
             {limite && (
               <p className="mt-2 flex flex-wrap items-center gap-1 text-[13px] font-semibold text-navy">
-                {status === 'frozen' ? `Figée depuis ${limite}` : `À renvoyer au plus tard ${limite}`}
+                {status === 'final_sent'
+                  ? 'Figée : votre batch cooker a envoyé la version finale'
+                  : status === 'frozen'
+                    ? `Figée depuis ${limite}`
+                    : `À terminer au plus tard ${limite}`}
                 <InfoPopover label="Pourquoi cette date limite ?">
-                  Jusqu’à midi la veille de la prestation, vous pouvez renvoyer votre
+                  Jusqu’à midi la veille de la prestation, vous pouvez modifier votre
                   liste autant de fois que vous voulez. Ensuite, elle est figée : votre
-                  batch cooker achète ce qu’elle contient. Si vous ne l’avez jamais
-                  renvoyée, il achète toute la liste.
+                  batch cooker achète ce qu’elle contient.
                 </InfoPopover>
               </p>
             )}
@@ -488,56 +560,79 @@ function Reponse({
             )}
           </div>
 
-          {modifiable && (
-            <button
-              onClick={envoi}
-              disabled={envoyer.isPending}
-              className="btn btn-primary text-sm disabled:opacity-50"
-            >
-              {envoyer.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden />
-              )}
-              {status === 'final_received'
-                ? 'Renvoyer ma liste'
-                : 'Envoyer ma liste finale au batch cooker'}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {modifiable && (
+              <button
+                onClick={envoi}
+                disabled={envoyer.isPending}
+                className="btn btn-primary text-sm disabled:opacity-50"
+              >
+                {envoyer.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden />
+                )}
+                Envoyer mes coches
+                <InfoPopover label="Que fait « Envoyer mes coches » ?" className="text-inherit">
+                  Vos coches sont déjà visibles par votre batch cooker. « Envoyer mes
+                  coches » le prévient que vous avez terminé : il envoie ensuite la
+                  version finale de la liste, la même pour vous deux. D’ici là, vous
+                  pouvez encore la modifier.
+                </InfoPopover>
+              </button>
+            )}
+            {status !== 'preparing' && lignes.length > 0 && (
+              <button
+                onClick={() =>
+                  telechargerTexte(
+                    'liste-de-courses.txt',
+                    listeEnTexte(groupes, {
+                      ecarter: (_a, l) => !!marques[cle(l as MissionLine)]?.alreadyHave,
+                    }),
+                  )
+                }
+                className="btn btn-outline text-sm"
+              >
+                <Download className="h-4 w-4" aria-hidden /> Exporter
+              </button>
+            )}
+          </div>
         </div>
-
-        {modifiable && modifie && (
-          <p className="mt-3 text-[12px] font-semibold text-amber-ink">
-            Modifications non envoyées : votre batch cooker voit encore la version
-            précédente.
-          </p>
-        )}
 
         <Retour onRetour={onRetour} />
       </div>
 
+      {status === 'preparing' && (
+        <p className="rounded-2xl card-shell p-8 text-center text-sm text-ink-mid">
+          Votre batch cooker prépare votre liste de courses. Vous serez prévenu dès
+          qu’elle sera prête à vérifier.
+        </p>
+      )}
+
       {modifiable && (
         <Hint id="courses-liste-finale">
-          Cochez ce que vous avez déjà, commentez une ligne si besoin, puis envoyez votre
-          liste finale. Sans envoi avant midi la veille, votre batch cooker achète toute
-          la liste.
+          Cochez ce que vous avez déjà, indiquez une quantité partielle ou commentez une
+          ligne : tout est enregistré au fur et à mesure. Appuyez sur « Envoyer mes
+          coches » quand vous avez terminé : votre batch cooker enverra ensuite la
+          version finale.
         </Hint>
       )}
 
       {status === 'update_sent' && (
         <p className="rounded-2xl bg-amber-soft/60 px-4 py-3 text-[13px] leading-relaxed text-[#8B6200]">
           Votre batch cooker a modifié la liste depuis votre dernier envoi. Les lignes
-          dont la quantité a changé ont été décochées : vérifiez-les, puis renvoyez
-          votre liste.
+          dont la quantité a changé ont été décochées : vérifiez-les.
         </p>
       )}
 
-      {groupes.length === 0 ? (
+      {status !== 'preparing' && groupes.length === 0 && apportes.length === 0 && (
         <p className="rounded-2xl card-shell p-8 text-center text-sm text-ink-mid">
           Aucun ingrédient pour l’instant : les recettes de cette session ne sont
           pas encore détaillées.
         </p>
-      ) : (
+      )}
+
+      {groupes.length > 0 && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {groupes.map(({ aisle, lines }) => (
             <section
@@ -558,7 +653,9 @@ function Reponse({
                 {lines.map((l) => {
                   const k = cle(l)
                   const m = marques[k]
-                  const ouvert = ouverts.includes(k) || m.comment !== ''
+                  if (!m) return null
+                  const ouvert = ouverts.includes(k) || m.comment !== '' || m.haveQty !== ''
+                  const achat = l.toBuyQty != null && l.haveQty ? l.toBuyQty : null
                   return (
                     <li key={k}>
                       <div className="flex items-center gap-1">
@@ -591,6 +688,7 @@ function Reponse({
                           >
                             {l.name}
                             {m.alreadyHave && <span className="sr-only"> (j’ai déjà)</span>}
+                            <Origine plats={l.fromDishes} />
                           </span>
                           <span className="tabular-nums shrink-0 text-xs text-ink-soft">
                             {quantite(l)}
@@ -600,28 +698,65 @@ function Reponse({
                           <button
                             type="button"
                             onClick={() => setOuverts((o) => [...o, k])}
-                            aria-label={`Commenter ${l.name}`}
+                            aria-label={`Commenter ou partager ${l.name}`}
                             className="hit flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-cream-soft hover:text-navy"
                           >
                             <MessageSquare className="h-4 w-4" aria-hidden />
                           </button>
                         )}
                       </div>
+                      {achat != null && (
+                        <p className="ml-11 mt-0.5 text-xs font-semibold text-navy">
+                          À acheter : {displayQuantity(achat, l.unit)}
+                        </p>
+                      )}
                       {ouvert &&
                         (modifiable ? (
-                          <input
-                            value={m.comment}
-                            onChange={(e) => changer(k, { comment: e.target.value })}
-                            maxLength={280}
-                            placeholder="Votre commentaire : marque, variété, quantité…"
-                            aria-label={`Commentaire sur ${l.name}`}
-                            className="input-base mt-1 w-full py-1.5 text-[13px]"
-                          />
+                          <div className="mt-1 space-y-1">
+                            {l.qty > 0 && !m.alreadyHave && (
+                              <label className="flex items-center gap-2 text-[13px] text-ink-mid">
+                                Déjà chez moi :
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  min={0}
+                                  step="any"
+                                  value={m.haveQty}
+                                  onChange={(e) =>
+                                    changer(k, { haveQty: e.target.value }, true)
+                                  }
+                                  aria-label={`Quantité de ${l.name} déjà chez vous`}
+                                  className="input-base w-24 py-1 text-[13px]"
+                                />
+                                <span className="text-xs text-ink-soft">{l.unit}</span>
+                                <InfoPopover label="Comment marche la quantité déjà chez moi ?">
+                                  Indiquez ce qu’il vous reste : votre batch cooker
+                                  n’achète que la différence. Une quantité égale ou
+                                  supérieure à la ligne revient à cocher « j’ai déjà ».
+                                  Elle doit être supérieure à zéro.
+                                </InfoPopover>
+                              </label>
+                            )}
+                            <input
+                              value={m.comment}
+                              onChange={(e) => changer(k, { comment: e.target.value }, true)}
+                              maxLength={280}
+                              placeholder="Votre commentaire : marque, variété, quantité…"
+                              aria-label={`Commentaire sur ${l.name}`}
+                              className="input-base w-full py-1.5 text-[13px]"
+                            />
+                          </div>
                         ) : (
-                          <p className="ml-11 mt-0.5 text-xs text-ink-mid">
-                            « {m.comment} »
-                          </p>
+                          m.comment && (
+                            <p className="ml-11 mt-0.5 text-xs text-ink-mid">« {m.comment} »</p>
+                          )
                         ))}
+                      {l.chefReply && (
+                        <p className="ml-11 mt-1 rounded-lg bg-cream-soft px-3 py-1.5 text-xs text-navy">
+                          <span className="font-semibold">Votre batch cooker : </span>
+                          {l.chefReply.reply}
+                        </p>
+                      )}
                     </li>
                   )
                 })}
@@ -630,7 +765,33 @@ function Reponse({
           ))}
         </div>
       )}
+
+      <Apportes lignes={apportes} />
     </div>
+  )
+}
+
+/** Ce que le batch cooker apporte : à lire, jamais à acheter ni à cocher. */
+function Apportes({ lignes }: { lignes: MissionLine[] }) {
+  if (lignes.length === 0) return null
+  return (
+    <section className="rounded-2xl card-shell p-5">
+      <h3 className="mb-1 flex items-center gap-1 font-display text-base font-bold text-navy">
+        Apporté par votre batch cooker
+        <InfoPopover label="Pourquoi ces produits ne sont pas à cocher ?">
+          Votre batch cooker a ces produits de base chez lui et les apporte : vous
+          n’avez rien à acheter ni à cocher.
+        </InfoPopover>
+      </h3>
+      <ul className="space-y-1">
+        {lignes.map((l) => (
+          <li key={cle(l)} className="flex justify-between gap-3 px-3 py-1.5 text-sm text-ink-mid">
+            <span>{l.name}</span>
+            <span className="tabular-nums shrink-0 text-xs text-ink-soft">{quantite(l)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -656,7 +817,7 @@ function Plats({ booking }: { booking: Booking }) {
   return (
     <p className="mt-1 text-sm text-ink-mid">
       <span className="font-semibold text-navy">Au menu : </span>
-      {plats.map((m) => `${m.name ?? 'Plat'} (${m.portions} portion${m.portions > 1 ? 's' : ''})`).join(' · ')}
+      {plats.map((m) => m.name ?? 'Plat').join(' · ')}
     </p>
   )
 }
@@ -693,4 +854,19 @@ function sessionLabel(b: Booking): string {
   if (!b.startsAt) return bookingStatusText(b.status)
   const d = new Date(b.startsAt)
   return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · ${hour(b.startsAt)}`
+}
+
+/** La version finale envoyée par le batch cooker : figée, la même des deux côtés. */
+function PastilleFinale() {
+  return (
+    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-1 text-xs font-semibold text-mint-ink">
+      <Check className="h-3.5 w-3.5" aria-hidden /> Version finale du batch cooker
+    </span>
+  )
+}
+
+/** Les plats qui demandent la ligne, sous son nom. */
+function Origine({ plats }: { plats?: string[] }) {
+  if (!plats?.length) return null
+  return <span className="block text-[11px] font-normal text-ink-soft">{plats.join(' · ')}</span>
 }

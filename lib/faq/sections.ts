@@ -85,11 +85,21 @@ export const FAQ_SECTIONS: FaqSection[] = [
         },
       },
       {
+        id: 'difference-chef-a-domicile',
+        question: 'Quelle différence avec un chef à domicile ?',
+        reponse: {
+          texte:
+            'Un chef à domicile cuisine le plus souvent un repas, pour une occasion, et le sert à table. Un batch cooker prépare en une seule session les repas de toute votre semaine : vous les gardez au frigo et vous n’avez plus qu’à les réchauffer. C’est de la préparation de repas du quotidien, un service à la personne qui ouvre droit au crédit d’impôt de 50 %.',
+        },
+      },
+      {
         id: 'disponible-dans-ma-ville',
         question: 'Lab’s Food est-il disponible dans ma ville ?',
         reponse: {
           texte:
-            'La plateforme fonctionne partout en France, selon les batch cookers présents dans votre secteur. Indiquez votre code postal pour voir qui intervient près de chez vous.',
+            'La plateforme fonctionne partout en France, selon les batch cookers présents dans votre secteur. Ils sont déjà sur la Côte d’Azur, à Monaco et à Montpellier. Indiquez votre code postal pour voir qui intervient près de chez vous.',
+          apres:
+            'À Monaco, le paiement se fait par carte uniquement : l’avance immédiate, le CESU et le crédit d’impôt français ne s’y appliquent pas.',
           note: 'Personne dans votre zone pour le moment ? Laissez-nous votre contact : nous vous prévenons dès qu’un batch cooker arrive.',
         },
       },
@@ -137,6 +147,25 @@ export const FAQ_SECTIONS: FaqSection[] = [
           texte:
             'Chaque batch cooker a un profil complet : photo, présentation, spécialités, régimes maîtrisés, tarifs, disponibilités et avis des clients. Prenez le temps de comparer, puis échangez avec lui par la messagerie avant de réserver si vous avez des questions.',
         },
+      },
+      {
+        id: 'avis-controles',
+        question: 'Comment les avis sont-ils contrôlés ?',
+        reponse: {
+          texte:
+            'Chaque avis affiché sur un batch cooker porte la mention « Avis vérifié » : il vient d’un client dont la prestation a été réservée et payée sur Lab’s Food. Voici comment nous les traitons.',
+          liste: [
+            'Qui peut écrire : seul le client de la prestation, une fois, dans les 30 jours qui suivent. Nous l’y invitons par e-mail le lendemain, et le lui rappelons le dernier jour.',
+            'Publication : immédiate, sans relecture préalable, avec le prénom du client, sa note, la date de la prestation et son commentaire s’il en a écrit un. Un avis publié ne se modifie plus.',
+            'Contrepartie : aucune. Un avis n’est jamais rémunéré ni récompensé, et le batch cooker ne choisit pas qui il invite.',
+            'Ordre : du plus récent au plus ancien, jamais trié selon la note. La note moyenne s’affiche à partir de 3 avis et tient compte de tous les avis publiés.',
+            'Réponse : le batch cooker peut répondre une fois, publiquement, sous l’avis.',
+            'Retrait : ni le batch cooker ni Lab’s Food ne suppriment un avis parce qu’il est négatif. Un avis signalé reste en ligne pendant l’examen. Il n’est masqué que s’il est manifestement illicite, diffamatoire, injurieux, s’il contient des données personnelles ou s’il ne concerne pas la prestation. Son auteur reçoit alors le motif par e-mail.',
+          ],
+          apres:
+            'Si votre avis a été masqué et que vous pensez que c’est une erreur, répondez à l’e-mail qui vous l’annonce : nous réexaminons la décision.',
+        },
+        sources: [SOURCES.consoAvisEnLigne],
       },
       {
         id: 'garder-le-meme',
@@ -303,69 +332,6 @@ export const FAQ_SECTIONS: FaqSection[] = [
         reponse: {
           texte:
             'Oui, il voit vos allergies sur la prestation, avec leur statut vérifié. Elles ne sont jamais affichées publiquement.',
-        },
-      },
-    ],
-  },
-
-  {
-    id: 'recettes-plateforme',
-    titre: 'Les recettes sur la plateforme',
-    questions: [
-      {
-        id: 'r12',
-        question: 'Quand une recette est-elle « Prête » ?',
-        reponse: {
-          texte:
-            'Quand elle a un type de plat, un temps de cuisson, au moins un ingrédient, des étapes avec leur type, une conservation, un mode de réchauffage et des allergènes confirmés. L’écran liste ce qui manque. Une courte description est demandée en plus pour publier.',
-        },
-      },
-      {
-        id: 'r13',
-        question: 'Pourquoi dois-je reconfirmer les allergènes ?',
-        reponse: {
-          texte:
-            'Ajouter, retirer ou renommer un ingrédient efface la confirmation : le plat doit être revérifié avant d’être réservé par un client allergique. Changer seulement une quantité ne l’efface pas.',
-        },
-      },
-      {
-        id: 'r14',
-        question: 'Qu’est-ce qu’une version de recette ?',
-        reponse: {
-          texte:
-            'Une fois la recette Prête, chaque enregistrement crée une nouvelle version. Les prestations déjà validées gardent la version du moment : vos modifications ne changent pas un menu déjà accepté.',
-        },
-      },
-      {
-        id: 'r15',
-        question: 'Y a-t-il des limites à une recette ?',
-        reponse: {
-          texte:
-            'Oui : 60 ingrédients, 40 étapes et 2 000 caractères par étape au plus.',
-        },
-      },
-      {
-        id: 'r16',
-        question: 'Puis-je dupliquer un plat ou un menu ?',
-        reponse: {
-          texte:
-            'Oui. La copie s’appelle « (copie) », reste en brouillon et n’est jamais publiée d’office. Pour un plat, les allergènes sont à confirmer à nouveau. Un menu copié reprend les mêmes plats, sans les dupliquer.',
-        },
-      },
-      {
-        id: 'r17',
-        question: 'Puis-je adapter un ingrédient de la liste commune ?',
-        reponse: {
-          texte:
-            'Oui. Depuis « Mes ingrédients », vous adoptez une entrée de la liste commune et corrigez votre version (nom, mois de saison, régimes). Vos plats se classent alors depuis votre version.',
-        },
-      },
-      {
-        id: 'r18',
-        question: 'Puis-je télécharger ma fiche recette ?',
-        reponse: {
-          texte:
-            'Oui, en PDF, depuis le formulaire de la recette.',
         },
       },
     ],
@@ -556,10 +522,12 @@ export const FAQ_SECTIONS: FaqSection[] = [
     questions: [
       {
         id: 'combien-ca-coute',
-        question: 'Combien coûte une prestation ?',
+        question: 'Combien coûte un batch cooking à domicile ?',
         reponse: {
           texte:
             'Chaque batch cooker fixe ses propres tarifs. Ils sont affichés clairement sur son profil, avant toute réservation. Le prix dépend surtout du nombre de personnes, du nombre de plats et de la durée.',
+          apres:
+            'Le crédit d’impôt de 50 % divise ce prix par deux : une prestation facturée 100 € vous revient à 50 €, et avec l’avance immédiate vous ne payez que ces 50 € le jour même. Les ingrédients sont payés à part.',
         },
       },
       {
@@ -627,6 +595,20 @@ export const FAQ_SECTIONS: FaqSection[] = [
         reponse: {
           texte:
             'En ligne, par carte bancaire, sur un espace de paiement sécurisé. Le paiement en e-CESU est aussi accepté. Vous ne donnez jamais d’argent directement au batch cooker.',
+        },
+      },
+      {
+        id: 'payer-en-cesu',
+        question: 'Peut-on payer un batch cooker en CESU ?',
+        reponse: {
+          texte:
+            'Oui, en e-CESU, si votre batch cooker l’accepte : c’est indiqué au moment de payer. Le e-CESU est versé à Lab’s Food, jamais au batch cooker. Il couvre la prestation, et la carte paie le reste.',
+          liste: [
+            'Les titres CESU papier ne sont pas acceptés.',
+            'Les courses se paient par carte, pas en e-CESU.',
+            'Le e-CESU ne se combine pas avec l’avance immédiate : c’est l’un ou l’autre.',
+            'La part payée en e-CESU préfinancé ne compte pas dans votre crédit d’impôt, comme toute aide reçue.',
+          ],
         },
       },
       {
@@ -776,6 +758,71 @@ export const FAQ_SECTIONS: FaqSection[] = [
         reponse: {
           texte:
             'Depuis les paramètres de votre espace client, ou en nous écrivant à contact@labsfood.fr.',
+        },
+      },
+    ],
+  },
+
+  // Questions des batch cookers, gardées en fin de page : la FAQ parle
+  // d'abord aux clients (audit SEO du 02/12). Les ancres ne changent pas.
+  {
+    id: 'recettes-plateforme',
+    titre: 'Pour les batch cookers : les recettes',
+    questions: [
+      {
+        id: 'r12',
+        question: 'Quand une recette est-elle « Prête » ?',
+        reponse: {
+          texte:
+            'Quand elle a un type de plat, un temps de cuisson, au moins un ingrédient, des étapes avec leur type, une conservation, un mode de réchauffage et des allergènes confirmés. L’écran liste ce qui manque. Une courte description est demandée en plus pour publier.',
+        },
+      },
+      {
+        id: 'r13',
+        question: 'Pourquoi dois-je reconfirmer les allergènes ?',
+        reponse: {
+          texte:
+            'Ajouter, retirer ou renommer un ingrédient efface la confirmation : le plat doit être revérifié avant d’être réservé par un client allergique. Changer seulement une quantité ne l’efface pas.',
+        },
+      },
+      {
+        id: 'r14',
+        question: 'Qu’est-ce qu’une version de recette ?',
+        reponse: {
+          texte:
+            'Une fois la recette Prête, chaque enregistrement crée une nouvelle version. Les prestations déjà validées gardent la version du moment : vos modifications ne changent pas un menu déjà accepté.',
+        },
+      },
+      {
+        id: 'r15',
+        question: 'Y a-t-il des limites à une recette ?',
+        reponse: {
+          texte:
+            'Oui : 60 ingrédients, 40 étapes et 2 000 caractères par étape au plus.',
+        },
+      },
+      {
+        id: 'r16',
+        question: 'Puis-je dupliquer un plat ou un menu ?',
+        reponse: {
+          texte:
+            'Oui. La copie s’appelle « (copie) », reste en brouillon et n’est jamais publiée d’office. Pour un plat, les allergènes sont à confirmer à nouveau. Un menu copié reprend les mêmes plats, sans les dupliquer.',
+        },
+      },
+      {
+        id: 'r17',
+        question: 'Puis-je adapter un ingrédient de la liste commune ?',
+        reponse: {
+          texte:
+            'Oui. Depuis « Mes ingrédients », vous adoptez une entrée de la liste commune et corrigez votre version (nom, mois de saison, régimes). Vos plats se classent alors depuis votre version.',
+        },
+      },
+      {
+        id: 'r18',
+        question: 'Puis-je télécharger ma fiche recette ?',
+        reponse: {
+          texte:
+            'Oui, en PDF, depuis le formulaire de la recette.',
         },
       },
     ],

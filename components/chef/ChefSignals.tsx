@@ -90,7 +90,8 @@ export function useChefPaletteItems(): PaletteItem[] {
       keywords: p.keywords,
     }))
 
-    for (const d of dishes.data ?? []) {
+    // Un plat archivé (02/12) n'est plus de ceux qu'on cherche.
+    for (const d of (dishes.data ?? []).filter((x) => x.status !== 'archived')) {
       out.push({
         id: `dish:${d.id}`,
         label: d.name,
@@ -251,7 +252,7 @@ export function useChefAlerts(): { alerts: Alert[]; loading: boolean } {
     }
 
     // ── La vitrine : ce qui est prêt et qui dort ────────────────────────────
-    const plats = dishes.data ?? []
+    const plats = (dishes.data ?? []).filter((d) => d.status !== 'archived')
     const prets = plats.filter(
       (d) => d.status === 'draft' && publishBlockers(d).length === 0,
     )

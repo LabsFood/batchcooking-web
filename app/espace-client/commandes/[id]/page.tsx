@@ -34,7 +34,6 @@ import { useToast } from '@/components/shared/Toaster'
 import {
   bookingCardUrls,
   bookingLabel,
-  bookingPortions,
   euros,
   hour,
   PAYMENT_METHOD_LABEL,
@@ -51,10 +50,12 @@ import {
 import { aisleLabel } from '@/lib/recipe-fields'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import GroceriesClient from '@/components/client/GroceriesClient'
+import { useGroceries } from '@/lib/api/groceries'
 import { useAisles } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { Prix } from '@/components/shared/Prix'
 import { useChefPublic } from '@/lib/api/menus'
+import { BookingReview } from '@/components/reviews/BookingReview'
 import { apiMessage } from '@/lib/api/messages'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
@@ -88,7 +89,7 @@ const STEP_LABEL: Record<string, string> = {
   confirmed: 'Confirmée',
   shopping: 'Courses',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  delivered: 'Réalisée',
 }
 
 const longDate = (iso?: string | null) =>
@@ -147,6 +148,7 @@ export default function OrderDetailPage({
 function OrderDetail({ booking: b }: { booking: Booking }) {
   const toast = useToast()
   const courses = useMissionShoppingList(b.id)
+  const groceries = useGroceries(b.id, 'client')
   const update = useUpdateMyBooking()
   const repondre = useAnswerReschedule('client')
   const ics = useBookingIcs()
@@ -162,9 +164,32 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const prestation = euros(b.priceCents)
   const forfaitCourses = b.shoppingFeeCents ? euros(b.shoppingFeeCents) : null
   // Recettes lot 4 (LF-0293) : chaque ligne du récapitulatif à part, expliquée.
-  const supplementCents = (b.extraPersonsCents ?? 0) + (b.extraMealsCents ?? 0)
-  const supplement = supplementCents > 0 ? euros(supplementCents) : null
-  const totalCourses = b.groceriesAmountCents != null ? euros(b.groceriesAmountCents) : null
+  const lignesEnPlus = [
+    {
+      label: 'Personnes en plus',
+      cents: b.extraPersonsCents ?? 0,
+      info: 'Les personnes au-delà de celles que la formule comprend.',
+    },
+    {
+      // Réservations d'avant le 01/12 seulement : les portions ne se facturent plus.
+      label: 'Portions en plus',
+      cents: b.extraPortionsCents ?? 0,
+      info: 'Les portions de chaque plat au-delà de celles que la formule comprend.',
+    },
+    {
+      label: 'Plats en plus',
+      cents: b.extraMealsCents ?? 0,
+      info: 'Les plats au-delà de ceux que la formule comprend.',
+    },
+  ].filter((l) => l.cents > 0)
+  /* Sous mandat de débours, le total des courses est ce que la carte paie (ou a payé) :
+     pas le total déposé, qui compte les lignes sans ticket non acceptées et les
+     contestations fondées. */
+  const mandat = groceries.data?.applies && groceries.data.receiptsSubmittedAt
+  const totalCoursesCents = mandat
+    ? (groceries.data!.capture?.cents ?? groceries.data!.dueCents ?? b.groceriesAmountCents)
+    : b.groceriesAmountCents
+  const totalCourses = totalCoursesCents != null ? euros(totalCoursesCents) : null
   const reste = euros(b.amountAfterTax)
   const credit =
     b.amountTtc != null && b.amountAfterTax != null
@@ -191,12 +216,15 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const creditImmediat = b.request?.paymentMethod === 'avance_immediate'
   const resteAPayer =
     b.amountTtc != null ? euros(Math.max(0, b.amountTtc - (b.paidCents ?? 0))) : null
-  const portions = bookingPortions(b)
 
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
   const aRegler = b.status === 'pending' && !b.request
   const arretee = b.status === 'cancelled' || b.status === 'disputed'
-  const etape = FLOW.indexOf(b.status as (typeof FLOW)[number])
+  // Le client fait ses courses : l'étape « Courses » du batch cooker n'existe pas.
+  const parcours = FLOW.filter(
+    (s) => s !== 'shopping' || !b.shoppingByClient || b.status === 'shopping',
+  )
+  const etape = parcours.indexOf(b.status as (typeof FLOW)[number])
 
   /**
    * Annuler : tant que rien n'est payé, ou avant le début si c'est confirmé.
@@ -324,10 +352,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   {b.chef.displayName}
                 </span>
               )}
-              {portions > 0 && (
+              {(b.persons ?? 0) > 0 && (
                 <span className="inline-flex items-center gap-1.5">
                   <UtensilsCrossed className="h-4 w-4 text-white/55" aria-hidden />
-                  {portions} portions
+                  {b.persons} personne{(b.persons ?? 0) > 1 ? 's' : ''}
                 </span>
               )}
               <span className="status status-on-dark">{bookingLabel(b)}</span>
@@ -417,7 +445,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             Prestation terminée. Merci !
           </p>
         ) : (
-          <div className="relative grid grid-cols-5 gap-2">
+          <div
+            className={`relative grid gap-2 ${parcours.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}
+          >
             <div
               aria-hidden
               className="absolute left-0 right-0 top-4 h-px bg-[rgba(31,42,55,0.08)]"
@@ -425,9 +455,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             <div
               aria-hidden
               className="absolute left-0 top-4 h-px bg-amber transition-all"
-              style={{ width: `${(Math.max(etape, 0) / (FLOW.length - 1)) * 100}%` }}
+              style={{ width: `${(Math.max(etape, 0) / (parcours.length - 1)) * 100}%` }}
             />
-            {FLOW.map((step, i) => {
+            {parcours.map((step, i) => {
               const atteinte = i <= etape
               return (
                 <div key={step} className="relative flex flex-col items-center text-center">
@@ -460,6 +490,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             <Clock className="h-3.5 w-3.5 text-amber" aria-hidden />
             Votre batch cooker est arrivé à {hour(b.arrivedAt)}.
           </p>
+        )}
+        {/* Avis clients : une prestation réalisée se note, une fois, dans les 30 jours. */}
+        {(b.status === 'completed' || b.status === 'delivered') && (
+          <BookingReview bookingId={b.id} />
         )}
       </section>
 
@@ -503,8 +537,8 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     key={m.mealId}
                     className="flex items-center gap-3 rounded-2xl border border-[rgba(31,42,55,0.04)] bg-cream-soft px-4 py-3"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-soft text-xs font-bold text-amber-deep">
-                      {m.portions}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-soft text-amber-deep">
+                      <UtensilsCrossed className="h-4 w-4" aria-hidden />
                     </span>
                     <p className="min-w-0 text-sm font-semibold text-navy">
                       {m.name ?? 'Plat retiré du catalogue'}
@@ -541,8 +575,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
               </div>
             ) : groupes.length === 0 ? (
               <p className="text-sm leading-relaxed text-ink-soft">
-                Pas encore de liste. Elle se calcule depuis les recettes de vos
-                plats, une fois la prestation confirmée.
+                {b.shoppingByClient
+                  ? 'Pas encore de liste. Elle se calcule depuis les recettes de vos plats, une fois qu’ils sont choisis.'
+                  : 'Pas encore de liste. Votre batch cooker vous l’envoie à vérifier avant de faire les courses.'}
               </p>
             ) : (
               <div className="space-y-4">
@@ -602,7 +637,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             {ttc ? (
               <>
               <ul className="space-y-2 text-sm text-ink-mid">
-                {(forfaitCourses || supplement) && prestation ? (
+                {(forfaitCourses || lignesEnPlus.length > 0) && prestation ? (
                   <>
                     <Row
                       label="Formule de prestation"
@@ -616,13 +651,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                         info="Rémunère le temps que votre batch cooker passe à faire vos courses. Il fait partie de la prestation : il figure sur la facture et ouvre droit au crédit d’impôt. Le prix des produits n’y est pas compris."
                       />
                     )}
-                    {supplement && (
-                      <Row
-                        label="Supplément"
-                        value={supplement}
-                        info="Personnes ou plats ajoutés au-delà de ce que la formule couvre."
-                      />
-                    )}
+                    {lignesEnPlus.map((l) => (
+                      <Row key={l.label} label={l.label} value={euros(l.cents) ?? ''} info={l.info} />
+                    ))}
                     <Row label="Total TTC" value={ttc} />
                   </>
                 ) : (
@@ -742,7 +773,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           </div>
 
           <Link
-            href="/espace-client/messages"
+            href={`/espace-client/messages?booking=${b.id}`}
             className="flex items-center gap-3 rounded-2xl border border-mint-deep/40 bg-mint/40 p-4 transition-colors hover:bg-mint/60"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint-deep/20 text-mint-ink">

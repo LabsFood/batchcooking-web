@@ -59,7 +59,7 @@ const STEP_LABEL: Record<(typeof FLOW)[number], string> = {
   confirmed: 'Confirmée',
   shopping: 'Courses',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  delivered: 'Réalisée',
 }
 
 /** Deux heures gagnées par prestation : l'hypothèse est dite, pas cachée. */
@@ -73,7 +73,10 @@ function echeance(iso: string, maintenant: Date): string {
   const a = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
   const b = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate())
   const n = Math.round((b.getTime() - a.getTime()) / JOUR_MS)
-  if (n <= 0) return 'Aujourd’hui'
+  // Une séance passée mais pas encore clôturée ne se dit pas « Aujourd'hui ».
+  if (n === -1) return 'Hier'
+  if (n < 0) return `Il y a ${-n} jours`
+  if (n === 0) return 'Aujourd’hui'
   if (n === 1) return 'Demain'
   return `Dans ${n} jours`
 }
@@ -89,7 +92,10 @@ export default function DashboardOverviewPage() {
   const aVenir = [...toutes]
     .filter(isBookingOpen)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-  const prochaine = aVenir[0] ?? null
+  // D'abord une séance qui n'est pas terminée ; une séance passée encore ouverte
+  // (pas clôturée) ne passe devant que s'il n'y en a pas d'autre.
+  const prochaine =
+    aVenir.find((b) => new Date(b.endsAt) >= maintenant) ?? aVenir[0] ?? null
   const etape = prochaine ? FLOW.indexOf(prochaine.status as (typeof FLOW)[number]) : -1
 
   /** Une prestation `pending` non réglée tient son créneau 72 h, puis tombe. */
@@ -284,7 +290,7 @@ export default function DashboardOverviewPage() {
             ) : toutes.length === 0 ? (
               <div className="border-t border-[var(--line)] px-5 py-8 lg:px-6">
                 <p className="text-sm leading-relaxed text-ink-mid">
-                  Vos sessions apparaîtront ici, de la réservation à la livraison.
+                  Vos sessions apparaîtront ici, de la réservation à la dégustation.
                 </p>
               </div>
             ) : (
@@ -316,14 +322,14 @@ export default function DashboardOverviewPage() {
             <div className="px-5 pb-5 pt-2 lg:px-6 lg:pb-6">
               {terminees.length === 0 ? (
                 <p className="pt-1 text-sm leading-relaxed text-ink-mid">
-                  Il se remplira après votre première session : portions cuisinées, temps
+                  Il se remplira après votre première session : repas cuisinés, temps
                   gagné, crédit d’impôt.
                 </p>
               ) : (
                 <>
                   <dl className="divide-y divide-[var(--line)]">
                     <Figure label="Sessions réalisées" value={String(terminees.length)} />
-                    <Figure label="Portions cuisinées" value={String(platsCuisines)} />
+                    <Figure label="Repas cuisinés" value={String(platsCuisines)} />
                     <Figure
                       label="Temps gagné"
                       value={`${terminees.length * HEURES_PAR_SESSION} h`}

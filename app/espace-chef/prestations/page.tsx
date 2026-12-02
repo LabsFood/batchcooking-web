@@ -1,8 +1,8 @@
 'use client'
 
-import { Onglets } from '@/components/shared/Onglets'
 import OptionalBadge from '@/components/shared/OptionalBadge'
-import { useId, useRef, useState } from 'react'
+import { Suspense, useId, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   AlertTriangle,
@@ -12,11 +12,14 @@ import {
   Check,
   ClipboardList,
   Clock,
+  Download,
   FileText,
   History,
   Info,
   Loader2,
+  Lock,
   MapPin,
+  Minus,
   Plus,
   RotateCcw,
   RotateCw,
@@ -24,6 +27,7 @@ import {
   Trash2,
   UserRound,
   Users,
+  UtensilsCrossed,
 } from 'lucide-react'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
@@ -71,23 +75,44 @@ import {
   useAddBookingPhoto,
   useAdvanceBooking,
   useAnswerReschedule,
+  useAllChefBookings,
   useChefBooking,
   DISH_NOTES_OPEN,
   useSaveDishNotes,
-  useChefBookings,
   useMissionRecipeSheet,
   useMissionShoppingList,
   useProposeReschedule,
   useRemoveBookingPhoto,
   useRepinMissionRecipes,
   useResetMissionShoppingList,
+  useReplyShoppingComments,
   useSaveMissionShoppingList,
   useSendMissionShoppingList,
+  useFinalizeMissionShoppingList,
+  useSetDishPortions,
   type Booking,
   type BookingStatus,
   type MissionLine,
+  type MissionShoppingList,
   type ShoppingListStatus,
 } from '@/lib/api/bookings'
+import {
+  A_FAIRE,
+  correspond,
+  jourComplet,
+  sections,
+  useFiltresListe,
+  useOptions,
+  type StatutConnu,
+} from '@/lib/sessions/liste'
+import { BarreSessions, ResumeFiltres, TitreMois, TitreSection } from '@/components/sessions/BarreSessions'
+import { BandeauAFaire } from '@/components/sessions/BandeauAFaire'
+import { aAccepter, reportARepondre } from '@/lib/sessions/chef'
+import { Surligne } from '@/components/sessions/Surligne'
+import { track } from '@/lib/analytics'
+import { cn } from '@/lib/utils'
+import { useVue, type Vue } from '@/lib/chef/vue'
+import { personnesLabel } from '@/lib/offres/supplements'
 import { apiMessage } from '@/lib/api/messages'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
@@ -99,6 +124,7 @@ import EatBeforeCard from '@/components/chef/prestation/EatBeforeCard'
 import GroceriesDone from '@/components/chef/prestation/GroceriesDone'
 import GroceriesChef from '@/components/chef/prestation/GroceriesChef'
 import { useGroceries } from '@/lib/api/groceries'
+import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Prestations.
@@ -123,29 +149,116 @@ import { useGroceries } from '@/lib/api/groceries'
    inchangés : ils vivent sur `/chef-missions/{id}/…`.
    ───────────────────────────────────────────────────────────────────────────── */
 
-type Filter = 'all' | 'upcoming' | 'history'
+/** L'étiquette lue sur la carte : c'est elle que le menu Statut filtre. */
+const etiquette = (m: Booking) =>
+  reportARepondre(m) ? 'Report à répondre' : bookingLabel(m, 'chef')
 
-const FILTERS: { id: Filter; label: string; match: (b: Booking) => boolean }[] = [
-  { id: 'all', label: 'Tout', match: () => true },
-  { id: 'upcoming', label: 'À venir', match: isBookingOpen },
-  { id: 'history', label: 'Passées', match: (b) => !isBookingOpen(b) },
+
+const DEUX_JOURS = 48 * 3600 * 1000
+
+/**
+ * Une étape à pointer bientôt : la prestation est en cours, ou réalisée et pas
+ * clôturée, ou commence dans les 48 h. Plus tôt, il n'y a rien à faire encore.
+ */
+const etapeProche = (m: Booking) =>
+  nextTransition(m) !== null &&
+  (m.status !== 'confirmed' || new Date(m.startsAt).getTime() - Date.now() < DEUX_JOURS)
+
+/** Ce qui attend un geste du batch cooker. */
+const aFaire = (m: Booking) => aAccepter(m) || reportARepondre(m) || etapeProche(m)
+
+const CATALOGUE: StatutConnu[] = [
+  { label: 'À accepter', groupe: 'faire', toujours: true },
+  { label: 'Report à répondre', groupe: 'faire' },
+  { label: 'Carte à enregistrer', groupe: 'cours' },
+  { label: 'À régler', groupe: 'cours' },
+  { label: 'Confirmée', groupe: 'cours', toujours: true },
+  { label: 'Courses en cours', groupe: 'cours', toujours: true },
+  { label: 'En cuisine', groupe: 'cours' },
+  { label: 'Réalisée', groupe: 'historique', toujours: true },
+  { label: 'Terminée', groupe: 'historique', toujours: true },
+  { label: 'Annulée', groupe: 'historique', toujours: true },
+  { label: 'Refusée', groupe: 'historique' },
+  { label: 'Sans réponse', groupe: 'historique' },
+  { label: 'En litige', groupe: 'historique', toujours: true },
 ]
 
+const montant = (m: Booking) => m.netCents ?? 0
+
+const textesCherches = (m: Booking) => [
+  m.client?.name,
+  m.city,
+  m.reference,
+  etiquette(m),
+  jourComplet(m.startsAt),
+  ...(m.meals ?? []).map((x) => x.name),
+]
+
+/** Une annulée sans rien d'encaissé ne rapporte rien : on le dit plutôt que d'afficher un net. */
+const nonRemuneree = (m: Booking) => m.status === 'cancelled' && !(m.collectedNetCents && m.collectedNetCents > 0)
+
+const temps = (iso?: string | null) => (iso ? new Date(iso).getTime() : Infinity)
+
 export default function ChefMissionsPage() {
-  const [filter, setFilter] = useState<Filter>('all')
-  const [openId, setOpenId] = useState<string | null>(null)
-  const query = useChefBookings({ limit: 50 })
+  return (
+    <Suspense fallback={null}>
+      <Prestations />
+    </Suspense>
+  )
+}
 
-  const missions = query.data?.data ?? []
-
-  if (openId) {
-    return <MissionDetail id={openId} onBack={() => setOpenId(null)} />
+/*
+ * Le détail a sa propre adresse (`?prestation=<id>`, refonte du 01/12) : le
+ * bouton retour du navigateur revient à la liste, filtres compris.
+ */
+function Prestations() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const openId = params.get('prestation')
+  const ouvrir = (id: string) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set('prestation', id)
+    router.push(`${url.pathname}${url.search}`, { scroll: true })
+  }
+  const fermer = () => {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('prestation')
+    router.push(`${url.pathname}${url.search}`, { scroll: false })
   }
 
-  const liste = missions.filter(FILTERS.find((f) => f.id === filter)!.match)
-  const aPointer = missions.filter(
-    (m) => m.status === 'confirmed' || m.status === 'shopping',
-  ).length
+  if (openId) return <MissionDetail id={openId} onBack={fermer} />
+  return <ListePrestations ouvrir={ouvrir} />
+}
+
+function ListePrestations({ ouvrir }: { ouvrir: (id: string) => void }) {
+  const [filtres, changer] = useFiltresListe()
+  const [vue, setVue] = useVue('prestations')
+  const query = useAllChefBookings()
+
+  const missions = useMemo(() => query.data ?? [], [query.data])
+  const trouvees = useMemo(
+    () => missions.filter((m) => correspond(textesCherches(m), filtres.recherche)),
+    [missions, filtres.recherche],
+  )
+  const options = useOptions(trouvees, CATALOGUE, etiquette)
+  const liste = trouvees.filter((m) =>
+    !filtres.statut ? true : filtres.statut === A_FAIRE ? aFaire(m) : etiquette(m) === filtres.statut,
+  )
+  const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant)
+  const actif = filtres.recherche.trim() !== '' || filtres.statut !== null
+  const effacer = () => changer({ recherche: '', statut: null })
+
+  // La plus urgente : la demande dont le délai de réponse expire le premier, puis le report, puis l'étape.
+  const urgentes = missions.filter(aFaire).sort((a, b) => {
+    const rang = (x: Booking) => (aAccepter(x) ? 0 : reportARepondre(x) ? 1 : 2)
+    const limite = (x: Booking) =>
+      aAccepter(x)
+        ? temps(x.request?.acceptBy)
+        : reportARepondre(x)
+          ? temps(x.reschedule?.expiresAt)
+          : temps(x.startsAt)
+    return rang(a) - rang(b) || limite(a) - limite(b)
+  })
 
   return (
     <ChefPage title="Prestations" subtitle="Vos sessions à venir, en cours et passées.">
@@ -163,57 +276,92 @@ export default function ChefMissionsPage() {
               <RotateCw className="h-3.5 w-3.5" aria-hidden /> Réessayer
             </button>
           </Card>
+        ) : query.isPending ? (
+          <SkeletonGroup className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <MissionCardSkeleton key={i} />
+            ))}
+          </SkeletonGroup>
+        ) : missions.length === 0 ? (
+          <Card>
+            <Empty text="Aucune prestation pour l’instant. Elles apparaîtront ici dès qu’un client réservera avec vous." />
+            <p className="mt-2 flex items-start gap-2 px-1 text-[12px] leading-relaxed text-ink-soft">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              Pour être réservable, il faut des horaires de travail posés dans votre{' '}
+              <Link href="/espace-chef/agenda" className="font-semibold text-amber-ink">
+                agenda
+              </Link>{' '}
+              — sans eux, aucun créneau n’est proposé aux clients.
+            </p>
+          </Card>
         ) : (
           <>
-            <Onglets
-              label="Filtrer les prestations"
-              value={filter}
-              onChange={setFilter}
-              items={FILTERS.map((f) => ({
-                id: f.id,
-                label: f.label,
-                count: query.isPending ? undefined : missions.filter(f.match).length,
-              }))}
-            />
+            {urgentes[0] && (
+              <BandeauPrestation
+                m={urgentes[0]}
+                ouvrir={(id) => {
+                  track('prestation_repondre', { depuis: 'bandeau', motif: aAccepter(urgentes[0]) ? 'demande' : reportARepondre(urgentes[0]) ? 'report' : 'etape' })
+                  ouvrir(id)
+                }}
+                autres={{ n: urgentes.length - 1, voir: () => changer({ statut: A_FAIRE, recherche: '' }) }}
+              />
+            )}
 
-            {query.isPending ? (
-              <SkeletonGroup className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {[0, 1, 2, 3].map((i) => (
-                  <MissionCardSkeleton key={i} />
-                ))}
-              </SkeletonGroup>
-            ) : missions.length === 0 ? (
+            <div className="space-y-2">
+              <BarreSessions
+                filtres={filtres}
+                changer={changer}
+                options={options}
+                total={trouvees.length}
+                nbAFaire={trouvees.filter(aFaire).length}
+                placeholder="Client, plat, ville, date, référence…"
+                vue={vue}
+                choisirVue={setVue}
+                ecran="prestations"
+              />
+              <ResumeFiltres n={liste.length} mot="prestation" actif={actif} effacer={effacer} />
+            </div>
+
+            {liste.length === 0 ? (
               <Card>
-                <Empty text="Aucune prestation pour l’instant. Elles apparaîtront ici dès qu’un client réservera avec vous." />
-                <p className="mt-2 flex items-start gap-2 px-1 text-[12px] leading-relaxed text-ink-soft">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                  Pour être réservable, il faut des horaires de travail posés
-                  dans votre{' '}
-                  <Link href="/espace-chef/agenda" className="font-semibold text-amber-ink">
-                    agenda
-                  </Link>{' '}
-                  — sans eux, aucun créneau n’est proposé aux clients.
-                </p>
-              </Card>
-            ) : liste.length === 0 ? (
-              <Card>
-                <Empty text="Aucune prestation dans cette catégorie." />
+                <Empty
+                  text={
+                    filtres.recherche.trim()
+                      ? `Aucune prestation ne correspond à « ${filtres.recherche.trim()} ».`
+                      : 'Aucune prestation avec ce statut.'
+                  }
+                />
+                <div className="pb-2 text-center">
+                  <button type="button" onClick={effacer} className="btn btn-outline text-xs">
+                    Effacer les filtres
+                  </button>
+                </div>
               </Card>
             ) : (
               <>
-                {aPointer > 0 && filter !== 'history' && (
-                  <p className="flex items-start gap-2 rounded-2xl bg-amber-soft/60 px-4 py-3 text-[13px] leading-relaxed text-[#8B6200]">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                    {aPointer === 1
-                      ? 'Une prestation attend que vous la fassiez avancer : courses, puis arrivée sur place.'
-                      : `${aPointer} prestations attendent que vous les fassiez avancer.`}
-                  </p>
+                {aVenir.length > 0 && (
+                  <section className="space-y-3">
+                    <TitreSection
+                      titre="À venir"
+                      detail={`${aVenir.length} prestation${aVenir.length > 1 ? 's' : ''}`}
+                    />
+                    <RenduMissions vue={vue} items={aVenir} ouvrir={ouvrir} recherche={filtres.recherche} />
+                  </section>
                 )}
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                  {liste.map((m) => (
-                    <MissionCard key={m.id} mission={m} onOpen={() => setOpenId(m.id)} />
-                  ))}
-                </div>
+                {nbPassees > 0 && (
+                  <section className="space-y-3">
+                    <TitreSection
+                      titre="Passées"
+                      detail={`${nbPassees} prestation${nbPassees > 1 ? 's' : ''}`}
+                    />
+                    {passees.map((g) => (
+                      <div key={g.mois} className="space-y-3">
+                        <TitreMois mois={g.mois} />
+                        <RenduMissions vue={vue} items={g.items} ouvrir={ouvrir} recherche={filtres.recherche} />
+                      </div>
+                    ))}
+                  </section>
+                )}
               </>
             )}
           </>
@@ -223,19 +371,140 @@ export default function ChefMissionsPage() {
   )
 }
 
+const quandCourt = (iso?: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString('fr-FR', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Paris',
+      })
+    : null
+
+/** Ce qu'il reste avant une limite, en heures puis en jours. */
+function resteAvant(iso?: string | null): string | null {
+  if (!iso) return null
+  const h = Math.floor((new Date(iso).getTime() - Date.now()) / 3600_000)
+  if (h < 0) return null
+  return h < 48 ? `encore ${h} h` : `encore ${Math.floor(h / 24)} jours`
+}
+
+/** La prochaine chose à faire sur cette prestation, en une phrase ; `null` s'il n'y en a pas. */
+function prochaineEtape(m: Booking): { texte: string; urgent: boolean } | null {
+  if (aAccepter(m)) {
+    const limite = quandCourt(m.request?.acceptBy)
+    return { texte: limite ? `À accepter avant le ${limite}` : 'À accepter', urgent: true }
+  }
+  if (reportARepondre(m)) return { texte: 'Accepter ou refuser le report', urgent: true }
+  if (m.reschedule?.status === 'pending') return { texte: 'Un report attend la réponse du client', urgent: false }
+  const suite = nextTransition(m)
+  if (!suite) return null
+  return { texte: `Prochaine étape : ${suite.label.toLowerCase()}`, urgent: etapeProche(m) }
+}
+
+function BandeauPrestation({
+  m,
+  ouvrir,
+  autres,
+}: {
+  m: Booking
+  ouvrir: (id: string) => void
+  autres: { n: number; voir: () => void }
+}) {
+  const client = m.client?.name ?? 'Un client'
+  const quand = longDate(m.startsAt) ?? 'une date à confirmer'
+  const portions = bookingPortions(m)
+  if (aAccepter(m)) {
+    const limite = quandCourt(m.request?.acceptBy)
+    const reste = resteAvant(m.request?.acceptBy)
+    return (
+      <BandeauAFaire
+        Icon={Clock}
+        titre={`${client} attend votre réponse`}
+        action={{ label: 'Répondre', onClick: () => ouvrir(m.id) }}
+        autres={autres}
+      >
+        Demande pour le <strong className="font-semibold text-navy">{quand}</strong>
+        {portions > 0 ? ` · ${portions} portions` : ''}
+        {limite ? (
+          <>
+            {' · '}à accepter avant le <strong className="font-semibold text-navy">{limite}</strong>
+            {reste ? `, ${reste}` : ''}
+          </>
+        ) : null}
+        .
+      </BandeauAFaire>
+    )
+  }
+  if (reportARepondre(m)) {
+    return (
+      <BandeauAFaire
+        Icon={CalendarClock}
+        titre={`${client} propose un report`}
+        action={{ label: 'Voir le report', onClick: () => ouvrir(m.id) }}
+        autres={autres}
+      >
+        La session du <strong className="font-semibold text-navy">{quand}</strong> passerait au{' '}
+        <strong className="font-semibold text-navy">{longDate(m.reschedule?.to) ?? 'nouveau créneau'}</strong>.
+      </BandeauAFaire>
+    )
+  }
+  const suite = nextTransition(m)
+  return (
+    <BandeauAFaire
+      Icon={ClipboardList}
+      titre={`${client} · ${quand}`}
+      action={{ label: 'Ouvrir la prestation', onClick: () => ouvrir(m.id) }}
+      autres={autres}
+    >
+      Prochaine étape : <strong className="font-semibold text-navy">{suite?.label.toLowerCase()}</strong>.
+    </BandeauAFaire>
+  )
+}
+
+function RenduMissions({
+  vue,
+  items,
+  ouvrir,
+  recherche,
+}: {
+  vue: Vue
+  items: Booking[]
+  ouvrir: (id: string) => void
+  recherche: string
+}) {
+  if (vue === 'liste') {
+    return (
+      <ul className="panel divide-y divide-[var(--line)] overflow-hidden">
+        {items.map((m) => (
+          <MissionRow key={m.id} mission={m} onOpen={() => ouvrir(m.id)} recherche={recherche} />
+        ))}
+      </ul>
+    )
+  }
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {items.map((m) => (
+        <MissionCard key={m.id} mission={m} onOpen={() => ouvrir(m.id)} recherche={recherche} />
+      ))}
+    </div>
+  )
+}
+
 // ── La carte d'une prestation ───────────────────────────────────────────────
 
-/** Même découpage que `MissionCard` : client + statut, date, plats, pied avec le bouton. */
+/** Même découpage que `MissionCard` : référence, client, date ; statut et net à droite ; pied. */
 function MissionCardSkeleton() {
   return (
     <SkeletonCard className="flex flex-col rounded-2xl p-5 lg:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1.5">
-          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-7 w-40" />
           <Skeleton className="h-5 w-56 max-w-full" />
-          <Skeleton className="h-4 w-40" />
         </div>
-        <Skeleton className="h-12 w-20" />
+        <Skeleton className="h-12 w-24" />
       </div>
       <div className="mt-3 flex gap-1.5">
         <Skeleton className="h-6 w-24 rounded-full" />
@@ -249,75 +518,197 @@ function MissionCardSkeleton() {
   )
 }
 
-function MissionCard({ mission: m, onOpen }: { mission: Booking; onOpen: () => void }) {
+function NetPrestation({ m, compact }: { m: Booking; compact?: boolean }) {
+  if (nonRemuneree(m)) return <p className={cn('whitespace-nowrap text-sm text-ink-soft', compact && 'text-right')}>Non rémunérée</p>
+  const net = euros(m.netCents)
+  if (!net) return null
+  return (
+    <div className="text-right">
+      <p
+        className={cn(
+          'font-display font-bold tabular-nums text-navy',
+          compact ? 'text-[15px]' : 'text-xl',
+        )}
+      >
+        {net}
+      </p>
+      {!compact && (
+        <p className="text-[11px] text-ink-soft">{m.commissionEstimated ? 'net estimé' : 'net perçu'}</p>
+      )}
+    </div>
+  )
+}
+
+function MissionCard({
+  mission: m,
+  onOpen,
+  recherche,
+}: {
+  mission: Booking
+  onOpen: () => void
+  recherche: string
+}) {
   const portions = bookingPortions(m)
   const plats = (m.meals ?? []).map((x) => x.name).filter(Boolean) as string[]
-  const net = euros(m.netCents)
-  const suite = nextTransition(m)
+  const etape = prochaineEtape(m)
+  const ouverte = isBookingOpen(m)
 
   return (
-    <Card className="flex flex-col">
+    <Card className={cn('flex flex-col', aAccepter(m) && 'ring-2 ring-amber', !ouverte && 'bg-[#FDFDFE]')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <p className="font-display text-lg font-bold text-navy">
-              {m.client?.name ?? 'Client'}
+          {m.reference && (
+            <p className="font-mono text-xs text-ink-soft">
+              <Surligne texte={m.reference} recherche={recherche} />
             </p>
-            <span className={`status ${bookingStatusTone(m.status)}`}>
-              {bookingLabel(m, 'chef')}
-            </span>
-          </div>
+          )}
+          <p className="mt-0.5 font-display text-lg font-bold text-navy">
+            <Surligne texte={m.client?.name ?? 'Client'} recherche={recherche} />
+          </p>
           <p className="text-sm cap-first text-ink-mid">
             {longDate(m.startsAt) ?? 'Date à confirmer'}
             {slot(m) ? ` · ${slot(m)}` : ''}
           </p>
-          <p className="mt-1 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-            {m.city && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5" aria-hidden /> {m.city}
-              </span>
-            )}
-            {portions > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5" aria-hidden /> {portions} portions
-              </span>
-            )}
-            {m.reference && <span className="font-mono">{m.reference}</span>}
-          </p>
         </div>
-        {net && (
-          <div className="shrink-0 text-right">
-            <p className="text-xs uppercase tracking-wide text-ink-soft">
-              {m.commissionEstimated ? 'Net estimé' : 'Net perçu'}
-            </p>
-            <p className="font-display text-xl font-bold text-navy">{net}</p>
-          </div>
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <span className={`status ${reportARepondre(m) ? 'status-warn' : bookingStatusTone(m.status)}`}>
+            {etiquette(m)}
+          </span>
+          <NetPrestation m={m} />
+        </div>
       </div>
 
-      {plats.length > 0 && (
+      <p className="mt-2 inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-mid">
+        {m.city && (
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-4 w-4 text-ink-soft" aria-hidden />
+            <Surligne texte={m.city} recherche={recherche} />
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1.5">
+          <UtensilsCrossed className="h-4 w-4 text-ink-soft" aria-hidden />
+          {plats.length} plat{plats.length > 1 ? 's' : ''}
+          {portions > 0 ? ` · ${portions} portions` : ''}
+        </span>
+      </p>
+
+      {ouverte && plats.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {plats.map((nom) => (
             <span key={nom} className="rounded-full bg-cream-soft px-2.5 py-1 text-xs text-navy">
-              {nom}
+              <Surligne texte={nom} recherche={recherche} />
             </span>
           ))}
         </div>
       )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(31,42,55,0.08)] pt-3">
-        <p className="text-xs text-ink-soft">
-          {m.reschedule?.status === 'pending'
-            ? 'Un report attend une réponse'
-            : suite
-              ? `Prochaine étape : ${suite.label.toLowerCase()}`
-              : ' '}
+        <p className={cn('text-[13px]', etape?.urgent ? 'font-semibold text-amber-ink' : 'text-ink-soft')}>
+          {etape?.texte ?? ' '}
         </p>
-        <button onClick={onOpen} className="btn btn-outline px-4 py-2 text-xs">
-          Ouvrir
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button onClick={onOpen} className="btn btn-ghost px-4 py-2 text-xs">
+            Ouvrir
+          </button>
+          {(aAccepter(m) || reportARepondre(m)) && (
+            <button
+              onClick={() => {
+                track('prestation_repondre', { depuis: 'carte', motif: aAccepter(m) ? 'demande' : 'report' })
+                onOpen()
+              }}
+              className="btn btn-outline px-4 py-2 text-xs"
+            >
+              Répondre
+            </button>
+          )}
+        </div>
       </div>
     </Card>
+  )
+}
+
+/** La même prestation en une ligne : un tableau sur ordinateur, compacte sur téléphone. */
+function MissionRow({
+  mission: m,
+  onOpen,
+  recherche,
+}: {
+  mission: Booking
+  onOpen: () => void
+  recherche: string
+}) {
+  const plats = (m.meals ?? []).map((x) => x.name).filter(Boolean)
+  const portions = bookingPortions(m)
+  const client = m.client?.name ?? 'Client'
+  const etape = prochaineEtape(m)
+  const court = m.startsAt
+    ? new Date(m.startsAt).toLocaleDateString('fr-FR', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'Europe/Paris',
+      })
+    : 'À confirmer'
+
+  return (
+    <li
+      className={cn(
+        'relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-cream-soft md:grid-cols-[7.5rem_minmax(0,1fr)_9rem_7.5rem_7.5rem_10.5rem_minmax(10rem,1fr)] lg:px-5',
+        aAccepter(m) && 'bg-[#FFFBF2] shadow-[inset_3px_0_0_var(--amber)]',
+      )}
+    >
+      <div className="min-w-0">
+        {/* Toute la ligne ouvre la prestation. */}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Ouvrir la prestation de ${client}`}
+          className="text-left font-display text-[15px] font-bold cap-first text-navy after:absolute after:inset-0"
+        >
+          {court}
+        </button>
+        <p className="text-xs tabular-nums text-ink-soft">{slot(m)}</p>
+      </div>
+      <div className="col-span-2 min-w-0 text-sm text-ink-mid md:col-span-1">
+        <p className="truncate font-semibold text-navy md:font-normal md:text-ink-mid">
+          <Surligne texte={client} recherche={recherche} />
+          {m.city && (
+            <span className="font-normal text-ink-soft md:hidden">
+              {' · '}
+              <Surligne texte={m.city} recherche={recherche} />
+            </span>
+          )}
+        </p>
+        {m.city && (
+          <p className="hidden truncate text-xs text-ink-soft md:block">
+            <Surligne texte={m.city} recherche={recherche} />
+          </p>
+        )}
+      </div>
+      <p className="hidden font-mono text-xs text-ink-soft md:block">
+        {m.reference && <Surligne texte={m.reference} recherche={recherche} />}
+      </p>
+      <p className="hidden text-sm text-ink-mid md:block">
+        {plats.length} plat{plats.length > 1 ? 's' : ''}
+        {portions > 0 ? ` · ${portions} port.` : ''}
+      </p>
+      <div className="hidden md:block">
+        <NetPrestation m={m} compact />
+      </div>
+      <div className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
+        <span className={`status ${reportARepondre(m) ? 'status-warn' : bookingStatusTone(m.status)}`}>
+          {etiquette(m)}
+        </span>
+      </div>
+      <div className="col-span-2 flex items-center justify-between gap-3 md:col-span-1">
+        <p className={cn('text-[13px] cap-first', etape?.urgent ? 'font-semibold text-amber-ink' : 'text-ink-soft')}>
+          {etape?.texte.replace(/^Prochaine étape : /, '') ?? '—'}
+        </p>
+        <div className="md:hidden">
+          <NetPrestation m={m} compact />
+        </div>
+      </div>
+    </li>
   )
 }
 
@@ -495,10 +886,25 @@ function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
                       : (m.city ?? 'Non communiquée')
                   }
                 />
+                {m.persons != null && (
+                  <Info2
+                    icon={<Users className="h-4 w-4" />}
+                    label="Personnes"
+                    value={`${personnesLabel(m.persons)}${
+                      m.extraPersonsCents ? ` · supplément ${euros(m.extraPersonsCents)}` : ''
+                    }`}
+                  />
+                )}
                 <Info2
-                  icon={<Users className="h-4 w-4" />}
+                  icon={<UtensilsCrossed className="h-4 w-4" />}
                   label="Portions"
-                  value={portions > 0 ? `${portions} portions` : 'Non précisé'}
+                  value={
+                    portions > 0
+                      ? `${portions} portions en tout${
+                          m.extraPortionsCents ? ` · supplément ${euros(m.extraPortionsCents)}` : ''
+                        }`
+                      : 'Non précisé'
+                  }
                 />
                 <Info2
                   icon={<ClipboardList className="h-4 w-4" />}
@@ -704,33 +1110,21 @@ function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 de la prestation — jamais son numéro avant les 48 h qui précèdent.
               </p>
               <Link
-                href="/espace-chef/messagerie"
+                href={`/espace-chef/messagerie?booking=${m.id}`}
                 className="btn btn-outline mt-3 w-full justify-center text-xs"
               >
                 Ouvrir la messagerie
               </Link>
             </Card>
 
-            {/* Ce qui n'existe toujours pas. */}
+            {/* Ce qui n'existe toujours pas (le mandat de débours, lui, est en place :
+                bloc « Courses » de la prestation). */}
             <Card title="Pas encore disponible">
-              <ul className="space-y-1.5 text-[13px] leading-relaxed text-ink-mid">
-                {['La checklist d’hygiène', 'Le mandat de débours et vos justificatifs'].map(
-                  (x) => (
-                    <li key={x} className="flex items-start gap-2">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink-soft/50"
-                      />
-                      <span>
-                        {x} — <strong className="font-semibold text-navy">N/A</strong>
-                      </span>
-                    </li>
-                  ),
-                )}
-              </ul>
+              <p className="text-[13px] leading-relaxed text-ink-mid">
+                La checklist d’hygiène — <strong className="font-semibold text-navy">N/A</strong>
+              </p>
               <p className="mt-2.5 text-[12px] leading-relaxed text-ink-soft">
-                Les deux attendent un cadrage, pas du code : le contenu de la
-                checklist, et les conséquences juridiques du mandat.
+                Elle attend un cadrage, pas du code : son contenu.
               </p>
             </Card>
           </aside>
@@ -1225,7 +1619,8 @@ const ETAT_LISTE: Record<ShoppingListStatus, string> = {
   preparing: 'Pas encore envoyée au client',
   sent: 'Envoyée, en attente de la réponse du client',
   update_sent: 'Mise à jour envoyée, en attente de la réponse du client',
-  final_received: 'Liste finale reçue du client',
+  final_received: 'Le client a renvoyé ses coches',
+  final_sent: 'Version finale envoyée : achetez ce qu’elle contient',
   frozen: 'Figée : achetez ce qu’elle contient',
 }
 
@@ -1242,6 +1637,8 @@ function ShoppingCard({
   const toast = useToast()
   const query = useMissionShoppingList(missionId)
   const envoyer = useSendMissionShoppingList()
+  const finaliser = useFinalizeMissionShoppingList()
+  const [aFinaliser, setAFinaliser] = useState(false)
   const groceries = useGroceries(missionId, 'chef')
   // Payées à part (carte enregistrée, mandat) : les tickets remplacent le montant libre.
   const groceriesPaidApart =
@@ -1257,6 +1654,24 @@ function ShoppingCard({
   const toutes = groupes.flatMap((g) => g.lines)
   const dejaLa = toutes.filter((l) => l.alreadyHave)
   const commentees = toutes.filter((l) => l.comment)
+  const partielles = toutes.filter((l) => !l.alreadyHave && l.haveQty)
+
+  const fige = status === 'frozen' || status === 'final_sent'
+  // MajorD, 01/12 : la version finale, une fois les deux côtés cochés (ou sans réponse).
+  const peutFinaliser =
+    !fige && (liste?.shoppingByClient ? lignes > 0 : (liste?.version ?? 0) > 0)
+  const finale = () =>
+    finaliser.mutate(missionId, {
+      onSuccess: () => {
+        setAFinaliser(false)
+        toast.success('Version finale envoyée', 'La liste est figée pour vous et pour le client.')
+      },
+      onError: (e) =>
+        toast.error(
+          'La version finale n’a pas été envoyée',
+          reasonText(e instanceof ApiError ? e.body : null) ?? apiMessage(e),
+        ),
+    })
 
   const envoi = () =>
     envoyer.mutate(missionId, {
@@ -1274,7 +1689,7 @@ function ShoppingCard({
       title="Liste de courses"
       action={
         <button onClick={onOpenFull} className="btn btn-outline px-3 py-1.5 text-xs">
-          Ouvrir et corriger
+          {fige ? 'Ouvrir et exporter' : 'Ouvrir et corriger'}
         </button>
       }
     >
@@ -1301,9 +1716,23 @@ function ShoppingCard({
           </p>
 
           {liste?.shoppingByClient ? (
-            <p className="mb-3 text-[12px] leading-relaxed text-ink-soft">
-              Le client fait les courses lui-même : la liste ne lui est pas envoyée.
-            </p>
+            <div className="mb-3 rounded-xl bg-cream-soft px-3 py-2.5">
+              <p className="text-[12px] leading-relaxed text-ink-soft">
+                {status === 'final_sent'
+                  ? 'Version finale envoyée : le client fait les courses avec cette liste, figée.'
+                  : 'Le client fait les courses : il lit cette liste dans son espace, vos corrections comprises. Envoyez la version finale quand elle est prête.'}
+              </p>
+              {peutFinaliser && (
+                <button
+                  type="button"
+                  onClick={() => setAFinaliser(true)}
+                  className="btn btn-primary mt-2.5 px-3 py-1.5 text-xs"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  Envoyer la version finale de la liste de courses
+                </button>
+              )}
+            </div>
           ) : (
             <div className="mb-3 rounded-xl bg-cream-soft px-3 py-2.5">
               <p className="flex flex-wrap items-center gap-1 text-[13px] font-semibold text-navy">
@@ -1318,15 +1747,51 @@ function ShoppingCard({
               </p>
               {liste?.deadline && (
                 <p className="mt-0.5 text-[12px] text-ink-soft">
-                  Date limite : {longDate(liste.deadline)} à {hour(liste.deadline)}
+                  {new Date(liste.deadline) <= new Date()
+                    ? liste.sentAt
+                      ? `Figée depuis le ${longDate(liste.deadline)} à ${hour(liste.deadline)} : achetez la liste finale.`
+                      : // Acceptée après midi la veille : rien n'a pu être envoyé, le client lit cette liste telle quelle.
+                        'Figée : la prestation a été acceptée après la date limite. Le client voit cette liste telle quelle ; achetez-la.'
+                    : `Date limite : ${longDate(liste.deadline)} à ${hour(liste.deadline)}`}
                 </p>
               )}
-              {status !== 'frozen' && (
+              {liste?.pendingChanges && (
+                <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[12px] font-semibold text-amber-ink">
+                  <span className="rounded-full bg-amber-soft px-2 py-0.5">
+                    Modifications non envoyées
+                  </span>
+                  <InfoPopover label="Que veulent dire les modifications non envoyées ?">
+                    Vos corrections sont enregistrées, mais le client voit encore la
+                    dernière version envoyée. Il ne les verra qu’avec « Envoyer la mise à
+                    jour » ; ses lignes dont la quantité change seront alors décochées.
+                  </InfoPopover>
+                </p>
+              )}
+              {liste?.pendingChanges && liste.changesSinceSent && (
+                <ChangesSinceSent diff={liste.changesSinceSent} />
+              )}
+              {status === 'final_sent' && liste?.finalSentAt && (
+                <p className="mt-0.5 text-[12px] text-ink-soft">
+                  Envoyée le {longDate(liste.finalSentAt)} à {hour(liste.finalSentAt)}. Plus
+                  rien ne change, ni chez vous ni chez le client.
+                </p>
+              )}
+              {peutFinaliser && (
+                <button
+                  type="button"
+                  onClick={() => setAFinaliser(true)}
+                  className="btn btn-primary mt-2.5 mr-2 px-3 py-1.5 text-xs"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  Envoyer la version finale de la liste de courses
+                </button>
+              )}
+              {!fige && (
                 <button
                   type="button"
                   onClick={envoi}
                   disabled={envoyer.isPending}
-                  className="btn btn-primary mt-2.5 px-3 py-1.5 text-xs disabled:opacity-50"
+                  className={`btn mt-2.5 px-3 py-1.5 text-xs disabled:opacity-50 ${peutFinaliser ? 'btn-outline' : 'btn-primary'}`}
                 >
                   {envoyer.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -1350,7 +1815,16 @@ function ShoppingCard({
             />
           )}
 
-          {(dejaLa.length > 0 || commentees.length > 0) && (
+          {!liste?.shoppingByClient && (liste?.version ?? 0) > 0 && !liste?.marksUpdatedAt && (
+            <p className="mb-3 flex flex-wrap items-center gap-1 text-[12px] leading-relaxed text-ink-soft">
+              Le client n’a pas encore répondu à cette version de la liste.
+              <InfoPopover label="Pourquoi je ne vois pas ses coches ?">
+                Ses coches ne s’affichent que lorsqu’elles portent sur la dernière
+                liste envoyée. Après un renvoi, il doit la vérifier à nouveau.
+              </InfoPopover>
+            </p>
+          )}
+          {(dejaLa.length > 0 || partielles.length > 0 || commentees.length > 0) && (
             <div className="mb-3 space-y-2 text-[12px] leading-relaxed">
               {dejaLa.length > 0 && (
                 <p className="text-ink-mid">
@@ -1358,11 +1832,36 @@ function ShoppingCard({
                   {dejaLa.map((l) => l.name).join(', ')}
                 </p>
               )}
+              {partielles.length > 0 && (
+                <div className="text-ink-mid">
+                  <p className="font-semibold text-navy">À acheter en moins :</p>
+                  <ul className="space-y-0.5">
+                    {partielles.map((l) => (
+                      <li key={`${l.name}|${l.unit}`}>
+                        {l.name} : il en a {displayQuantity(l.haveQty ?? 0, l.unit)}, achetez{' '}
+                        <strong className="text-navy">
+                          {displayQuantity(l.toBuyQty ?? l.qty, l.unit)}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {commentees.length > 0 && (
-                <ul className="space-y-1">
+                <ul className="space-y-2">
                   {commentees.map((l) => (
                     <li key={`${l.name}|${l.unit}`} className="text-ink-mid">
                       <span className="font-semibold text-navy">{l.name}</span> : « {l.comment} »
+                      {!liste?.shoppingByClient && !fige && (
+                        <ReplyField
+                          key={l.chefReply?.repliedAt ?? 'none'}
+                          missionId={missionId}
+                          line={l}
+                        />
+                      )}
+                      {(liste?.shoppingByClient || fige) && l.chefReply && (
+                        <span className="block text-ink-soft">Votre réponse : {l.chefReply.reply}</span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1382,7 +1881,88 @@ function ShoppingCard({
           </ul>
         </>
       )}
+      <ConfirmDialog
+        open={aFinaliser}
+        onClose={() => setAFinaliser(false)}
+        onConfirm={finale}
+        pending={finaliser.isPending}
+        title="Envoyer la version finale ?"
+        lead="La liste telle qu’elle est maintenant part chez le client et devient la liste de référence des courses."
+        detail={
+          liste?.shoppingByClient || liste?.marksUpdatedAt
+            ? 'Ensuite, plus rien ne change : ni vos corrections, ni les coches du client.'
+            : 'Le client n’a pas encore renvoyé ses coches. Ensuite, plus rien ne change : ni vos corrections, ni ses coches.'
+        }
+        confirmLabel="Envoyer la version finale"
+      />
     </Card>
+  )
+}
+
+/** Ce qui change entre la liste envoyée et la liste en cours. */
+function ChangesSinceSent({
+  diff,
+}: {
+  diff: NonNullable<MissionShoppingList['changesSinceSent']>
+}) {
+  const q = (l: MissionLine) => `${l.name} (${displayQuantity(l.qty, l.unit)})`
+  return (
+    <ul className="mt-1 space-y-0.5 text-[12px] text-ink-mid">
+      {diff.added.map((l) => (
+        <li key={`a|${l.name}|${l.unit}`}>+ Ajoutée : {q(l)}</li>
+      ))}
+      {diff.removed.map((l) => (
+        <li key={`r|${l.name}|${l.unit}`}>− Retirée : {q(l)}</li>
+      ))}
+      {diff.changed.map(({ before, after }) => (
+        <li key={`c|${after.name}|${after.unit}`}>
+          ± {after.name} : {displayQuantity(before.qty, before.unit)} →{' '}
+          {displayQuantity(after.qty, after.unit)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Réponse du batch cooker au commentaire d'une ligne (280 caractères ; vide efface). */
+function ReplyField({ missionId, line }: { missionId: string; line: MissionLine }) {
+  const toast = useToast()
+  const reply = useReplyShoppingComments()
+  const [texte, setTexte] = useState(line.chefReply?.reply ?? '')
+  const envoie = () =>
+    reply.mutate(
+      {
+        id: missionId,
+        replies: [{ name: line.name, unit: line.unit, reply: texte.trim() || null }],
+      },
+      {
+        onSuccess: () => toast.success('Réponse envoyée', 'Le client est prévenu.'),
+        onError: (e) =>
+          toast.error(
+            'La réponse n’a pas été envoyée',
+            reasonText(e instanceof ApiError ? e.body : null) ?? apiMessage(e),
+          ),
+      },
+    )
+  return (
+    <span className="mt-1 flex items-center gap-1.5">
+      <input
+        value={texte}
+        onChange={(e) => setTexte(e.target.value)}
+        maxLength={280}
+        placeholder="Répondre au client…"
+        aria-label={`Réponse à propos de ${line.name}`}
+        className="input-base min-w-0 flex-1 py-1 text-[12px]"
+      />
+      <button
+        type="button"
+        onClick={envoie}
+        disabled={reply.isPending || texte.trim() === (line.chefReply?.reply ?? '')}
+        className="btn btn-outline px-2.5 py-1 text-xs disabled:opacity-50"
+      >
+        {reply.isPending ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : 'Répondre'}
+      </button>
+    </span>
   )
 }
 
@@ -1476,35 +2056,103 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
     (l) => l.name.trim() && Number.isFinite(l.qty) && l.unit.trim() && l.aisle.trim(),
   )
   const incompletes = lignes.length - valides.length
+  const status = query.data?.status ?? 'preparing'
+  // Version finale envoyée, ou date limite passée : on lit et on exporte, on ne corrige plus.
+  const fige = status === 'final_sent' || status === 'frozen'
+
+  /* Les lignes rangées par rayon, dans l'ordre des rayons du magasin : le même
+     format que chez le client. Une ligne garde son rang dans le brouillon. */
+  const ordre = aisles.map((a) => a.code)
+  const rang = (aisle: string) => (ordre.indexOf(aisle) < 0 ? 99 : ordre.indexOf(aisle))
+  const parRayon = lignes
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => rang(a.l.aisle) - rang(b.l.aisle))
+  const exporter = () => {
+    const texte = listeEnTexte(query.data?.groups ?? [], {
+      libelles: aisles,
+      titre: `Liste de courses${query.data?.persons ? ` · ${personnesLabel(query.data.persons)}` : ''}`,
+    })
+    navigator.clipboard?.writeText(texte).catch(() => {})
+    telechargerTexte('liste-de-courses.txt', texte)
+    toast.success('Liste exportée', 'Le fichier est téléchargé et le texte copié.')
+  }
+  const boutonExport = (
+    <button
+      type="button"
+      onClick={exporter}
+      disabled={modifie}
+      title={modifie ? 'Enregistrez d’abord vos corrections' : undefined}
+      className="btn btn-outline shrink-0 px-3 py-1.5 text-xs disabled:opacity-55"
+    >
+      <Download className="h-3.5 w-3.5" aria-hidden /> Exporter
+    </button>
+  )
+
+  if (fige) {
+    return (
+      <div>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <p className="max-w-prose text-[13px] leading-relaxed text-ink-mid">
+            {status === 'final_sent'
+              ? 'Version finale envoyée : la liste est figée, pour vous et pour le client.'
+              : 'Date limite passée : la liste est figée. Achetez ce qu’elle contient.'}
+          </p>
+          {boutonExport}
+        </div>
+        <ListeParRayon groups={query.data?.groups ?? []} aisles={aisles} />
+      </div>
+    )
+  }
 
   return (
     <div>
+      {(query.data?.dishes?.length ?? 0) > 0 && (
+        <PortionsParPlat
+          missionId={missionId}
+          dishes={query.data!.dishes!}
+          persons={query.data?.persons ?? null}
+          disabled={modifie}
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-prose text-[13px] leading-relaxed text-ink-mid">
-          Calculée depuis les recettes de la prestation, mise à l’échelle des
-          portions commandées.{' '}
+          La somme des fiches de courses des plats, au prorata des portions de chaque
+          plat, rangée par rayon.{' '}
           <strong className="font-semibold text-navy">
             Vos corrections survivent aux recalculs
           </strong>{' '}
-          — une ligne retirée reste retirée. Si la liste est déjà envoyée, le client
+          — une ligne retirée reste retirée. « J’apporte » marque un produit que vous
+          avez déjà : il apparaît à part chez le client, sans case à cocher.
+          <InfoPopover label="Que fait « J’apporte » ?">
+            La ligne reste dans votre liste mais le client la voit dans « Apporté par
+            votre batch cooker », sans case à cocher. Pour en apporter toujours les
+            mêmes, déclarez-les dans vos paramètres.
+          </InfoPopover>{' '}
+          Si la liste est déjà envoyée, le client
           ne voit vos corrections qu’après « Envoyer la mise à jour ».
         </p>
-        {query.data?.persons != null && (
-          <span className="shrink-0 rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
-            {query.data.persons} personnes
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {query.data?.persons != null && (
+            <span className="rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
+              {personnesLabel(query.data.persons)}
+            </span>
+          )}
+          {boutonExport}
+        </div>
       </div>
 
       {lignes.length === 0 ? (
         <Empty text="Aucune ligne. Les plats de cette prestation n’ont pas de recette renseignée." />
       ) : (
         <ul className="space-y-2">
-          {lignes.map((l, i) => (
-            <li
-              key={i}
-              className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-soft p-2"
-            >
+          {parRayon.map(({ l, i }, k) => (
+            <li key={i}>
+              {(k === 0 || parRayon[k - 1].l.aisle !== l.aisle) && (
+                <p className="mb-1.5 mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-ink first:mt-0">
+                  {aisleLabel(l.aisle, aisles) ?? 'Rayon à choisir'}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-soft p-2">
               <IngredientNameInput
                 value={l.name}
                 label={`Ingrédient ${i + 1}`}
@@ -1568,6 +2216,15 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
                   corrigée
                 </span>
               )}
+              <label className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-mid">
+                <input
+                  type="checkbox"
+                  checked={!!l.providedByChef}
+                  onChange={(e) => changer(i, { providedByChef: e.target.checked })}
+                  aria-label={`J’apporte ${l.name || 'cette ligne'}`}
+                />
+                J’apporte
+              </label>
               <button
                 type="button"
                 onClick={() => setBrouillon(lignes.filter((_, j) => j !== i))}
@@ -1576,6 +2233,12 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
               >
                 <Trash2 className="h-4 w-4" />
               </button>
+              {(l.fromDishes?.length ?? 0) > 0 && (
+                <span className="w-full px-1 text-[11px] text-ink-soft">
+                  {l.fromDishes!.join(' · ')}
+                </span>
+              )}
+              </div>
             </li>
           ))}
         </ul>
@@ -1666,11 +2329,161 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
         pending={reset.isPending}
         tone="danger"
         title="Abandonner vos corrections ?"
-        lead="La liste redevient celle que vos recettes donnent, pour les portions commandées."
+        lead="La liste redevient celle que vos recettes donnent, pour les portions de chaque plat."
         detail="Toutes vos corrections sont perdues : les lignes ajoutées, les quantités changées et celles que vous aviez retirées."
         confirmLabel="Revenir à la liste calculée"
       />
     </div>
+  )
+}
+
+/**
+ * La liste rangée par rayon, en lecture : le même format que chez le client, avec
+ * ce qu'il a déjà barré et les plats qui demandent chaque ligne.
+ */
+function ListeParRayon({
+  groups,
+  aisles,
+}: {
+  groups: MissionShoppingList['groups']
+  aisles: { code: string; label: string }[]
+}) {
+  return (
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <section key={g.aisle}>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-ink">
+            {aisleLabel(g.aisle, aisles)}
+          </p>
+          <ul className="divide-y divide-[rgba(31,42,55,0.06)]">
+            {g.lines.map((l) => {
+              const barree = l.alreadyHave || l.providedByChef
+              return (
+                <li
+                  key={`${l.name}|${l.unit}`}
+                  className="flex items-baseline justify-between gap-3 py-2 text-[13px]"
+                >
+                  <span className={barree ? 'text-ink-soft line-through' : 'font-semibold text-navy'}>
+                    {l.name}
+                    <span className="block text-[11px] font-normal text-ink-soft no-underline">
+                      {[
+                        ...(l.fromDishes ?? []),
+                        l.alreadyHave ? 'le client l’a déjà' : null,
+                        l.providedByChef ? 'vous l’apportez' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 tabular-nums ${barree ? 'text-ink-soft line-through' : 'text-ink-mid'}`}
+                  >
+                    {displayQuantity(l.haveQty ? (l.toBuyQty ?? l.qty) : l.qty, l.unit)}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Portions par plat (MajorD, 01/12) : chaque plat est cuisiné pour les personnes
+ * réservées (1 personne = 1 portion). Le batch cooker peut en ajuster un, un gâteau
+ * entier de 7 parts pour 5 personnes ; la liste suit au prorata, le prix du client
+ * ne bouge pas.
+ */
+function PortionsParPlat({
+  missionId,
+  dishes,
+  persons,
+  disabled,
+}: {
+  missionId: string
+  dishes: NonNullable<MissionShoppingList['dishes']>
+  persons: number | null
+  disabled: boolean
+}) {
+  const toast = useToast()
+  const regler = useSetDishPortions()
+  const nombre = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+  const changer = (mealId: string, portions: number) =>
+    regler.mutate(
+      { id: missionId, mealId, portions },
+      {
+        onError: (e) =>
+          toast.error(
+            'Les portions n’ont pas été changées',
+            reasonText(e instanceof ApiError ? e.body : null) ?? apiMessage(e),
+          ),
+      },
+    )
+
+  return (
+    <section className="mb-5 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-white p-4">
+      <p className="flex items-center gap-1 font-display text-[15px] font-bold text-navy">
+        Portions par plat
+        <InfoPopover label="Comment ajuster les portions d’un plat ?">
+          Le client réserve pour des personnes : chaque plat est cuisiné pour autant de
+          portions (1 personne = 1 portion). Vous pouvez en ajuster un, par exemple
+          garder un gâteau entier de 7 parts pour 5 personnes. La liste de courses se
+          recalcule au prorata, vos corrections gardées. Le prix du client ne change
+          pas, et il ne voit que des personnes.
+        </InfoPopover>
+      </p>
+      {disabled && (
+        <p className="mt-1 text-[12px] text-ink-soft">
+          Enregistrez ou annulez vos corrections avant d’ajuster les portions.
+        </p>
+      )}
+      <ul className="mt-2 divide-y divide-[rgba(31,42,55,0.06)]">
+        {dishes.map((d) => {
+          const ajuste = persons != null && d.portions !== persons
+          return (
+            <li key={d.mealId} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-navy">{d.name}</span>
+                <span className="block text-[11px] text-ink-soft">
+                  Recette pour {nombre(d.recipePortions)} portion{d.recipePortions > 1 ? 's' : ''} ·
+                  quantités × {nombre(d.portions / (d.recipePortions || 1))}
+                  {ajuste && (
+                    <span className="ml-1.5 rounded-full bg-amber-soft px-2 py-0.5 font-semibold text-amber-ink">
+                      ajusté
+                    </span>
+                  )}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(31,42,55,0.16)] px-1.5 py-1">
+                <button
+                  type="button"
+                  disabled={disabled || regler.isPending || d.portions <= 1}
+                  onClick={() => changer(d.mealId, d.portions - 1)}
+                  aria-label={`Une portion de moins, ${d.name}`}
+                  className="hit flex h-7 w-7 items-center justify-center rounded-full text-navy disabled:opacity-40"
+                >
+                  <Minus className="h-3.5 w-3.5" aria-hidden />
+                </button>
+                <span className="min-w-20 text-center text-[13px] font-semibold tabular-nums text-navy">
+                  {nombre(d.portions)} portion{d.portions > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  disabled={disabled || regler.isPending || d.portions >= 100}
+                  onClick={() => changer(d.mealId, d.portions + 1)}
+                  aria-label={`Une portion de plus, ${d.name}`}
+                  className="hit flex h-7 w-7 items-center justify-center rounded-full text-navy disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 

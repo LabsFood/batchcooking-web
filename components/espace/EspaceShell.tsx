@@ -127,6 +127,7 @@ export function EspaceSidebar({
   groups,
   note,
   footer,
+  accent = false,
 }: {
   /** L'accueil de l'espace : `/espace-client` ou `/espace-chef`. */
   home: string
@@ -135,6 +136,8 @@ export function EspaceSidebar({
   note?: ReactNode
   /** L'action de l'espace, en bas de la colonne. Une seule ; elle sait se réduire à une icône. */
   footer?: (repliee: boolean) => ReactNode
+  /** Titres de section (et sous-titre du logo) en ambre : l'espace chef. */
+  accent?: boolean
 }) {
   const pathname = usePathname()
   const indicateur = useId()
@@ -165,7 +168,7 @@ export function EspaceSidebar({
             className="[&_img]:brightness-0 [&_img]:invert"
           />
         ) : (
-          <Logo variant="white" size="sm" href={home} />
+          <Logo variant="white" size="sm" href={home} accent={accent} />
         )}
         <button
           type="button"
@@ -196,7 +199,7 @@ export function EspaceSidebar({
             )}
           >
             {group.label && !repliee && (
-              <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-white/40">
+              <p className={cn('mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.08em]', accent ? 'text-amber' : 'text-white/40')}>
                 {group.label}
               </p>
             )}
@@ -521,6 +524,7 @@ export function EspaceMobileNav({
   accountLinks,
   accountHint,
   note,
+  accent = false,
 }: {
   home: string
   /** Quatre destinations au plus : la cinquième case est « Plus ». */
@@ -530,6 +534,8 @@ export function EspaceMobileNav({
   accountLinks: AccountLink[]
   accountHint?: boolean
   note?: ReactNode
+  /** Titres de section (et sous-titre du logo) en ambre : l'espace chef. */
+  accent?: boolean
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -634,7 +640,7 @@ export function EspaceMobileNav({
               {groups.map((group, g) => (
                 <div key={group.label ?? g} className={g > 0 ? 'mt-5' : undefined}>
                   {group.label && (
-                    <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-white/40">
+                    <p className={cn('mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.08em]', accent ? 'text-amber' : 'text-white/40')}>
                       {group.label}
                     </p>
                   )}

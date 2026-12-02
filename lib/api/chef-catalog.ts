@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useApiBlob, useApiFetch } from "./client";
+import { ApiError, useApiBlob, useApiFetch } from "./client";
 import { problemText } from "@/lib/chef/readiness";
 import { removePhoto, uploadPhoto } from "./photos";
 
@@ -326,6 +326,83 @@ export const useDeleteDish = () =>
   useCatalogMutation<string, unknown>(
     (f, id) => f(`/me/dishes/${id}`, { method: "DELETE" }),
     [DISHES, MENUS],
+  );
+
+/**
+ * Ce que devient chaque plat d'une suppression groupée (02/12). `lie` : l'API
+ * l'a refusé (409), il sert à une prestation ou à une offre sur-mesure et ne
+ * peut qu'être archivé. `echec` : autre chose (réseau…), on peut réessayer.
+ */
+export interface BilanSuppression {
+  supprimes: string[];
+  restes: { id: string; raison: "lie" | "echec" }[];
+}
+
+/**
+ * Supprimer plusieurs plats : une requête par plat, l'une après l'autre, pour
+ * que chaque refus reste attaché à son plat. La liste n'est relue qu'une fois,
+ * à la fin, même si une suppression échoue en route.
+ */
+export function useDeleteDishes() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: readonly string[]): Promise<BilanSuppression> => {
+      const bilan: BilanSuppression = { supprimes: [], restes: [] };
+      for (const id of ids) {
+        try {
+          await apiFetch(`/me/dishes/${id}`, { method: "DELETE" });
+          bilan.supprimes.push(id);
+        } catch (e) {
+          const status = e instanceof ApiError ? e.status : 0;
+          // 404 : déjà supprimé ailleurs, le résultat voulu est là.
+          if (status === 404) bilan.supprimes.push(id);
+          else bilan.restes.push({ id, raison: status === 409 ? "lie" : "echec" });
+        }
+      }
+      return bilan;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: DISHES });
+      qc.invalidateQueries({ queryKey: MENUS });
+    },
+  });
+}
+
+/**
+ * Archiver des plats qu'on ne peut pas supprimer (02/12) : ils quittent le site
+ * et les cartes, et la page les range à part. Renvoie ceux qui ont été archivés.
+ */
+export function useArchiveDishes() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: readonly string[]): Promise<string[]> => {
+      const faits: string[] = [];
+      let erreur: unknown = null;
+      for (const id of ids) {
+        try {
+          await apiFetch(`/me/dishes/${id}/archive`, { method: "POST" });
+          faits.push(id);
+        } catch (e) {
+          erreur ??= e;
+        }
+      }
+      if (faits.length === 0 && erreur) throw erreur;
+      return faits;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: DISHES });
+      qc.invalidateQueries({ queryKey: MENUS });
+    },
+  });
+}
+
+/** Un plat archivé revient, en brouillon. */
+export const useRestoreDish = () =>
+  useCatalogMutation<string, Dish>(
+    (f, id) => f<Dish>(`/me/dishes/${id}/restore`, { method: "POST" }),
+    [DISHES],
   );
 
 /** Publier, puis dépublier : c'est la même bascule, vue des deux côtés. */
@@ -682,6 +759,11 @@ export interface Suggestions {
     "recipe" | "recipeComplete" | "status" | "publishedAt"
   > & {
     adoptedCopyId: string | null;
+    /**
+     * « Mettre en vedette » dans la console (retour du 26/11) : l'API les
+     * envoie en tête. Optionnel tant qu'une API plus ancienne peut répondre.
+     */
+    isFeatured?: boolean;
   })[];
   menus: {
     id: string;

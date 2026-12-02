@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 
 export const SITE_URL = 'https://www.labsfood.fr'
 export const SITE_NAME = "Lab's Food"
-export const SITE_TITLE = "Lab's Food — Batch Cooking à domicile"
+// Mot-clé d'abord, marque à la fin, sans tiret long (audit SEO du 02/12).
+export const SITE_TITLE = "Batch cooking à domicile : repas de la semaine | Lab's Food"
+// 155 caractères au plus : au-delà, Google coupe la description.
 export const SITE_DESCRIPTION =
-  "Une semaine de repas faits maison, cuisinés chez vous par un cuisinier, partout en France. À partir de 50 € par session après crédit d'impôt (avance immédiate Urssaf). Réservez votre batch cooker avec Lab's Food."
+  "Un cuisinier vient chez vous et prépare vos repas de la semaine en 2 heures. Dès 50 € après crédit d'impôt, avance immédiate Urssaf. Partout en France."
 
 /**
  * Visuel social par défaut. C'est un PNG versionné plutôt qu'un `ImageResponse`
@@ -20,7 +22,10 @@ export const OG_IMAGE = {
 }
 
 type PageSeo = {
-  /** Sans le suffixe « | Lab's Food », ajouté par le template du layout. */
+  /**
+   * Sans le suffixe « | Lab's Food », ajouté par le template du layout. Un
+   * titre qui nomme déjà la marque est pris tel quel, sans suffixe.
+   */
   title: string
   description: string
   /** Chemin absolu depuis la racine, par exemple `/menu`. */
@@ -37,12 +42,14 @@ type PageSeo = {
  * par page et de diverger au premier changement de wording.
  */
 export function pageMetadata({ title, description, path, image = OG_IMAGE, noIndex }: PageSeo): Metadata {
+  const nommeLaMarque = title.includes(SITE_NAME)
+  const titreComplet = nommeLaMarque ? title : `${title} | ${SITE_NAME}`
   return {
-    title,
+    title: nommeLaMarque ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
     openGraph: {
-      title: `${title} | ${SITE_NAME}`,
+      title: titreComplet,
       description,
       url: path,
       type: 'website',
@@ -52,7 +59,7 @@ export function pageMetadata({ title, description, path, image = OG_IMAGE, noInd
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} | ${SITE_NAME}`,
+      title: titreComplet,
       description,
       images: [image.url],
     },

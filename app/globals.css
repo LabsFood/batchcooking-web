@@ -1278,6 +1278,17 @@ h1, h2, h3 {
     background: var(--cream-soft);
   }
 
+  /* ── Case de sélection d'un plat (sélection multiple, 02/12) ─────────────────
+     La case native, à la taille d'un doigt sur sa zone (le label ou le cadre
+     autour l'agrandissent), cochée en marine comme le reste des contrôles. */
+  .case-plat {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    cursor: pointer;
+    accent-color: var(--navy);
+  }
+
   /* ── Étiquette d'état ────────────────────────────────────────────────────── */
   .status {
     display: inline-flex;
@@ -1396,4 +1407,21 @@ h1, h2, h3 {
   .lf-defile-inverse {
     animation: none;
   }
+}
+
+/* ─── Texte justifié sur l'accueil (décision du 27/11) ──────────────────────
+   Les paragraphes et les avis de la page d'accueil sont justifiés. La coupure
+   des mots (`hyphens`, la page est en `lang="fr"`) évite les rivières de
+   blanc. Dans un bloc centré, la dernière ligne reste au centre : une phrase
+   courte ne part pas à gauche. */
+.accueil-justifie p,
+.accueil-justifie blockquote {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.accueil-justifie .text-center p,
+.accueil-justifie p.text-center {
+  text-align-last: center;
 }

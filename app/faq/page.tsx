@@ -5,9 +5,9 @@ import FAQ from '@/components/home/FAQ'
 import EquipmentSection from '@/components/shared/EquipmentSection'
 
 export const metadata = pageMetadata({
-  title: 'FAQ, questions fréquentes',
+  title: 'Batch cooking à domicile : questions fréquentes',
   description:
-    "Le batch cooking à domicile, en clair : comment réserver, qui fait les courses, ce que coûte une prestation, le crédit d'impôt de 50 % et l'avance immédiate.",
+    "Prix, courses, crédit d'impôt de 50 %, avance immédiate, réservation : toutes les réponses sur le batch cooking à domicile avec Lab's Food.",
   path: '/faq',
 })
 

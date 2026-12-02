@@ -57,7 +57,7 @@ export function useMyOnboarding() {
 
 /** Une étape de la « Mise en route » du batch cooker, dans l'ordre de l'API. */
 export interface ChefOnboardingStep {
-  code: 'showcase' | 'payouts' | 'service_offer' | 'availability' | 'first_menu'
+  code: 'showcase' | 'payouts' | 'bank_account' | 'service_offer' | 'availability' | 'first_menu'
   done: boolean
 }
 

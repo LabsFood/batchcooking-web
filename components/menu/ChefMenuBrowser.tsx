@@ -1,5 +1,7 @@
 'use client'
 
+import { ChefReviews } from '@/components/reviews/ChefReviews'
+import { ratingLabel } from '@/lib/api/reviews'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -49,9 +51,16 @@ import {
   useRegions,
 } from '@/lib/api/referentials'
 import { REGULATED_ALLERGENS } from '@/lib/recipe-fields'
+import { lieuDuChef } from '@/lib/menu/lieu'
 import { Prix } from '@/components/shared/Prix'
 import { useChefSlots } from '@/lib/api/bookings'
-import { offerAfterTaxCents, offerEuros, offerSummary, platsLabel } from '@/lib/api/service-offers'
+import {
+  offerEuros,
+  offerFormulaAfterTaxCents,
+  offerSummary,
+  platsLabel,
+} from '@/lib/api/service-offers'
+import { comprisLabel } from '@/lib/offres/supplements'
 import { fadeUp } from '@/lib/motion'
 
 /**
@@ -1109,7 +1118,8 @@ function useVu<T extends Element>() {
  * en appels, et quarante fiches d'un coup la satureraient.
  *
  * Le prix suit la règle de la maison : le reste à charge après crédit d'impôt
- * d'abord, le total avant déduction dessous.
+ * d'abord, le total avant déduction dessous. C'est celui de la formule seule,
+ * sans le forfait courses (02/12).
  */
 function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
   const fiche = useChefPublic(vu ? chefId : undefined)
@@ -1139,8 +1149,9 @@ function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
               détail (plats, durée, total avant crédit) est dans sa carte. */}
           <ul className="mt-2 divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
             {offres.slice(0, 2).map((o) => {
-              // Forfait courses compris, après crédit d'impôt, connecté ou pas.
-              const apres = offerEuros(offerAfterTaxCents(o))
+              // La formule seule (02/12), après crédit d'impôt, connecté ou pas :
+              // le forfait courses est une option, dite dans sa carte.
+              const apres = offerEuros(offerFormulaAfterTaxCents(o))
               return (
                 <li key={o.id} className="flex items-baseline justify-between gap-3 px-3 py-2.5">
                   <span className="min-w-0 truncate text-sm font-semibold text-navy" title={o.name}>
@@ -1365,11 +1376,8 @@ export function MenuCard({
             <h2 className="font-display text-lg font-bold leading-tight text-navy">
               {menu.chef.displayName}
             </h2>
-            {menu.chef.newcomer && (
-              <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-semibold text-mint-ink">
-                Nouveau
-              </span>
-            )}
+            {/* Pas de badge « Nouveau » (retour du 26/11) : arriver sur Lab's Food
+                ne dit rien de l'expérience d'un batch cooker. */}
             {/* Le CESU préfinancé change ce que le client paiera réellement :
                 il se voit dès la carte, pas au moment de payer. */}
             {menu.chef.acceptsCesu && (
@@ -1379,16 +1387,16 @@ export function MenuCard({
             )}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-soft">
-            {menu.chef.city && (
+            {lieuDuChef(menu.chef) && (
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3 w-3" aria-hidden /> {menu.chef.city}
+                <MapPin className="h-3 w-3" aria-hidden /> {lieuDuChef(menu.chef)}
               </span>
             )}
             {/* La note n'existe que s'il y a des avis. On ne met pas 0/5. */}
             {menu.chef.rating != null && (
               <span className="inline-flex items-center gap-1">
                 <Star className="h-3 w-3 fill-amber text-amber" aria-hidden />
-                <span className="font-semibold text-navy">{menu.chef.rating}</span>
+                <span className="font-semibold text-navy">{ratingLabel(menu.chef.rating)}</span>
                 {menu.chef.reviewCount != null && ` (${menu.chef.reviewCount} avis)`}
               </span>
             )}
@@ -1411,7 +1419,7 @@ export function MenuCard({
       </div>
 
       {/* Les plats en vignettes : on voit la cuisine d'un coup d'œil, la liste
-          complète (pays, portions, allergènes) est dans sa carte. */}
+          complète (pays, allergènes) est dans sa carte. */}
       {menu.dishes.length === 0 ? (
         <p className="mt-3 px-5 text-sm text-ink-soft">Aucun plat publié pour l’instant.</p>
       ) : (
@@ -1694,8 +1702,8 @@ export function MenuDialog({
                   <Dialog.Description className="text-xs text-ink-soft">
                     {[
                       menu.chef.displayName,
-                      menu.chef.city,
-                      menu.chef.rating != null ? `${menu.chef.rating}/5` : null,
+                      lieuDuChef(menu.chef),
+                      menu.chef.rating != null ? `${ratingLabel(menu.chef.rating)}/5` : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -1880,12 +1888,12 @@ function ChefPanel({ card }: { card: WeekCard }) {
     .map((c) => referentiel.find((l) => l.code === c)?.label ?? c)
     .join(' · ')
 
+  // La ville et le rayon d'abord (« Nice · 30 km »), puis les zones : les deux
+  // disent jusqu'où il va (retour du 26/11).
+  const lieu = lieuDuChef(card.chef)
   const faits: { icon: typeof MapPin; label: string; value: string }[] = [
-    ...(zones.length > 0
-      ? [{ icon: MapPin, label: 'Se déplace', value: zones.join(' · ') }]
-      : card.chef.city
-        ? [{ icon: MapPin, label: 'Basé à', value: card.chef.city }]
-        : []),
+    ...(lieu ? [{ icon: MapPin, label: 'Basé à', value: lieu }] : []),
+    ...(zones.length > 0 ? [{ icon: MapPin, label: 'Se déplace', value: zones.join(' · ') }] : []),
     {
       icon: ShoppingBasket,
       label: 'Courses',
@@ -1904,24 +1912,23 @@ function ChefPanel({ card }: { card: WeekCard }) {
       <p className="font-display text-xl font-bold leading-tight text-navy">
         {card.chef.displayName}
       </p>
-      <p className="mt-1 text-[13px] text-ink-mid">
-        {card.chef.sessionsDone > 0
-          ? `${card.chef.sessionsDone} session${card.chef.sessionsDone > 1 ? 's' : ''} réalisée${card.chef.sessionsDone > 1 ? 's' : ''}`
-          : 'Aucune session pour l’instant'}
-        {card.chef.newcomer && <span className="text-amber-deep"> · nouveau sur Lab’s Food</span>}
-      </p>
-
-      {card.chef.rating != null ? (
-        <p className="mt-3 flex items-center gap-1.5 text-sm">
-          <Star className="h-4 w-4 fill-amber text-amber" aria-hidden />
-          <span className="font-semibold tabular-nums text-navy">{card.chef.rating}/5</span>
-          {card.chef.reviewCount != null && (
-            <span className="text-ink-soft">({card.chef.reviewCount} avis)</span>
-          )}
+      {/* Sans « nouveau » ni « aucune session » (retour du 26/11) : un batch
+          cooker qui arrive peut avoir des années de métier. Le nombre se dit
+          quand il y en a un. */}
+      {card.chef.sessionsDone > 0 && (
+        <p className="mt-1 text-[13px] text-ink-mid">
+          {`${card.chef.sessionsDone} session${card.chef.sessionsDone > 1 ? 's' : ''} réalisée${card.chef.sessionsDone > 1 ? 's' : ''}`}
         </p>
-      ) : (
-        <p className="mt-3 text-[13px] text-ink-soft">Pas encore d’avis.</p>
       )}
+
+      {/* Avis clients : la note (dès 3 avis), le « ? » du contrôle et les deux
+          derniers, la suite à la demande. */}
+      <ChefReviews
+        chefId={card.chef.id}
+        firstName={card.chef.displayName.split(/\s+/)[0]}
+        rating={card.chef.rating}
+        reviewCount={card.chef.reviewCount}
+      />
 
       {/*
         Les tarifs, que la carte ouverte ne portait pas.
@@ -1967,8 +1974,8 @@ function ChefPanel({ card }: { card: WeekCard }) {
               </div>
               <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
                 {offres.map((o) => {
-                  // Forfait courses compris, connecté ou pas.
-                  const apres = offerEuros(offerAfterTaxCents(o))
+                  // La formule seule (02/12) ; les courses suivent dans le résumé.
+                  const apres = offerEuros(offerFormulaAfterTaxCents(o))
                   return (
                     <li key={o.id} className="px-3 py-2.5">
                       <div className="flex items-baseline justify-between gap-3">
@@ -1985,6 +1992,11 @@ function ChefPanel({ card }: { card: WeekCard }) {
                       <p className="mt-0.5 truncate text-[11px] text-ink-soft">
                         {offerSummary(o)}
                       </p>
+                      {o.supplements && (
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
+                          {comprisLabel(o.supplements)}
+                        </p>
+                      )}
                     </li>
                   )
                 })}
@@ -2098,11 +2110,13 @@ function DishRow({
               )}
             </span>
           </span>
-          <span className="mt-1 block text-xs leading-relaxed text-ink-soft">
-            {[countryLabel(dish.country), `${dish.portions} portions`]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
+          {/* Retour de recette du 26/11 : le client ne voit pas les portions de la
+              recette ; il choisit les siennes à la réservation. */}
+          {countryLabel(dish.country) && (
+            <span className="mt-1 block text-xs leading-relaxed text-ink-soft">
+              {countryLabel(dish.country)}
+            </span>
+          )}
           <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {/* Recettes §4.8 : les régimes calculés d'après les ingrédients quand
                 le calcul se fait, sinon ceux indiqués par le batch cooker ; puis

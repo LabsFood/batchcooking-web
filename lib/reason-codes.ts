@@ -11,9 +11,11 @@ export const REASON_TEXT = {
   ALLERGIES_NOT_DECLARED:
     'Indiquez vos allergies, ou « aucune », pour valider un menu. Sans cette réponse, nous ne pouvons pas vérifier la sécurité du menu.',
   ALLERGEN_CONFLICT:
-    'Ce plat contient un allergène que vous avez déclaré : il ne peut pas être ajouté.',
+    'Un plat contient un allergène déclaré.',
+  ALLERGEN_ACKNOWLEDGED:
+    'Le client a été prévenu de l’allergène d’un plat et l’a réservé en connaissance de cause.',
   ALLERGENS_UNVERIFIED:
-    'Les allergènes de ce plat ne sont pas encore vérifiés : il ne peut pas être choisi pour l’instant.',
+    'Les allergènes d’un plat ne sont pas encore vérifiés par le batch cooker.',
   HEALTH_CONSENT_REQUIRED:
     'Pour enregistrer vos allergies, acceptez le texte de consentement tel qu’il est affiché.',
   CUSTOM_ALLERGIES:
@@ -31,7 +33,7 @@ export const REASON_TEXT = {
   // Recettes lot 3.
   EAT_BEFORE_CLOSED:
     'Les dates « à manger avant » se modifient jusqu’à 24 h après la fin de la prestation.',
-  CONSERVATION_NOT_READY: 'La fiche de conservation est disponible une fois les plats livrés.',
+  CONSERVATION_NOT_READY: 'La fiche de conservation est disponible une fois la session réalisée.',
   // Recettes lot 4.
   GROCERIES_NOT_OPEN:
     'Les courses se valident sur une prestation confirmée, en courses ou en cuisine.',
@@ -40,7 +42,9 @@ export const REASON_TEXT = {
   SHOPPING_LIST_UPDATED:
     'Le batch cooker vient de mettre la liste à jour : vérifiez-la, puis renvoyez-la.',
   SHOPPING_BY_CLIENT:
-    'Vous faites les courses vous-même pour cette prestation : la liste ne s’envoie pas.',
+    'Le client fait les courses lui-même pour cette prestation : il n’y a ni envoi ni étape courses.',
+  PORTION_PRICE_WITHOUT_PORTIONS:
+    'Le prix d’une portion en plus demande d’abord un nombre de portions comprises.',
   LIMIT_REACHED: 'Limite atteinte.',
   AI_FORMAT_INVALID:
     'La recette proposée ne respecte pas le format standard, même après plusieurs essais. Essayez une autre demande.',
@@ -75,6 +79,12 @@ export const REASON_TEXT = {
     'Cette formule a un nombre de plats fixe : elle ne prend pas de plat en plus.',
   GEO_UNAVAILABLE:
     'La vérification de l’adresse est momentanément indisponible. Réessayez dans quelques minutes.',
+  // Avis clients (FLOW-06).
+  ALREADY_REVIEWED: 'Vous avez déjà donné votre avis sur cette prestation.',
+  REVIEW_WINDOW_CLOSED: 'Le délai de 30 jours pour noter cette prestation est passé.',
+  BOOKING_NOT_COMPLETED: 'Une prestation se note une fois réalisée.',
+  ALREADY_REPLIED: 'Vous avez déjà répondu à cet avis.',
+  ALREADY_REPORTED: 'Vous avez déjà signalé cet avis : l’équipe l’examine.',
 } as const
 
 /** Les allergènes d'un ingrédient sont exigés (ou « aucun ») : la phrase du dialogue, de la page et de leurs refus. */

@@ -36,9 +36,15 @@ export interface GroceryLine {
   clientApprovedAt: string | null
   contestedAt: string | null
   contestReason: string | null
+  /** Le prix de l'article contesté (un seul article du ticket) ; null : toute la ligne. */
+  contestedCents?: number | null
   decision: 'upheld' | 'rejected' | null
   decidedAt: string | null
   decisionNote: string | null
+  /** Ce qu'une contestation fondée retire de la ligne. */
+  upheldCents?: number | null
+  /** Ce que la carte paie pour cette ligne. */
+  dueCents?: number
   refundedCents: number
 }
 
@@ -75,6 +81,11 @@ export interface Groceries {
   lines: GroceryLine[]
   receiptsSubmittedAt: string | null
   receiptsTotalCents: number | null
+  /**
+   * Ce que la carte paie (ou a payé) : lignes avec ticket ou acceptées, moins les
+   * contestations fondées, dans la limite du Budget. Pas le total déposé.
+   */
+  dueCents?: number | null
   contestClosesAt: string | null
   captureDueAt: string | null
   capture: { at: string; cents: number | null; releasedCents: number | null; safety: boolean } | null
@@ -174,11 +185,17 @@ export const useApproveGroceryLine = () =>
   )
 
 export const useContestGroceryLine = () =>
-  useGroceriesMutation<{ bookingId: string; lineId: string; reason: string }>(
-    (f, { bookingId, lineId, reason }) =>
+  useGroceriesMutation<{
+    bookingId: string
+    lineId: string
+    reason: string
+    /** Un seul article du ticket : son prix. Absent : toute la ligne. */
+    contestedCents?: number
+  }>(
+    (f, { bookingId, lineId, reason, contestedCents }) =>
       f<Groceries>(`/me/bookings/${bookingId}/groceries/lines/${lineId}/contest`, {
         method: 'POST',
-        body: { reason },
+        body: contestedCents ? { reason, contestedCents } : { reason },
       }),
   )
 

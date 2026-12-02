@@ -86,8 +86,10 @@ function Step({ g, missionId }: { g: Groceries; missionId: string }) {
       }
       return (
         <p className="mt-1 text-[13px] text-ink-mid">
-          Le Budget sera réservé sur la carte du client le {when(g.opensAt)} (Verrouillage). Les courses
-          ouvrent à ce moment-là.
+          {new Date(g.opensAt) <= new Date()
+            ? // Acceptée après le Verrouillage : l'empreinte part dans la minute.
+              'Le Budget est en cours de réservation sur la carte du client. Les courses ouvrent dès qu’il est réservé.'
+            : `Le Budget sera réservé sur la carte du client le ${when(g.opensAt)} (Verrouillage). Les courses ouvrent à ce moment-là.`}
         </p>
       )
     case 'hold_failed':
@@ -249,14 +251,16 @@ function ReceiptsForm({ g, missionId }: { g: Groceries; missionId: string }) {
         <p className="mb-1 text-[12px] font-semibold text-navy">Lignes</p>
         <ul className="space-y-1.5">
           {lines.map((l, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-2">
-              <input value={l.label} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} placeholder="Produit" maxLength={160} aria-label={`Produit ${i + 1}`} className="input-base min-w-32 flex-1 py-1.5 text-sm" />
-              <input value={l.amount} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder="0,00" inputMode="decimal" aria-label={`Prix ${i + 1}`} className="input-base w-24 py-1.5 text-sm" />
+            /* Le produit a toute la largeur sur mobile, puis sa colonne : jamais tronqué,
+               la corbeille ne passe plus à la ligne. */
+            <li key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_8.5rem_auto]">
+              <input value={l.label} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} placeholder="Produit" maxLength={160} aria-label={`Produit ${i + 1}`} className="input-base col-span-3 w-full py-1.5 text-sm sm:col-span-1" />
+              <input value={l.amount} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder="0,00" inputMode="decimal" aria-label={`Prix ${i + 1}`} className="input-base w-full py-1.5 text-sm tabular-nums" />
               <select
                 value={l.receipt === null ? '' : String(l.receipt)}
                 onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, receipt: e.target.value === '' ? null : Number(e.target.value) } : x)))}
                 aria-label={`Ticket de la ligne ${i + 1}`}
-                className="input-base w-36 py-1.5 text-xs"
+                className="input-base w-full py-1.5 text-xs"
               >
                 {files.map((_, k) => (
                   <option key={k} value={k}>
@@ -321,10 +325,17 @@ function ReceiptsForm({ g, missionId }: { g: Groceries; missionId: string }) {
 function Reimbursement({ g, missionId }: { g: Groceries; missionId: string }) {
   const receiptUrl = useGroceryReceiptUrl('chef')
   const contested = g.lines.filter((l) => l.contestedAt && !l.decision)
+  // Ce qui vous est remboursé : pas le total déposé (une ligne sans ticket n'est payée
+  // que si le client l'accepte ; une contestation fondée retire son article).
+  const due = g.capture?.cents ?? g.dueCents ?? null
+  const pending = g.lines.filter((l) => !l.receiptId && !l.clientApprovedAt)
   return (
     <div className="mt-1 space-y-1 text-[13px] text-ink-mid">
       <p>
         Tickets déposés : {euros(g.receiptsTotalCents ?? 0)}.{' '}
+        {due !== null && due !== g.receiptsTotalCents && (
+          <strong className="font-semibold text-navy">À vous rembourser : {euros(due)}. </strong>
+        )}
         {g.capture
           ? `${euros(g.capture.cents ?? 0)} prélevés le ${when(g.capture.at)} ; versés sur votre compte ${g.instantPayout?.chosen && g.instantPayout.status !== 'failed' ? 'en versement instantané' : 'environ 3 jours ouvrés plus tard'}.`
           : `Prélèvement le ${when(g.captureDueAt)}.`}
@@ -336,9 +347,19 @@ function Reimbursement({ g, missionId }: { g: Groceries; missionId: string }) {
       {g.instantPayout?.status === 'failed' && (
         <p className="text-[12px] text-amber-deep">Le versement instantané n’a pas pu se faire : versement standard, frais rendus.</p>
       )}
+      {pending.length > 0 && !g.capture && (
+        <p className="text-[12px]">
+          {pending.map((l) => `${l.label} (${euros(l.amountCents)})`).join(', ')} : sans ticket, remboursé
+          seulement si le client l’accepte.
+        </p>
+      )}
       {contested.length > 0 && (
         <p className="text-[12px] font-semibold text-amber-deep">
-          {contested.length} ligne{contested.length > 1 ? 's' : ''} contestée{contested.length > 1 ? 's' : ''} par le client : Lab’s Food tranche.
+          Contesté par le client :{' '}
+          {contested
+            .map((l) => `${l.label}${l.contestedCents ? ` (un article, ${euros(l.contestedCents)})` : ` (toute la ligne, ${euros(l.amountCents)})`}`)
+            .join(', ')}
+          . Lab’s Food tranche ; seul l’article contesté peut vous être retiré.
         </p>
       )}
       {g.refundedCents > 0 && <p className="text-[12px]">{euros(g.refundedCents)} rendus au client sur contestation fondée.</p>}

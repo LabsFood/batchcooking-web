@@ -1,15 +1,28 @@
 import type { ReactNode } from 'react'
 import { pageMetadata } from '@/lib/seo'
+import JsonLd from '@/components/seo/JsonLd'
+import { breadcrumb, founderGraph } from '@/lib/structured-data'
 
 // `page.tsx` est un composant client (Framer Motion) : les metadata ne peuvent
 // pas y être exportées, elles vivent donc dans ce layout.
 export const metadata = pageMetadata({
-  title: 'À propos',
+  title: "Notre histoire : d'ingénieure à cuisinière",
   description:
-    "L'histoire de Lab's Food, d'une ingénieure devenue cheffe à domicile au réseau de batch cookers : notre façon de cuisiner, nos engagements et les zones où nous intervenons.",
+    "Comment Ivy, ingénieure, a créé Lab's Food : un réseau de batch cookers qui cuisinent vos repas de la semaine chez vous. Nos engagements.",
   path: '/a-propos',
 })
 
 export default function AProposLayout({ children }: { children: ReactNode }) {
-  return children
+  return (
+    <>
+      <JsonLd data={founderGraph()} />
+      <JsonLd
+        data={breadcrumb([
+          { name: 'Accueil', path: '/' },
+          { name: 'À propos', path: '/a-propos' },
+        ])}
+      />
+      {children}
+    </>
+  )
 }

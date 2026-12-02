@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
 import { useMeKey } from './keys'
+import { erreurSupplements, type OfferSupplements } from '@/lib/offres/supplements'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les offres de service d'un batch cooker — arrivées le 17/10.
@@ -46,6 +47,17 @@ export interface ServiceOffer {
    * en choisit exactement autant. `null` sur les offres d'avant le 19/11.
    */
   mealsIncluded: number | null
+  /**
+   * Ce que le batch cooker a réglé (29/11) : personnes et portions par plat
+   * comprises, prix d'une de plus. `null` : la règle de la console pour les
+   * personnes, des portions libres.
+   */
+  includedPersons?: number | null
+  extraPersonCents?: number | null
+  includedPortions?: number | null
+  extraPortionCents?: number | null
+  /** Ce qui s'applique vraiment, réglé ici ou dans la console. */
+  supplements?: OfferSupplements
   /** Désactivée : invisible pour les clients, conservée pour l'historique. */
   active: boolean
 }
@@ -59,6 +71,10 @@ export interface ServiceOfferInput {
   shoppingIncluded?: boolean
   shoppingFeeCents?: number
   mealsIncluded?: number | null
+  includedPersons?: number | null
+  extraPersonCents?: number | null
+  includedPortions?: number | null
+  extraPortionCents?: number | null
   active?: boolean
 }
 
@@ -115,7 +131,7 @@ export function offerError(o: ServiceOfferInput): string | null {
   ) {
     return 'Dites combien de plats comprend la formule : de 1 à 20.'
   }
-  return null
+  return erreurSupplements(o)
 }
 
 const KEY = 'service-offers'
@@ -186,7 +202,8 @@ export const offerEuros = (cents: number) =>
 
 /**
  * Une formule en une ligne, comme le client la lit : les plats, puis les
- * courses. « 3 plats · forfait courses 15,00 € ». La durée n'y est pas : elle
+ * courses. « 3 plats · courses en option + 15,00 € » : le forfait n'est pas
+ * dans le prix de la formule (02/12). La durée n'y est pas : elle
  * ne sert qu'à bloquer le créneau.
  */
 export const offerSummary = (o: {
@@ -198,25 +215,12 @@ export const offerSummary = (o: {
     o.mealsIncluded ? platsLabel(o.mealsIncluded) : null,
     o.shoppingIncluded
       ? o.shoppingFeeCents > 0
-        ? `forfait courses ${offerEuros(o.shoppingFeeCents)}`
+        ? `courses en option + ${offerEuros(o.shoppingFeeCents)}`
         : 'courses offertes'
       : 'courses à votre charge',
   ]
     .filter(Boolean)
     .join(' · ')
-
-/**
- * Ce que le client paie pour la formule seule : son prix, plus le forfait
- * courses quand le batch cooker fait les courses. C'est le total que l'API
- * facture à la réservation (`bookingAmounts`) quand le client ne fait pas ses
- * courses lui-même ; le crédit d'impôt porte sur ce total, forfait compris.
- */
-export const offerClientCents = (o: {
-  priceCents: number
-  shoppingIncluded: boolean
-  shoppingFeeCents: number
-  clientPriceCents?: number
-}) => o.clientPriceCents ?? o.priceCents + (o.shoppingIncluded ? o.shoppingFeeCents : 0)
 
 /**
  * Le crédit d'impôt « services à la personne » : 50 %, fixé par la loi. Ne sert
@@ -226,15 +230,65 @@ export const offerClientCents = (o: {
  */
 const TAX_CREDIT_BPS = 5000
 
-/** Le reste à charge d'une formule après crédit d'impôt, forfait courses compris. */
-export const offerAfterTaxCents = (o: {
+/*
+ * La formule seule, d'abord (MajorD, 02/12).
+ *
+ * Le forfait courses est une option : le client peut faire ses courses lui-même
+ * et ne pas le payer. Le prix en gros d'une formule est donc celui de la
+ * formule seule, et les courses ont leur propre ligne (`offerCoursesLabel`).
+ * Le total d'une réservation, lui, ne change pas : le forfait s'y ajoute quand
+ * le batch cooker fait les courses (`useOfferPrice`).
+ */
+
+/** Le reste à charge de la formule seule, sans le forfait courses. */
+export const offerFormulaAfterTaxCents = (o: {
   priceCents: number
+  formulaAfterTaxCreditCents?: number
+}) =>
+  o.formulaAfterTaxCreditCents ?? Math.round((o.priceCents * (10000 - TAX_CREDIT_BPS)) / 10000)
+
+/** Le forfait courses après crédit d'impôt : le batch cooker les fait, c'est du service. */
+export const offerShoppingFeeAfterTaxCents = (o: {
   shoppingIncluded: boolean
   shoppingFeeCents: number
-  clientPriceCents?: number
-  afterTaxCreditCents?: number
+  shoppingFeeAfterTaxCreditCents?: number
 }) =>
-  o.afterTaxCreditCents ?? Math.round((offerClientCents(o) * (10000 - TAX_CREDIT_BPS)) / 10000)
+  o.shoppingIncluded
+    ? (o.shoppingFeeAfterTaxCreditCents ??
+      Math.round((o.shoppingFeeCents * (10000 - TAX_CREDIT_BPS)) / 10000))
+    : 0
+
+/**
+ * Les courses d'une formule, sur une ligne à part : offertes, en option avec
+ * leur montant, ou à la charge du client. `titre` en gras, `detail` ensuite.
+ */
+export const offerCoursesLabel = (
+  o: {
+    shoppingIncluded: boolean
+    shoppingFeeCents: number
+    shoppingFeeAfterTaxCreditCents?: number
+  },
+  prenom: string,
+): { titre: string; detail: string } => {
+  if (!o.shoppingIncluded) {
+    return {
+      titre: 'Courses à votre charge',
+      detail: 'les ingrédients sont chez vous le jour de la session.',
+    }
+  }
+  if (o.shoppingFeeCents <= 0) {
+    return {
+      titre: 'Courses offertes',
+      detail: `${prenom} les fait sans supplément si vous le souhaitez.`,
+    }
+  }
+  return {
+    titre: 'Courses en option',
+    detail: `+ ${offerEuros(o.shoppingFeeCents)} si ${prenom} les fait (${offerEuros(
+      offerShoppingFeeAfterTaxCents(o),
+    )} après crédit d’impôt). Vous pouvez aussi les faire vous-même.`,
+  }
+}
 
 /* ── Le prix exact, avant de réserver ──────────────────────────────────────── */
 
@@ -257,6 +311,13 @@ export interface OfferPrice {
   priceCents: number
   extraMealsCents: number
   extraPersonsCents: number
+  /** Les portions au-delà de `coveredPortions`, tous les plats ensemble (29/11). */
+  extraPortionsCents?: number
+  /**
+   * Portions de chaque plat sans supplément, pour ces personnes : une personne payée
+   * en plus apporte les siennes. `null` : portions libres.
+   */
+  coveredPortions?: number | null
   /** `0` si le client fait les courses, ou si l'offre ne les comprend pas. */
   shoppingFeeCents: number
   /** Ce que le client paie, tout compris. */
@@ -268,27 +329,47 @@ export interface OfferPrice {
     includedPersons: number
     extraPersonCents: number
     extraMealCents: number
+    includedPortions?: number | null
+    extraPortionCents?: number
   }
 }
 
 export function useOfferPrice(
   offerId: string | undefined,
-  opts: { persons?: number; extraMeals?: number; shoppingByClient?: boolean } = {},
+  opts: {
+    persons?: number
+    extraMeals?: number
+    shoppingByClient?: boolean
+    /** Portions de chaque plat ; sans elles, celles que l'offre couvre. */
+    portions?: number
+    /** Plats choisis : les portions en plus se paient sur chacun. */
+    meals?: number
+  } = {},
 ) {
   const apiFetch = useApiFetch()
-  const { persons, extraMeals, shoppingByClient } = opts
+  const { persons, extraMeals, shoppingByClient, portions, meals } = opts
 
   const p = new URLSearchParams()
   if (persons != null) p.set('persons', String(persons))
   if (extraMeals != null) p.set('extraMeals', String(extraMeals))
   if (shoppingByClient != null) p.set('shoppingByClient', String(shoppingByClient))
+  if (portions != null) p.set('portions', String(portions))
+  if (meals != null) p.set('meals', String(meals))
   const qs = p.toString()
 
   return useQuery({
-    queryKey: ['service-offers', offerId, 'price', { persons, extraMeals, shoppingByClient }],
+    queryKey: [
+      'service-offers',
+      offerId,
+      'price',
+      { persons, extraMeals, shoppingByClient, portions, meals },
+    ],
     queryFn: () =>
       apiFetch<OfferPrice>(`/service-offers/${offerId}/price${qs ? `?${qs}` : ''}`),
     enabled: !!offerId,
     staleTime: 60_000,
+    // Un clic sur « + » ne vide pas le récapitulatif : l'ancien total reste le temps de la réponse.
+    placeholderData: (avant, requete) =>
+      requete?.queryKey[1] === offerId ? avant : undefined,
   })
 }

@@ -1391,7 +1391,21 @@ export default function DishForm({
               ils restent dans votre espace.
             </Hint>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Field label="Portions" required>
+              <Field
+                label="Portions"
+                required
+                hint="1 portion = 1 personne."
+                popover={
+                  <InfoPopover label="Comment les portions sont-elles utilisées ?">
+                    Les quantités de la recette sont écrites pour ce nombre de portions.
+                    Dans chaque prestation, elles sont recalculées au prorata des
+                    personnes réservées : pour 5 personnes, une recette de 7 portions est
+                    multipliée par 5/7. Les quantités fixes ne bougent pas, et vous pouvez
+                    ajuster les portions d’un plat dans la prestation. Le client, lui, ne
+                    voit que des personnes.
+                  </InfoPopover>
+                }
+              >
                 <input
                   id="dish-portions"
                   type="number"
@@ -1800,7 +1814,7 @@ export default function DishForm({
               </Note>
             )}
 
-            <PortionsPreview
+            <FicheCourses
               ingredients={cleanIngredients(d.ingredients)}
               base={d.portions ?? 4}
             />
@@ -2686,46 +2700,70 @@ function VersionCard({ dish }: { dish: Dish }) {
   )
 }
 
-// ── Adapter les portions (§4.12) ────────────────────────────────────────────
+// ── La fiche de courses du plat (MajorD, 01/12) ─────────────────────────────
 
 /**
- * Les quantités pour un autre nombre de portions, à l'affichage seulement : la
- * fiche garde ses portions de base. Les quantités fixes ne bougent pas.
+ * La fiche de courses du plat, créée avec la recette : ses ingrédients rangés par
+ * rayon, au prorata d'un nombre de personnes (1 personne = 1 portion). C'est elle
+ * que chaque prestation additionne aux fiches des autres plats. Les quantités
+ * fixes ne bougent pas.
  */
-function PortionsPreview({ ingredients, base }: { ingredients: Ingredient[]; base: number }) {
-  const [to, setTo] = useState('')
-  const n = Number(to)
+function FicheCourses({ ingredients, base }: { ingredients: Ingredient[]; base: number }) {
+  const aisles = useAisles()
+  const [pour, setPour] = useState('')
+  const n = Number(pour) > 0 ? Number(pour) : base
   if (ingredients.length === 0) return null
 
+  const ordre = aisles.map((a) => a.code)
+  const rayons = new Map<string, Ingredient[]>()
+  for (const i of ingredients) {
+    const code = i.aisle || 'autres'
+    rayons.set(code, [...(rayons.get(code) ?? []), i])
+  }
+  const groupes = [...rayons.entries()].sort(
+    ([a], [b]) =>
+      (ordre.indexOf(a) < 0 ? 99 : ordre.indexOf(a)) - (ordre.indexOf(b) < 0 ? 99 : ordre.indexOf(b)),
+  )
+
   return (
-    <div className="mt-4 rounded-xl bg-cream-soft px-3.5 py-3">
-      <label className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-navy">
-        Voir les quantités pour
-        <input
-          type="number"
-          min={0.5}
-          step={0.5}
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          placeholder={String(base)}
-          className="input-base w-20 py-1.5"
-        />
-        portions
-        <InfoPopover label="Comment les quantités sont-elles recalculées ?">
-          Chaque quantité suit le nombre de portions, sauf les quantités fixes. Rien
-          n’est arrondi avant l’affichage, et les pièces passent à l’unité supérieure.
-          Un enfant compte pour une demi-portion. Les temps ne sont pas recalculés.
-        </InfoPopover>
-      </label>
-      {n > 0 && n !== base && (
-        <>
-          <ul className="mt-2.5 space-y-1">
-            {ingredients.map((i, k) => (
+    <div className="mt-4 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-white px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1 font-display text-[15px] font-bold text-navy">
+          Fiche de courses du plat
+          <InfoPopover label="D’où vient la fiche de courses ?">
+            Elle se crée avec la recette, rangée par rayon. Dans une prestation, les
+            fiches des plats choisis s’additionnent, au prorata des personnes réservées.
+            Rien n’est arrondi avant l’affichage, et les pièces passent à l’unité
+            supérieure.
+          </InfoPopover>
+        </p>
+        <label className="flex items-center gap-2 text-[13px] font-semibold text-navy">
+          Pour
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={pour}
+            onChange={(e) => setPour(e.target.value)}
+            placeholder={String(base)}
+            aria-label="Nombre de personnes"
+            className="input-base w-20 py-1.5"
+          />
+          personne{n > 1 ? 's' : ''}
+        </label>
+      </div>
+      {groupes.map(([code, lignes]) => (
+        <div key={code} className="mt-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-ink">
+            {aisleLabel(code, aisles) ?? 'Autres'}
+          </p>
+          <ul className="mt-1 divide-y divide-[rgba(31,42,55,0.06)]">
+            {lignes.map((i, k) => (
               <li
                 key={`${i.name}-${k}`}
-                className="flex items-baseline justify-between gap-3 text-[13px]"
+                className="flex items-baseline justify-between gap-3 py-1.5 text-[13px]"
               >
-                <span className="text-navy">{i.name}</span>
+                <span className="font-semibold text-navy">{i.name}</span>
                 <span className="shrink-0 tabular-nums text-ink-mid">
                   {displayQuantity(scaledQty(i, base, n), i.unit)}
                   {i.fixedQuantity && <span className="ml-1.5 text-ink-soft">(fixe)</span>}
@@ -2733,13 +2771,13 @@ function PortionsPreview({ ingredients, base }: { ingredients: Ingredient[]; bas
               </li>
             ))}
           </ul>
-          <div className="mt-2.5">
-            <Note>
-              Vérifiez les temps de cuisson et la taille des ustensiles : ils ne suivent
-              pas les quantités. Au besoin, prévenez le client d’un nouveau tarif.
-            </Note>
-          </div>
-        </>
+        </div>
+      ))}
+      {n !== base && (
+        <p className="mt-2.5 text-xs leading-relaxed text-ink-soft">
+          Vérifiez les temps de cuisson et la taille des ustensiles : ils ne suivent pas
+          les quantités.
+        </p>
       )}
     </div>
   )
@@ -2887,12 +2925,11 @@ function IngredientRows({
     <div id="ingredients">
       <p className="mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-soft">
         Ingrédients <RequiredMark />
-        <InfoPopover label="Liste commune, quantité fixe, caché au client, à vérifier : de quoi s’agit-il ?">
+        <InfoPopover label="Liste commune, facultatif, caché au client, à vérifier : de quoi s’agit-il ?">
           Tapez un nom et choisissez l’ingrédient dans la liste commune : c’est
           d’elle que se calculent les régimes, les allergènes et les saisons. S’il n’y
           est pas, créez le vôtre sans quitter la recette : il reste « à valider »
-          jusqu’à ce que Lab’s Food le reprenne. Une quantité fixe ne change pas avec les
-          portions (une feuille de laurier, une pincée de sel). « Facultatif » : ses
+          jusqu’à ce que Lab’s Food le reprenne. « Facultatif » : ses
           allergènes ne comptent que « si utilisé ». « Caché au client » retire la ligne
           de la fiche du client, mais pas de la liste de courses. Le lien, facultatif,
           dit où acheter l’ingrédient. Un ingrédient « à vérifier » vient d’une recette
@@ -3107,6 +3144,13 @@ function IngredientRows({
                     />
                     Quantité fixe
                   </label>
+                  <InfoPopover label="Que fait « Quantité fixe » ?">
+                    Cette quantité ne suit pas le nombre de personnes : pour 3 ou pour 12
+                    personnes, la liste de courses garde la même quantité (1 sachet de
+                    levure, 1 moule, 1 feuille de laurier). Toutes les autres quantités
+                    sont calculées au prorata. Vous pouvez toujours ajuster les portions
+                    d’un plat dans la prestation.
+                  </InfoPopover>
                   <label className="inline-flex items-center gap-1.5 text-xs text-ink-mid">
                     <input
                       type="checkbox"

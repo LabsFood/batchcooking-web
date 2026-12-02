@@ -71,7 +71,13 @@ export function useRegions(fallback: RefItem[]) {
   }
 }
 
-/** Communes correspondant à un code postal, selon la base officielle. */
+/**
+ * Communes correspondant à un code postal, selon la base officielle.
+ *
+ * Par l'API (`GET /referentials/communes?postcode=`), qui garde toutes les
+ * communes en mémoire : le navigateur ne dépend plus de geo.api.gouv.fr. Sans
+ * API configurée (aperçu local), on interroge la base officielle directement.
+ */
 export function useCommunes(postcode: string) {
   return useQuery({
     queryKey: ['communes', postcode],
@@ -79,11 +85,52 @@ export function useCommunes(postcode: string) {
     staleTime: Infinity,
     retry: 1,
     queryFn: async ({ signal }) => {
-      const res = await fetch(`https://geo.api.gouv.fr/communes?codePostal=${postcode}&fields=nom`, { signal })
-      if (!res.ok) throw new Error(`geo.api.gouv.fr ${res.status}`)
-      const noms = ((await res.json()) as { nom: string }[]).map((c) => c.nom)
+      const noms = API_URL
+        ? (await communesApi(`postcode=${postcode}`, signal)).map((c) => c.name)
+        : await communesGeo(postcode, signal)
       return parNom(noms, (n) => n)
     },
+  })
+}
+
+async function communesGeo(postcode: string, signal?: AbortSignal): Promise<string[]> {
+  const res = await fetch(`https://geo.api.gouv.fr/communes?codePostal=${postcode}&fields=nom`, { signal })
+  if (!res.ok) throw new Error(`geo.api.gouv.fr ${res.status}`)
+  return ((await res.json()) as { nom: string }[]).map((c) => c.nom)
+}
+
+/** Une commune trouvée par l'API : son nom, son code INSEE, son département et sa région. */
+export interface FoundCommune {
+  name: string
+  insee: string
+  department: string
+  region: string
+}
+
+async function communesApi(query: string, signal?: AbortSignal): Promise<FoundCommune[]> {
+  const res = await fetch(`${API_URL}/referentials/communes?${query}`, {
+    headers: { Accept: 'application/json' },
+    signal,
+  })
+  if (!res.ok) throw new Error(`Recherche de communes indisponible (${res.status}).`)
+  return ((await res.json()) as { communes: FoundCommune[] }).communes ?? []
+}
+
+/**
+ * Communes de France métropolitaine dont le nom contient le texte (accents et
+ * tirets mis à part), celles qui commencent par lui d'abord, puis les plus
+ * peuplées ; 20 au plus. Toutes les communes, pas une sélection : la recherche
+ * passait par quelques villes de référence et un appel du navigateur à
+ * geo.api.gouv.fr, et une candidate de Mougins ne trouvait rien (01/12).
+ */
+export function useCommuneSearch(text: string) {
+  const q = text.trim()
+  return useQuery({
+    queryKey: ['referentials', 'communes', 'search', q.toLowerCase()],
+    enabled: q.length >= 2 && !!API_URL,
+    staleTime: HOUR,
+    retry: 1,
+    queryFn: ({ signal }) => communesApi(`q=${encodeURIComponent(q)}`, signal),
   })
 }
 

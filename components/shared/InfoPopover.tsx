@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Popover } from '@base-ui/react/popover'
-import { Info } from 'lucide-react'
+import { CircleHelp, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -20,12 +20,16 @@ export function InfoPopover({
   label,
   children,
   className,
+  icon = 'info',
 }: {
   /** Ce que lit un lecteur d'écran sur le bouton, ex. « Pourquoi ce palier ? ». */
   label: string
   children: ReactNode
   className?: string
+  /** `help` : un « ? » plutôt qu'un « i », pour « en savoir plus ». */
+  icon?: 'info' | 'help'
 }) {
+  const Icon = icon === 'help' ? CircleHelp : Info
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -36,7 +40,7 @@ export function InfoPopover({
           className,
         )}
       >
-        <Info className="h-3.5 w-3.5" aria-hidden />
+        <Icon className="h-3.5 w-3.5" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
         {/* Au-dessus des panneaux en z-50 (fiche recette, tiroirs). */}

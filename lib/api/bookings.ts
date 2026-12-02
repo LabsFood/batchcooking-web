@@ -57,6 +57,8 @@ export interface BookingMeal {
   /** Lot 3 : les allergènes du plat à ce moment-là, gardés pour cette prestation. `null` : pas encore figés. */
   allergensSnapshot?: string[] | null
   pinnedAt?: string | null
+  /** Le client a accepté l'alerte allergène de ce plat, à cette date (29/11). */
+  allergyAckAt?: string | null
 }
 
 export interface BookingPhoto {
@@ -105,6 +107,8 @@ export interface Booking {
   /** Les suppléments, à part du prix de la formule : personnes et plats en plus. */
   extraPersonsCents?: number | null
   extraMealsCents?: number | null
+  /** Les portions au-delà de celles que l'offre couvre (29/11). */
+  extraPortionsCents?: number | null
   /** Recettes lot 4 : le batch cooker a confirmé les courses, et le total du ticket s'il l'a saisi. */
   groceriesValidatedAt?: string | null
   groceriesAmountCents?: number | null
@@ -143,8 +147,11 @@ export interface Booking {
   /** Recettes lot 1 : `verified` seulement quand plus rien n'est à vérifier à la main. */
   allergyCheck?: AllergyCheck
   allergyCheckReasons?: AllergyReason[]
-  /** Détail seulement : les plats qui contiennent un allergène du client, à remplacer. */
-  allergyConflicts?: { mealId: string; allergens: string[] }[]
+  /**
+   * Détail seulement : les plats qui contiennent un allergène du client. À remplacer,
+   * sauf `acknowledged` : le client les a réservés en connaissance de cause.
+   */
+  allergyConflicts?: { mealId: string; allergens: string[]; acknowledged?: boolean }[]
   /** Lot 3 : à 72 h du début, les plats ne se modifient plus (`MENU_FROZEN`). Calculé par l'API. */
   menuFrozen?: boolean
   frozenSince?: string
@@ -269,6 +276,28 @@ export function useMyBookings(q: BookingQuery = {}) {
   })
 }
 
+/**
+ * Toutes mes sessions, page après page (refonte du 01/12) : la recherche de
+ * « Mes sessions » porte sur tout l'historique, pas seulement les 50 premières.
+ * Même clé de départ que `useMyBookings` : les invalidations les touchent toutes.
+ */
+export function useAllMyBookings() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'bookings', 'toutes'],
+    queryFn: async () => {
+      const toutes: Booking[] = []
+      for (let page = 1; page <= PAGES_MAX; page += 1) {
+        const { data, meta } = unwrap(await apiFetch<unknown>(`/me/bookings${search({ page, limit: 100 })}`))
+        toutes.push(...data)
+        if (!meta || data.length === 0 || toutes.length >= meta.total) break
+      }
+      return toutes
+    },
+  })
+}
+
 export function useMyBooking(id: string | undefined) {
   const apiFetch = useApiFetch()
   const meKey = useMeKey()
@@ -291,6 +320,8 @@ export interface NewBooking {
   notes?: string
   shoppingByClient?: boolean
   meals?: { mealId: string; portions?: number }[]
+  /** Les plats signalés (allergènes) que le client réserve quand même. */
+  acknowledgedMealIds?: string[]
   /** CGV V1 : les cases cochées, exigées à partir du 21/11/2026. */
   consents?: import('./contract').ContractConsents
   /**
@@ -403,6 +434,34 @@ export function useUpdateMyBooking() {
 }
 
 /* ── Côté batch cooker ─────────────────────────────────────────────────────── */
+
+/** Au-delà, l'écran demanderait une autre lecture que « tout charger ». */
+const PAGES_MAX = 10
+
+/**
+ * Toutes mes prestations, page après page. L'API les rend de la plus ancienne à la
+ * plus récente, 100 au plus par page : une seule page montrerait les anciennes et
+ * cacherait les prochaines, et la recherche les manquerait.
+ */
+export function useAllChefBookings({ enabled = true }: { enabled?: boolean } = {}) {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    enabled,
+    queryKey: [...meKey, 'chef-bookings', 'toutes'],
+    queryFn: async () => {
+      const toutes: Booking[] = []
+      for (let page = 1; page <= PAGES_MAX; page += 1) {
+        const { data, meta } = unwrap(
+          await apiFetch<unknown>(`/chef/bookings${search({ page, limit: 100 })}`),
+        )
+        toutes.push(...data)
+        if (!meta || data.length === 0 || toutes.length >= meta.total) break
+      }
+      return toutes
+    },
+  })
+}
 
 /** `GET /chef/bookings` — mes prestations, la plus proche d'abord. */
 export function useChefBookings(q: BookingQuery = {}) {
@@ -674,6 +733,8 @@ export interface PricingRules {
   taxCreditBps: number
   /** Recettes lot 6 : le plafond du Budget Courses et le forfait courses conseillé, en centimes. */
   groceries?: { budgetMaxCents: number; recommendedShoppingFeeMinCents: number }
+  /** La règle de la console, suivie par une offre que le batch cooker n'a pas réglée (29/11). */
+  supplements?: { includedPersons: number; extraPersonCents: number; extraMealCents: number }
 }
 
 /**
@@ -713,19 +774,31 @@ export interface MissionLine {
   comment?: string | null
   /** Facultative dans toutes les recettes qui la demandent : affichée avec un badge. */
   optional?: true
+  /** Quantité déjà au placard (partiel) ; `null` si rien ou tout. */
+  haveQty?: number | null
+  /** Quantité à acheter après déduction de `haveQty` (arrondi d'affichage). */
+  toBuyQty?: number
+  /** Réponse du batch cooker au commentaire actuel. */
+  chefReply?: { reply: string; repliedAt: string } | null
+  /** Vue batch cooker : « j'apporte » (produit de base qu'il a toujours). */
+  providedByChef?: boolean
+  /** Les plats qui demandent cette ligne, montrés dessous, des deux côtés. */
+  fromDishes?: string[]
 }
 
 /**
  * L'échange autour de la liste (Recettes §10.7, quand le batch cooker fait les
  * courses). Calculé par l'API, jamais par nous : `preparing` (pas encore
  * envoyée), `sent`, `update_sent` (renvoyée depuis la dernière réponse du
- * client), `final_received`, `frozen` (après `deadline`, midi la veille).
+ * client), `final_received`, `final_sent` (le batch cooker a envoyé la version
+ * finale : figée des deux côtés), `frozen` (après `deadline`, midi la veille).
  */
 export type ShoppingListStatus =
   | 'preparing'
   | 'sent'
   | 'update_sent'
   | 'final_received'
+  | 'final_sent'
   | 'frozen'
 
 export interface MissionGroup {
@@ -746,8 +819,34 @@ export interface MissionShoppingList {
   version?: number
   sentAt?: string | null
   finalReceivedAt?: string | null
+  /** La version finale envoyée par le batch cooker : plus rien ne change. */
+  finalSentAt?: string | null
+  /** Vue batch cooker : chaque plat, les portions cuisinées et celles de sa recette. */
+  dishes?: MissionDish[]
   /** Recettes lot 4 : « Courses faites », et le total du ticket s'il a été saisi. */
   groceries?: Groceries
+  /** Coches du client : `null` si elles ne répondent pas à la version courante. */
+  marksUpdatedAt?: string | null
+  /** Vue batch cooker : des corrections n'ont pas encore été envoyées. */
+  pendingChanges?: boolean
+  /** Vue batch cooker : écart avec la version envoyée (`null` avant le 1er envoi). */
+  changesSinceSent?: {
+    added: MissionLine[]
+    removed: MissionLine[]
+    changed: { before: MissionLine; after: MissionLine }[]
+  } | null
+  /** Vue client : lignes apportées par le batch cooker, sans case à cocher. */
+  providedByChef?: MissionLine[]
+}
+
+/** Un plat de la prestation : 1 personne = 1 portion, ajustable par le batch cooker. */
+export interface MissionDish {
+  mealId: string
+  name: string
+  /** Portions cuisinées pour la prestation (les personnes réservées, sauf ajustement). */
+  portions: number
+  /** Portions pour lesquelles la recette est écrite. */
+  recipePortions: number
 }
 
 export interface Groceries {
@@ -796,7 +895,13 @@ export const useSaveMissionShoppingList = () =>
     (f, { id, lines }) =>
       f<MissionShoppingList>(`/chef-missions/${id}/shopping-list`, {
         method: 'PUT',
-        body: { lines: lines.map(({ name, qty, unit, aisle }) => ({ name, qty, unit, aisle })) },
+        body: { lines: lines.map(({ name, qty, unit, aisle, providedByChef }) => ({
+            name,
+            qty,
+            unit,
+            aisle,
+            providedByChef,
+          })) },
       }),
   )
 
@@ -815,11 +920,85 @@ export const useSendMissionShoppingList = () =>
     f<MissionShoppingList>(`/chef-missions/${id}/shopping-list/send`, { method: 'POST' }),
   )
 
+/**
+ * `POST /chef-missions/{id}/shopping-list/finalize` — la version finale : envoyée
+ * au client puis figée des deux côtés, quel que soit celui qui fait les courses.
+ */
+export const useFinalizeMissionShoppingList = () =>
+  useMissionMutation<string>((f, id) =>
+    f<MissionShoppingList>(`/chef-missions/${id}/shopping-list/finalize`, { method: 'POST' }),
+  )
+
+/**
+ * `PATCH /chef-missions/{id}/dish-portions` — cuisiner un plat pour d'autres
+ * portions (un gâteau entier). La liste suit au prorata ; le prix ne bouge pas.
+ */
+export const useSetDishPortions = () =>
+  useMissionMutation<{ id: string; mealId: string; portions: number }>(
+    (f, { id, mealId, portions }) =>
+      f<MissionShoppingList>(`/chef-missions/${id}/dish-portions`, {
+        method: 'PATCH',
+        body: { mealId, portions },
+      }),
+  )
+
 export interface ShoppingMark {
   name: string
   unit: string
-  alreadyHave: boolean
+  alreadyHave?: boolean
+  /** Quantité déjà au placard : 0 < haveQty < qty (≥ qty équivaut à alreadyHave). */
+  haveQty?: number
   comment?: string
+}
+
+/** `PATCH /me/bookings/{id}/shopping-list/marks` — coches au fil de l'eau (fusion par ligne). */
+export const useSaveShoppingMarks = () =>
+  useMissionMutation<{ id: string; version: number; marks: ShoppingMark[] }>(
+    (f, { id, version, marks }) =>
+      f<MissionShoppingList>(`/me/bookings/${id}/shopping-list/marks`, {
+        method: 'PATCH',
+        body: { version, marks },
+      }),
+  )
+
+export interface ChefReply {
+  name: string
+  unit: string
+  /** 280 caractères max ; `null` efface la réponse. */
+  reply: string | null
+}
+
+/** `PATCH /chef-missions/{id}/shopping-list/replies` — réponses aux commentaires du client. */
+export const useReplyShoppingComments = () =>
+  useMissionMutation<{ id: string; replies: ChefReply[] }>((f, { id, replies }) =>
+    f<MissionShoppingList>(`/chef-missions/${id}/shopping-list/replies`, {
+      method: 'PATCH',
+      body: { replies },
+    }),
+  )
+
+/** `GET` / `PUT /me/chef/pantry-staples` — produits que le batch cooker apporte toujours. */
+export function usePantryStaples() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'chef', 'pantry-staples'],
+    queryFn: () => apiFetch<{ staples: string[] }>('/me/chef/pantry-staples'),
+  })
+}
+
+export function useSavePantryStaples() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: (staples: string[]) =>
+      apiFetch<{ staples: string[] }>('/me/chef/pantry-staples', {
+        method: 'PUT',
+        body: { staples },
+      }),
+    onSuccess: (data) => qc.setQueryData([...meKey, 'chef', 'pantry-staples'], data),
+  })
 }
 
 /**
@@ -1070,7 +1249,8 @@ export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   confirmed: 'Confirmée',
   shopping: 'Courses en cours',
   cooking: 'En cuisine',
-  delivered: 'Livrée',
+  // « Réalisée », pas « Livrée » : la session a eu lieu, rien n'est livré (29/11).
+  delivered: 'Réalisée',
   completed: 'Terminée',
   cancelled: 'Annulée',
   disputed: 'En litige',
@@ -1112,6 +1292,12 @@ export const BOOKING_OPEN: BookingStatus[] = [
 
 export const isBookingOpen = (b: Booking) => BOOKING_OPEN.includes(b.status)
 
+const ARRIVEE: { status: ChefTransition; label: string; hint: string } = {
+  status: 'cooking',
+  label: 'Je suis arrivé(e)',
+  hint: "L'heure est enregistrée par l'API et fait foi. Possible à partir de deux heures avant le début.",
+}
+
 /** La transition suivante que le batch cooker peut poser, s'il y en a une. */
 export function nextTransition(b: Booking): {
   status: ChefTransition
@@ -1120,21 +1306,19 @@ export function nextTransition(b: Booking): {
 } | null {
   switch (b.status) {
     case 'confirmed':
+      // Le client fait ses courses : il n'y a pas d'étape courses à annoncer (29/11).
+      if (b.shoppingByClient) return ARRIVEE
       return {
         status: 'shopping',
         label: 'Je commence les courses',
         hint: 'Le client voit que sa prestation est lancée.',
       }
     case 'shopping':
-      return {
-        status: 'cooking',
-        label: 'Je suis arrivé(e)',
-        hint: "L'heure est enregistrée par l'API et fait foi. Possible à partir de deux heures avant le début.",
-      }
+      return ARRIVEE
     case 'cooking':
       return {
         status: 'delivered',
-        label: 'Les plats sont livrés',
+        label: 'La session est réalisée',
         hint: 'Le client peut alors clôturer la prestation.',
       }
     case 'delivered':

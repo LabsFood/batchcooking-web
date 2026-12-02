@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { ArrowRight, ExternalLink, Mail, Minus, Phone, Plus } from 'lucide-react'
 import { fadeUpInView } from '@/lib/motion'
 import { FAQ_SECTIONS, questionsAccueil, type FaqQuestion } from '@/lib/faq'
@@ -23,6 +23,19 @@ export default function FAQ({ variant = 'accueil' }: { variant?: 'accueil' | 'co
   const complete = variant === 'complete'
   const [ouverte, setOuverte] = useState<string | null>(null)
   const bascule = (id: string) => setOuverte(ouverte === id ? null : id)
+
+  // Un lien vers une question (« /faq#avis-controles », depuis le « ? » des avis)
+  // l'ouvre et y mène : sans cela, l'ancre tombait sur une question fermée.
+  useEffect(() => {
+    if (!complete) return
+    const id = window.location.hash.slice(1)
+    if (!id || !FAQ_SECTIONS.some((s) => s.questions.some((q) => q.id === id))) return
+    const frame = requestAnimationFrame(() => {
+      setOuverte(id)
+      document.getElementById(`question-${id}`)?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [complete])
 
   return (
     <section id="faq" className="section-padding section-paper">
@@ -148,7 +161,8 @@ function Item({
 }) {
   return (
     <div
-      className={`overflow-hidden rounded-2xl border transition-colors duration-300 ${
+      id={`question-${question.id}`}
+      className={`scroll-mt-28 overflow-hidden rounded-2xl border transition-colors duration-300 ${
         ouverte
           ? 'border-terra bg-cream'
           : 'border-[rgba(31,42,55,0.08)] bg-paper hover:border-[rgba(243,156,18,0.45)]'
@@ -179,20 +193,22 @@ function Item({
         </button>
       </h3>
 
-      <AnimatePresence initial={false}>
-        {ouverte && (
-          <motion.div
-            id={`faq-${question.id}`}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden"
-          >
-            <Reponse question={question} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* La réponse reste dans le HTML, fermée ou non : retirée du DOM, elle
+          n'existait pour les moteurs que dans le JSON-LD, alors que FAQPage
+          doit décrire un texte présent sur la page (audit SEO du 02/12).
+          Fermée, elle est repliée à 0 et `inert` (ni focus ni lecteur d'écran).
+          Même ouverture qu'avant : 300 ms, slow-out. */}
+      <div
+        id={`faq-${question.id}`}
+        inert={!ouverte}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+          ouverte ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <Reponse question={question} />
+        </div>
+      </div>
     </div>
   )
 }

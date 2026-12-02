@@ -35,6 +35,8 @@ const TITRES: Record<string, string> = {
   'shopping_list.sent': 'Votre liste de courses est prête à vérifier',
   'shopping_list.updated': 'Votre liste de courses a été mise à jour',
   'shopping_list.final_received': 'Un client a renvoyé sa liste de courses',
+  'shopping_list.marks_updated': 'Votre client a avancé sur la liste de courses',
+  'shopping_list.reply': 'Votre batch cooker a répondu à vos commentaires',
   'allergy.conflict': 'Un plat de votre commande est à remplacer (allergie)',
   'mission.allergy_conflict': 'Un plat d’une prestation est à remplacer (allergie du client)',
   recipe_allergens_changed:
@@ -43,8 +45,10 @@ const TITRES: Record<string, string> = {
   ingredient_merged: 'Votre ingrédient a été remplacé par un ingrédient de la liste commune.',
   recipes_migrated:
     'Vos recettes sont passées au nouveau format : quelques lignes sont à vérifier.',
-  // Recettes lot 3 (LF-0272) : les plats sont livrés.
-  'conservation.ready': 'Vos plats sont livrés : voici jusqu’à quand les manger.',
+  // Le client fait ses courses (29/11) : sa liste ne lui est pas envoyée, elle l'attend.
+  'shopping_list.ready': 'Votre liste de courses est prête',
+  // Recettes lot 3 (LF-0272) : la session est réalisée.
+  'conservation.ready': 'Votre session est réalisée : voici jusqu’à quand manger vos plats.',
   // Recettes lot 4 (LF-0285) : les rappels de la liste de courses.
   'shopping_list.reminder_send':
     'Une prestation approche : envoyez la liste de courses à votre client.',
@@ -69,9 +73,14 @@ const TITRES: Record<string, string> = {
   'groceries.line_contested': 'Le client conteste une ligne de vos tickets.',
   'groceries.contest_decided': 'Lab’s Food a tranché une contestation de courses.',
   'groceries.captured': 'Les courses sont prélevées au centime près.',
-  // Sur-mesure (15/11) : les plats express d'une prestation livrée.
+  // Sur-mesure (15/11) : les plats express d'une prestation réalisée.
   'express_dish.decide':
-    'Prestation livrée : gardez ou retirez les plats express écrits pour cette demande.',
+    'Prestation réalisée : gardez ou retirez les plats express écrits pour cette demande.',
+  // Avis clients : l'invitation (le lendemain), le dernier jour, l'avis reçu, la décision.
+  'review.invite': 'Comment s’est passée votre session ? Donnez votre avis.',
+  'review.last_day': 'Dernier jour pour noter votre session.',
+  'review.received': 'Un client a laissé un avis sur votre prestation.',
+  'review.decision': 'Lab’s Food a examiné un avis signalé.',
 }
 
 export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle notification'
@@ -79,8 +88,11 @@ export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle not
 /** Où mène une notification : la page où l'on agit. */
 const LIENS: Record<string, (subjectId: string) => string> = {
   'shopping_list.sent': () => '/espace-client/courses',
+  'shopping_list.ready': () => '/espace-client/courses',
   'shopping_list.updated': () => '/espace-client/courses',
   'shopping_list.final_received': () => '/espace-chef/prestations',
+  'shopping_list.marks_updated': () => '/espace-chef/prestations',
+  'shopping_list.reply': () => '/espace-client/courses',
   'allergy.conflict': (id) => `/espace-client/commandes/${id}`,
   'mission.allergy_conflict': () => '/espace-chef/prestations',
   // Le sujet est le plat : sa fiche, où l'on confirme de nouveau les allergènes.
@@ -105,6 +117,9 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'groceries.awaiting_client': () => '/espace-chef/prestations',
   'groceries.line_contested': () => '/espace-chef/prestations',
   'express_dish.decide': () => '/espace-chef/recettes#plats-express',
+  'review.invite': (id) => `/espace-client/commandes/${id}#avis`,
+  'review.last_day': (id) => `/espace-client/commandes/${id}#avis`,
+  'review.received': () => '/espace-chef/avis',
 }
 
 /**
@@ -122,7 +137,12 @@ export const notificationHref = (
     ? pathname.startsWith('/espace-chef')
       ? '/espace-chef/prestations'
       : `/espace-client/commandes/${subjectId}`
-    : LIENS[type]?.(subjectId)
+    : type === 'review.decision'
+      ? // Le sujet est l'avis : chacun le retrouve dans son espace.
+        pathname.startsWith('/espace-chef')
+        ? '/espace-chef/avis'
+        : '/espace-client/commandes'
+      : LIENS[type]?.(subjectId)
 
 export function useNotifications() {
   const apiFetch = useApiFetch()

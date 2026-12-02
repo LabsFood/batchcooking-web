@@ -13,6 +13,7 @@ import {
   Plus,
   ShoppingBasket,
   Trash2,
+  Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react'
@@ -44,6 +45,13 @@ import {
   type ServiceOfferInput,
 } from '@/lib/api/service-offers'
 import { apiMessage } from '@/lib/api/messages'
+import { reasonText } from '@/lib/reason-codes'
+import {
+  comprisLabel,
+  LIMITES_SUPPLEMENTS,
+  personnesLabel,
+  supplementsLabel,
+} from '@/lib/offres/supplements'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Mes tarifs — mes offres de service.
@@ -53,6 +61,10 @@ import { apiMessage } from '@/lib/api/messages'
    n'a jamais connu ces suppléments. Depuis le 17/10 elle connaît en revanche
    des **offres** : un nom, une durée, un prix, et les courses. C'est tout le
    modèle, et c'est ce que le client choisit au moment de réserver.
+
+   Depuis le 29/11, l'offre dit aussi pour combien de **personnes** est ce prix,
+   et ce que coûte une de plus. Depuis le 01/12 (MajorD), 1 personne = 1 portion
+   de chaque plat : plus aucune portion ne se règle ni ne se facture ici.
 
    Deux conséquences qui se voient à l'écran :
 
@@ -73,6 +85,10 @@ const VIDE: ServiceOfferInput = {
   shoppingIncluded: true,
   shoppingFeeCents: 1500,
   mealsIncluded: 3,
+  includedPersons: 2,
+  extraPersonCents: null,
+  includedPortions: null,
+  extraPortionCents: null,
   active: true,
 }
 
@@ -99,7 +115,13 @@ export default function ChefPricingPage() {
     !approved || (query.error instanceof ApiError && query.error.status === 403)
 
   const ouvrirNeuve = () => {
-    setBrouillon(VIDE)
+    /* La règle de la console en point de départ, visible et modifiable. */
+    const regle = rules.data?.supplements
+    setBrouillon({
+      ...VIDE,
+      includedPersons: regle?.includedPersons ?? VIDE.includedPersons,
+      extraPersonCents: regle?.extraPersonCents ?? null,
+    })
     setEdite('')
   }
 
@@ -112,6 +134,12 @@ export default function ChefPricingPage() {
       shoppingIncluded: o.shoppingIncluded,
       shoppingFeeCents: o.shoppingFeeCents,
       mealsIncluded: o.mealsIncluded,
+      // Ce qui s'applique aujourd'hui, la règle de la console comprise : elle se voit enfin.
+      includedPersons: o.includedPersons ?? o.supplements?.includedPersons ?? null,
+      extraPersonCents: o.extraPersonCents ?? o.supplements?.extraPersonCents ?? null,
+      // 1 personne = 1 portion (MajorD, 01/12) : les portions ne se règlent plus ici.
+      includedPortions: null,
+      extraPortionCents: null,
       active: o.active,
     })
     setEdite(o.id)
@@ -123,6 +151,9 @@ export default function ChefPricingPage() {
       name: brouillon.name.trim(),
       description: brouillon.description?.trim() || null,
       shoppingFeeCents: brouillon.shoppingIncluded ? (brouillon.shoppingFeeCents ?? 0) : 0,
+      // 1 personne = 1 portion (MajorD, 01/12) : les anciennes portions sont effacées.
+      includedPortions: null,
+      extraPortionCents: null,
     }
     if (offerError(corps)) return
 
@@ -139,7 +170,7 @@ export default function ChefPricingPage() {
       onError: (e: unknown) =>
         toast.error(
           'L’offre n’a pas été enregistrée',
-          apiMessage(e),
+          reasonText(e instanceof ApiError ? e.body : null) ?? apiMessage(e),
         ),
     }
 
@@ -165,7 +196,7 @@ export default function ChefPricingPage() {
   return (
     <ChefPage
       title="Mes tarifs"
-      subtitle="Ce que vous proposez : une durée, un prix, et les courses ou non."
+      subtitle="Ce que vous proposez : un prix, pour combien de personnes, et les courses ou non."
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-2xl bg-mint/40 px-4 py-3">
@@ -219,7 +250,7 @@ export default function ChefPricingPage() {
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1 basis-64">
                           <p className="flex items-center gap-2 font-display text-base font-bold text-navy">
                             {o.name}
                             {!o.active && (
@@ -246,6 +277,17 @@ export default function ChefPricingPage() {
                                 : 'Sans les courses'}
                             </span>
                           </p>
+                          {o.supplements && (
+                            <p className="mt-1 flex items-start gap-1 text-[12px] leading-relaxed text-ink-mid">
+                              <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-ink" aria-hidden />
+                              <span>
+                                {comprisLabel(o.supplements)} · {supplementsLabel(o.supplements)}
+                                {o.includedPersons == null &&
+                                  o.extraPersonCents == null &&
+                                  ' (règle Lab’s Food : modifiez l’offre pour fixer les vôtres)'}
+                              </span>
+                            </p>
+                          )}
                           {o.description && (
                             <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-ink-mid">
                               {o.description}
@@ -446,8 +488,8 @@ function OfferForm({
           Nombre de plats
           <InfoPopover label="Pourquoi un nombre fixe ?">
             La formule est un forfait : le client choisit exactement ce nombre de
-            plats sur votre carte. Il règle ensuite les portions et les personnes
-            en plus, et la liste de courses suit ses portions.
+            plats sur votre carte. Les personnes en plus se règlent plus bas ;
+            chaque plat et sa liste de courses suivent le nombre de personnes.
           </InfoPopover>
         </span>
         <input
@@ -546,6 +588,8 @@ function OfferForm({
         </div>
       </div>
 
+      <Personnes value={value} onChange={onChange} />
+
       <div className="mt-3 border-t border-[rgba(31,42,55,0.08)] pt-3">
         <label className="flex cursor-pointer items-start gap-3">
           <input
@@ -643,6 +687,125 @@ function OfferForm({
   )
 }
 
+/* ── Personnes ─────────────────────────────────────────────────────────────── */
+
+/** Un nombre entier, ou rien : le champ vide vaut `null`. */
+function ChampNombre({
+  label,
+  value,
+  max,
+  placeholder,
+  aide,
+  onChange,
+}: {
+  label: string
+  value: number | null | undefined
+  max: number
+  placeholder?: string
+  aide?: string
+  onChange: (n: number | null) => void
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs text-ink-soft">{label}</span>
+      <input
+        type="number"
+        min={1}
+        max={max}
+        step={1}
+        inputMode="numeric"
+        value={value == null || Number.isNaN(value) ? '' : value}
+        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        placeholder={placeholder}
+        className="input-base py-2 tabular-nums"
+      />
+      {aide && <span className="mt-1 block text-xs leading-relaxed text-ink-soft">{aide}</span>}
+    </label>
+  )
+}
+
+/** Un prix en euros, gardé en centimes. Vide : pas encore dit (0 est un prix). */
+function ChampPrix({
+  label,
+  cents,
+  placeholder,
+  aide,
+  onChange,
+}: {
+  label: string
+  cents: number | null | undefined
+  placeholder?: string
+  aide?: string
+  onChange: (cents: number | null) => void
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs text-ink-soft">{label}</span>
+      <span className="relative block">
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          inputMode="decimal"
+          value={cents == null || Number.isNaN(cents) ? '' : (cents / 100).toString()}
+          onChange={(e) =>
+            onChange(e.target.value === '' ? null : Math.round(Number(e.target.value) * 100))
+          }
+          placeholder={placeholder}
+          className="input-base py-2 pr-8 tabular-nums"
+        />
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">€</span>
+      </span>
+      {aide && <span className="mt-1 block text-xs leading-relaxed text-ink-soft">{aide}</span>}
+    </label>
+  )
+}
+
+/**
+ * Pour combien de personnes est ce prix, et ce que coûte une de plus. Depuis le
+ * 01/12 (MajorD), 1 personne = 1 portion de chaque plat : le client ne voit que des
+ * personnes, les portions restent dans la fiche recette du batch cooker.
+ */
+function Personnes({
+  value,
+  onChange,
+}: {
+  value: ServiceOfferInput
+  onChange: (v: ServiceOfferInput) => void
+}) {
+  const { includedPersons } = value
+
+  return (
+    <fieldset className="mt-3 border-t border-[rgba(31,42,55,0.08)] pt-3">
+      <legend className="sr-only">Personnes</legend>
+      <p aria-hidden className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy">
+        <Users className="h-4 w-4 text-amber-ink" aria-hidden /> Personnes
+      </p>
+      <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ChampNombre
+          label="Personnes comprises"
+          value={includedPersons}
+          max={LIMITES_SUPPLEMENTS.personsMax}
+          placeholder="2"
+          onChange={(n) => onChange({ ...value, includedPersons: n })}
+        />
+        <ChampPrix
+          label="Par personne en plus (0 pour l’offrir)"
+          cents={value.extraPersonCents}
+          placeholder="18"
+          onChange={(c) => onChange({ ...value, extraPersonCents: c })}
+        />
+      </div>
+      {includedPersons != null && (
+        <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+          Le prix couvre {personnesLabel(includedPersons)}. Chaque plat est cuisiné, et
+          ses courses calculées, pour le nombre de personnes réservé.
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
 /* ── L'aperçu ──────────────────────────────────────────────────────────────── */
 
 function Apercu({
@@ -668,6 +831,25 @@ function Apercu({
       {rules && (
         <p className="tabular-nums mt-1 text-sm font-semibold text-amber">
           soit {offerEuros(afterTaxFromClientPrice(total, rules))} après crédit d’impôt
+        </p>
+      )}
+
+      {offre.includedPersons != null && offre.extraPersonCents != null && (
+        <p className="mt-3 text-xs leading-relaxed text-white/60">
+          {comprisLabel({
+            includedPersons: offre.includedPersons,
+            extraPersonCents: offre.extraPersonCents,
+            includedPortions: offre.includedPortions ?? null,
+            extraPortionCents: offre.extraPortionCents ?? 0,
+          })}
+          , puis{' '}
+          {supplementsLabel({
+            includedPersons: offre.includedPersons,
+            extraPersonCents: offre.extraPersonCents,
+            includedPortions: offre.includedPortions ?? null,
+            extraPortionCents: offre.extraPortionCents ?? 0,
+          })}
+          .
         </p>
       )}
 

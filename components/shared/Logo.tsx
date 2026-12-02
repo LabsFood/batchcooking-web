@@ -9,6 +9,8 @@ type LogoProps = {
   size?: 'sm' | 'md' | 'lg'
   className?: string
   href?: string | null
+  /** « Batch Cooking » en ambre (barre marine de l'espace chef). */
+  accent?: boolean
 }
 
 const SIZES = {
@@ -22,6 +24,7 @@ export default function Logo({
   size = 'md',
   className,
   href = '/',
+  accent = false,
 }: LogoProps) {
   const { mark, text } = SIZES[size]
   const isWhite = variant === 'white'
@@ -59,7 +62,7 @@ export default function Logo({
             className={cn(
               ' mt-1 tracking-[0.12em] uppercase',
               size === 'sm' ? 'text-[8px]' : 'text-[9px]',
-              isWhite ? 'text-white/55' : 'text-ink-soft',
+              accent ? 'text-amber' : isWhite ? 'text-white/55' : 'text-ink-soft',
             )}
           >
             Batch Cooking

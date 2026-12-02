@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, CalendarDays, Check, Loader2, Mail, MapPin, Phone, Send, Users, Wallet, X } from 'lucide-react'
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { AlertTriangle, Check, Loader2, Mail, MapPin, Phone, Send, X } from 'lucide-react'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import ApprovalGate from '@/components/chef/ApprovalGate'
@@ -9,6 +10,12 @@ import ProposerPrestation from '@/components/chef/ProposerPrestation'
 import StatusBadge, { OfferBadge } from '@/components/chef/StatusBadge'
 import DatePicker from '@/components/shared/DatePicker'
 import OfferDishes from '@/components/shared/OfferDishes'
+import { Accordeon } from '@/components/sessions/Accordeon'
+import { ChampRecherche } from '@/components/sessions/ChampRecherche'
+import { ResumeFiltres } from '@/components/sessions/BarreSessions'
+import { Surligne } from '@/components/sessions/Surligne'
+import { correspond, useFiltresListe } from '@/lib/sessions/liste'
+import { track } from '@/lib/analytics'
 import OfferDishesPicker, {
   EMPTY_CHOICE,
   countDishes,
@@ -59,22 +66,65 @@ const errorText = (error: unknown, fallback: string) =>
     ? (MESSAGES[(error.body as { code?: string } | null)?.code ?? ''] ?? fallback)
     : fallback
 
-export default function ChefOffersPage() {
-  const quotes = useChefQuotes()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+/** Ce que la recherche lit d'une demande : ce que la ligne affiche, références comprises. */
+const textesCherches = (q: Quote) => [
+  q.title,
+  q.client?.name,
+  q.reference,
+  q.booking?.reference,
+  q.address.city,
+  q.address.postalCode,
+]
 
-  const all = quotes.data ?? []
-  // À répondre : aucune offre en attente, rien de conclu.
+export default function ChefOffersPage() {
+  // `useSearchParams` (la recherche vit dans `?q=`) demande une frontière Suspense.
+  return (
+    <Suspense fallback={null}>
+      <OffresSurMesure />
+    </Suspense>
+  )
+}
+
+function OffresSurMesure() {
+  const quotes = useChefQuotes()
+  const [filtres, changer] = useFiltresListe()
+  const recherche = filtres.recherche
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Une seule ligne dépliée dans toute la page (refonte du 01/12).
+  const [ouverte, setOuverte] = useState<string | null>(null)
+  const fermer = useCallback(() => setOuverte(null), [])
+  const ligne = (id: string) => ({
+    ouvert: ouverte === id,
+    basculer: () => setOuverte((o) => (o === id ? null : id)),
+    fermer,
+  })
+
+  const donnees = quotes.data
+  // La recherche porte sur les trois listes et le suivi ; le composeur ouvert reste ouvert.
+  const all = useMemo(
+    () => (donnees ?? []).filter((q) => correspond(textesCherches(q), recherche)),
+    [donnees, recherche],
+  )
+  const actif = recherche.trim() !== ''
+  // À répondre : aucune offre en attente, rien de conclu. La plus ancienne d'abord.
   /* `closed` n'apparaît dans aucune des deux listes : la maison a classé la
      demande, il n'y a plus rien à chiffrer ni à attendre. */
-  const toAnswer = all.filter((q) => ['submitted', 'in_review', 'declined'].includes(q.status))
+  const toAnswer = all
+    .filter((q) => ['submitted', 'in_review', 'declined'].includes(q.status))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const confirmed = all.filter((q) => q.status === 'accepted')
   // Une offre attend le client : on montre ses plats et l'avertissement allergie.
   const waiting = all.filter((q) => q.status === 'quoted' && (q.activeOffer?.dishes?.length ?? 0) > 0)
-  const selected = toAnswer.find((q) => q.id === selectedId) ?? null
+  const selected = (donnees ?? []).find((q) => q.id === selectedId && ['submitted', 'in_review', 'declined'].includes(q.status)) ?? null
   const offers = all
     .flatMap((quote) => quote.offers.map((offer) => ({ quote, offer })))
     .sort((a, b) => b.offer.createdAt.localeCompare(a.offer.createdAt))
+
+  const composer = (quote: Quote) => {
+    track('offre_composer', { depuis: 'liste' })
+    setOuverte(null)
+    setSelectedId(quote.id)
+  }
 
   return (
     <ChefPage
@@ -84,24 +134,42 @@ export default function ChefOffersPage() {
       <div className="space-y-5">
         <ApprovalGate quoi="Vos réponses aux demandes partent" />
 
-        <div className="flex justify-end">
-          <ProposerPrestation />
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {(donnees?.length ?? 0) > 0 && (
+              <ChampRecherche
+                valeur={recherche}
+                changer={(r) => changer({ recherche: r })}
+                placeholder="Titre, client, référence, ville…"
+                ecran="offres"
+                className="w-full sm:w-80"
+              />
+            )}
+            <div className="ml-auto">
+              <ProposerPrestation />
+            </div>
+          </div>
+          {actif && (
+            <ResumeFiltres
+              n={toAnswer.length + waiting.length + confirmed.length}
+              mot="demande"
+              actif
+              effacer={() => changer({ recherche: '' })}
+            />
+          )}
         </div>
 
-        <Card title={`Demandes à traiter (${toAnswer.length})`}>
+        <Card title={`À traiter (${toAnswer.length})`}>
           {quotes.isPending ? (
-            // Deux demandes en grille, comme `RequestItem` : titre + détail, pastilles, action.
-            <SkeletonGroup className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {[0, 1].map((i) => (
-                <div key={i} className="rounded-2xl border border-transparent p-4">
-                  <Skeleton className="h-6 w-2/3" />
-                  <Skeleton className="mt-1 h-4 w-1/2" />
-                  <div className="mt-3 flex gap-1.5">
-                    <Skeleton className="h-6 w-20 rounded-full" />
-                    <Skeleton className="h-6 w-16 rounded-full" />
+            // Des lignes repliées, comme `RequestItem` : titre, infos, action.
+            <SkeletonGroup className="space-y-4">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-4">
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-5 w-1/2" />
+                    <Skeleton className="h-4 w-3/4" />
                   </div>
-                  <Skeleton className="mt-3 h-5 w-full" />
-                  <Skeleton className="mt-4 h-10 w-36 rounded-full" />
+                  <Skeleton className="h-9 w-28 rounded-full" />
                 </div>
               ))}
             </SkeletonGroup>
@@ -115,14 +183,22 @@ export default function ChefOffersPage() {
               </button>
             </div>
           ) : toAnswer.length === 0 ? (
-            <Empty text="Aucune demande personnalisée à traiter pour le moment." />
+            <Empty
+              text={
+                actif
+                  ? `Aucune demande à traiter ne correspond à « ${recherche.trim()} ».`
+                  : 'Aucune demande personnalisée à traiter pour le moment.'
+              }
+            />
           ) : (
-            <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ul className={LISTE}>
               {toAnswer.map((quote) => (
                 <RequestItem
                   key={quote.id}
                   quote={quote}
-                  onCompose={() => setSelectedId(quote.id)}
+                  {...ligne(quote.id)}
+                  recherche={recherche}
+                  onCompose={() => composer(quote)}
                 />
               ))}
             </ul>
@@ -135,23 +211,9 @@ export default function ChefOffersPage() {
 
         {waiting.length > 0 && (
           <Card title={`En attente du client (${waiting.length})`}>
-            <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ul className={LISTE}>
               {waiting.map((quote) => (
-                <li key={quote.id} className="rounded-2xl border border-[rgba(31,42,55,0.08)] p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-display text-base font-bold text-navy">{quote.title}</p>
-                      <p className="text-xs text-ink-soft">{quote.client?.name ?? 'Client'}</p>
-                    </div>
-                    {quote.activeOffer && <OfferBadge status={quote.activeOffer.status} />}
-                  </div>
-                  <OfferDishes
-                    dishes={quote.activeOffer?.dishes ?? []}
-                    allergy={quote.activeOffer?.allergy}
-                    viewer="chef"
-                    talkHref={`/espace-chef/messagerie?quote=${quote.id}`}
-                  />
-                </li>
+                <WaitingItem key={quote.id} quote={quote} {...ligne(quote.id)} recherche={recherche} />
               ))}
             </ul>
           </Card>
@@ -159,9 +221,9 @@ export default function ChefOffersPage() {
 
         {confirmed.length > 0 && (
           <Card title={`Prestations confirmées (${confirmed.length})`}>
-            <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ul className={LISTE}>
               {confirmed.map((quote) => (
-                <ConfirmedItem key={quote.id} quote={quote} />
+                <ConfirmedItem key={quote.id} quote={quote} {...ligne(quote.id)} recherche={recherche} />
               ))}
             </ul>
           </Card>
@@ -169,7 +231,13 @@ export default function ChefOffersPage() {
 
         <Card title="Suivi de mes offres">
           {offers.length === 0 ? (
-            <Empty text="Vous n’avez pas encore envoyé d’offre." />
+            <Empty
+              text={
+                actif
+                  ? `Aucune offre ne correspond à « ${recherche.trim()} ».`
+                  : 'Vous n’avez pas encore envoyé d’offre.'
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[620px]">
@@ -197,9 +265,81 @@ export default function ChefOffersPage() {
   )
 }
 
+/** Les lignes collent aux bords de la carte : la carte donne le titre, la liste le reste. */
+const LISTE = '-mx-5 -mb-5 divide-y divide-[var(--line)] border-t border-[var(--line)] lg:-mx-6 lg:-mb-6'
+
+type Ligne = { ouvert: boolean; basculer: () => void; fermer: () => void; recherche: string }
+
+const ilYA = (iso: string) => {
+  const jours = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  return jours <= 0 ? 'reçue aujourd’hui' : jours === 1 ? 'reçue hier' : `reçue il y a ${jours} j`
+}
+
+const quandDemande = (quote: Quote) =>
+  quote.desiredDate
+    ? `${dayLabel(quote.desiredDate)}${quote.timeSlot ? `, ${SLOT_LABEL[quote.timeSlot].split(' (')[0].toLowerCase()}` : ''}`
+    : 'date libre'
+
+/** Le titre d'une ligne, son statut, et ce qu'on lit replié. */
+function Entete({
+  titre,
+  recherche,
+  statut,
+  children,
+}: {
+  titre: string
+  recherche: string
+  statut: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="font-display text-base font-bold text-navy">
+          <Surligne texte={titre} recherche={recherche} />
+        </span>
+        {statut}
+      </p>
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-mid">{children}</p>
+    </>
+  )
+}
+
+const Point = () => <span aria-hidden className="text-ink-soft">·</span>
+
+/** Les allergies restent visibles repliées : c'est une information de sécurité. */
+function Allergies({ liste }: { liste: string[] }) {
+  return (
+    <>
+      {liste.map((a) => (
+        <span
+          key={a}
+          className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700"
+        >
+          <AlertTriangle className="h-3 w-3" aria-hidden />
+          {a}
+        </span>
+      ))}
+    </>
+  )
+}
+
+function Detail({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+      {items.map(([label, valeur]) => (
+        <div key={label} className="contents">
+          <dt className="text-ink-soft">{label}</dt>
+          <dd className="font-semibold text-navy">{valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /* ── Une demande à traiter ────────────────────────────────────────────────── */
 
-function RequestItem({ quote, onCompose }: { quote: Quote; onCompose: () => void }) {
+function RequestItem({ quote, onCompose, recherche, ...ligne }: { quote: Quote; onCompose: () => void } & Ligne) {
   const decline = useDeclineQuote()
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
@@ -207,113 +347,196 @@ function RequestItem({ quote, onCompose }: { quote: Quote; onCompose: () => void
   const lastDeclined = quote.status === 'declined' ? quote.offers.find((o) => o.status === 'declined') : null
 
   return (
-    <li className="rounded-2xl border border-[rgba(31,42,55,0.08)] p-4 flex flex-col">
-      <div className="flex items-start justify-between gap-3">
+    <Accordeon
+      {...ligne}
+      accent={!lastDeclined}
+      entete={
+        <Entete
+          titre={quote.title}
+          recherche={recherche}
+          statut={
+            <StatusBadge tone={lastDeclined ? 'danger' : 'warning'}>
+              {lastDeclined ? 'Offre refusée' : 'À répondre'}
+            </StatusBadge>
+          }
+        >
+          <span>
+            <Surligne texte={quote.client?.name ?? 'Client'} recherche={recherche} />
+          </span>
+          <Point />
+          <strong className="font-semibold text-navy">{quandDemande(quote)}</strong>
+          <Point />
+          <span>
+            {quote.persons} pers. · {quote.mealsCount} plats
+          </span>
+          {quote.address.city && (
+            <>
+              <Point />
+              <span>
+                <Surligne texte={quote.address.city} recherche={recherche} />
+              </span>
+            </>
+          )}
+          {quote.budgetCents != null && (
+            <>
+              <Point />
+              <span>budget {centsToEuros(quote.budgetCents)}</span>
+            </>
+          )}
+          {quote.allergies.length > 0 && (
+            <span className="ml-1 inline-flex flex-wrap gap-1">
+              <Allergies liste={quote.allergies} />
+            </span>
+          )}
+        </Entete>
+      }
+      actions={
+        <>
+          <span className="hidden text-xs text-ink-soft sm:inline">{ilYA(quote.createdAt)}</span>
+          <button onClick={onCompose} className="btn btn-outline px-4 py-2 text-xs">
+            {lastDeclined ? 'Nouvelle offre' : 'Composer'}
+          </button>
+        </>
+      }
+    >
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
-          <p className="font-display text-base font-bold text-navy">{quote.title}</p>
-          <p className="text-xs text-ink-soft">
-            {quote.client?.name ?? 'Client'} · reçue le {dayLabel(quote.createdAt)}
-          </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-soft">La demande</p>
+          <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-ink-mid">{quote.brief}</p>
+          {lastDeclined?.declineReason && (
+            <p className="mt-3 rounded-xl bg-cream-soft px-3 py-2 text-[13px] text-ink-mid">
+              <span className="font-semibold text-navy">Le client a refusé votre offre :</span>{' '}
+              {lastDeclined.declineReason}
+            </p>
+          )}
         </div>
-        <StatusBadge tone={lastDeclined ? 'danger' : 'warning'}>
-          {lastDeclined ? 'Offre refusée' : 'À répondre'}
-        </StatusBadge>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <span className="text-xs px-2.5 py-1 rounded-full bg-cream-soft text-navy">{quote.cuisine}</span>
-        <span className="text-xs px-2.5 py-1 rounded-full bg-cream-soft text-navy">{quote.mealsCount} plats</span>
-        {quote.diet.map((d) => (
-          <span key={d} className="text-xs px-2.5 py-1 rounded-full bg-mint text-mint-ink">
-            {d}
-          </span>
-        ))}
-        {quote.allergies.map((a) => (
-          <span key={a} className="text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700">
-            ⚠ {a}
-          </span>
-        ))}
-      </div>
-
-      <p className="mt-3 text-xs text-ink-mid leading-relaxed whitespace-pre-line line-clamp-5">{quote.brief}</p>
-
-      {lastDeclined?.declineReason && (
-        <p className="mt-3 text-xs text-ink-mid bg-cream-soft rounded-xl px-3 py-2">
-          <span className="font-semibold text-navy">Le client a refusé votre offre :</span>{' '}
-          {lastDeclined.declineReason}
-        </p>
-      )}
-
-      <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-cream-soft p-3 text-center">
-        <Mini Icon={Users} label="Personnes" value={`${quote.persons}`} />
-        <Mini
-          Icon={CalendarDays}
-          label={quote.timeSlot ? SLOT_LABEL[quote.timeSlot].split(' (')[0] : 'Date'}
-          value={quote.desiredDate ? dayLabel(quote.desiredDate) : '—'}
-        />
-        <Mini
-          Icon={quote.budgetCents ? Wallet : MapPin}
-          label={quote.budgetCents ? 'Budget' : 'Lieu'}
-          value={quote.budgetCents ? centsToEuros(quote.budgetCents) : (quote.address.city ?? '—')}
-        />
-      </div>
-      {quote.budgetCents != null && quote.address.city && (
-        <p className="mt-2 text-xs text-ink-soft inline-flex items-center gap-1">
-          <MapPin className="w-3 h-3" /> {quote.address.postalCode} {quote.address.city}
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-3 text-xs text-red-700">
-          {error}
-        </p>
-      )}
-
-      {declining ? (
-        <div className="mt-4 space-y-2">
-          <textarea
-            rows={2}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={1000}
-            placeholder="Pourquoi déclinez-vous ? (facultatif, lu par l’équipe Lab’s Food)"
-            className="input-base resize-none text-xs"
+        <div>
+          <Detail
+            items={[
+              ['Cuisine', quote.cuisine],
+              ['Régime', quote.diet.length ? quote.diet.join(', ') : 'Aucun'],
+              ['Allergies', quote.allergies.length ? quote.allergies.join(', ') : 'Aucune déclarée'],
+              [
+                'Adresse',
+                [quote.address.postalCode, quote.address.city].filter(Boolean).join(' ') || '—',
+              ],
+              ['Budget', quote.budgetCents != null ? centsToEuros(quote.budgetCents) : 'Non précisé'],
+              ['Reçue le', dayLabel(quote.createdAt)],
+            ]}
           />
-          <div className="flex gap-3 text-xs">
-            <button
-              disabled={decline.isPending}
-              onClick={() =>
-                decline.mutate(
-                  { quoteId: quote.id, reason: reason.trim() || undefined },
-                  { onError: (cause) => setError(errorText(cause, 'La demande n’a pas pu être déclinée.')) },
-                )
-              }
-              className="font-semibold text-red-700 disabled:opacity-60"
-            >
-              Confirmer : je décline
-            </button>
-            <button onClick={() => setDeclining(false)} className="font-semibold text-ink-mid">
-              Annuler
-            </button>
-          </div>
-          <p className="text-xs text-ink-soft">
-            La demande quittera votre liste : l’équipe la confiera à un autre batch cooker.
-          </p>
+
+          {error && (
+            <p role="alert" className="mt-3 text-xs text-red-700">
+              {error}
+            </p>
+          )}
+
+          {declining ? (
+            <div className="mt-4 space-y-2">
+              <textarea
+                rows={2}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={1000}
+                placeholder="Pourquoi déclinez-vous ? (facultatif, lu par l’équipe Lab’s Food)"
+                className="input-base resize-none text-xs"
+              />
+              <div className="flex gap-3 text-xs">
+                <button
+                  disabled={decline.isPending}
+                  onClick={() =>
+                    decline.mutate(
+                      { quoteId: quote.id, reason: reason.trim() || undefined },
+                      { onError: (cause) => setError(errorText(cause, 'La demande n’a pas pu être déclinée.')) },
+                    )
+                  }
+                  className="font-semibold text-red-700 disabled:opacity-60"
+                >
+                  Confirmer : je décline
+                </button>
+                <button onClick={() => setDeclining(false)} className="font-semibold text-ink-mid">
+                  Annuler
+                </button>
+              </div>
+              <p className="text-xs text-ink-soft">
+                La demande quittera votre liste : l’équipe la confiera à un autre batch cooker.
+              </p>
+            </div>
+          ) : (
+            <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+              <button
+                onClick={() => setDeclining(true)}
+                className="hit font-semibold text-ink-soft hover:text-red-700"
+              >
+                Décliner la demande
+              </button>
+              <Link
+                href={`/espace-chef/messagerie?quote=${quote.id}`}
+                className="font-semibold text-navy underline underline-offset-[3px] hover:text-amber-ink"
+              >
+                Écrire au client
+              </Link>
+            </p>
+          )}
         </div>
-      ) : (
-        <div className="mt-4 flex items-center gap-3">
-          <button onClick={onCompose} className="btn btn-primary flex-1 justify-center text-sm">
-            {lastDeclined ? 'Proposer une nouvelle offre' : 'Composer une offre'} <ArrowRight className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setDeclining(true)}
-            className="hit text-xs font-semibold text-ink-soft hover:text-red-700"
-          >
-            Décliner
-          </button>
-        </div>
-      )}
-    </li>
+      </div>
+    </Accordeon>
+  )
+}
+
+/* ── Une offre en attente du client ───────────────────────────────────────── */
+
+function WaitingItem({ quote, recherche, ...ligne }: { quote: Quote } & Ligne) {
+  const offer = quote.activeOffer
+  return (
+    <Accordeon
+      {...ligne}
+      entete={
+        <Entete titre={quote.title} recherche={recherche} statut={offer && <OfferBadge status={offer.status} />}>
+          <span>
+            <Surligne texte={quote.client?.name ?? 'Client'} recherche={recherche} />
+          </span>
+          <Point />
+          <span>{offer?.proposedDate ? dayLabel(offer.proposedDate) : quandDemande(quote)}</span>
+          <Point />
+          <span>
+            {quote.persons} pers. · {offer?.dishes?.length ?? 0} plats
+          </span>
+          {quote.address.city && (
+            <>
+              <Point />
+              <span>
+                <Surligne texte={quote.address.city} recherche={recherche} />
+              </span>
+            </>
+          )}
+          {offer?.netCents != null && (
+            <>
+              <Point />
+              <span className="font-semibold tabular-nums text-navy">net {centsToEuros(offer.netCents)}</span>
+            </>
+          )}
+          {offer && (
+            <>
+              <Point />
+              <span>valable jusqu’au {dayLabel(offer.validUntil)}</span>
+            </>
+          )}
+          {quote.allergies.length > 0 && (
+            <span className="ml-1 inline-flex flex-wrap gap-1">
+              <Allergies liste={quote.allergies} />
+            </span>
+          )}
+        </Entete>
+      }
+    >
+      <OfferDishes
+        dishes={offer?.dishes ?? []}
+        allergy={offer?.allergy}
+        viewer="chef"
+        talkHref={`/espace-chef/messagerie?quote=${quote.id}`}
+      />
+    </Accordeon>
   )
 }
 
@@ -689,56 +912,82 @@ function Choix({
 
 /* ── Une prestation née d'une offre acceptée ──────────────────────────────── */
 
-function ConfirmedItem({ quote }: { quote: Quote }) {
+function ConfirmedItem({ quote, recherche, ...ligne }: { quote: Quote } & Ligne) {
   const accepted = quote.offers.find((o) => o.status === 'accepted')
+  const quand = quote.booking
+    ? new Date(quote.booking.startsAt).toLocaleString('fr-FR', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Paris',
+      })
+    : null
   return (
-    <li className="rounded-2xl border border-[rgba(31,42,55,0.08)] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-display text-base font-bold text-navy">{quote.title}</p>
-          <p className="text-xs text-ink-soft">
-            {quote.client?.name}
-            {quote.booking?.reference ? ` · ${quote.booking.reference}` : ''}
+    <Accordeon
+      {...ligne}
+      entete={
+        <Entete titre={quote.title} recherche={recherche} statut={<StatusBadge tone="success">Confirmée</StatusBadge>}>
+          <span>
+            <Surligne texte={quote.client?.name ?? 'Client'} recherche={recherche} />
+          </span>
+          {quand && (
+            <>
+              <Point />
+              <strong className="font-semibold text-navy">{quand}</strong>
+            </>
+          )}
+          {quote.address.city && (
+            <>
+              <Point />
+              <span>
+                <Surligne texte={quote.address.city} recherche={recherche} />
+              </span>
+            </>
+          )}
+          {accepted?.netCents != null && (
+            <>
+              <Point />
+              <span className="font-semibold tabular-nums text-navy">net {centsToEuros(accepted.netCents)}</span>
+            </>
+          )}
+          {quote.booking?.reference && (
+            <>
+              <Point />
+              <span className="font-mono text-xs text-ink-soft">
+                <Surligne texte={quote.booking.reference} recherche={recherche} />
+              </span>
+            </>
+          )}
+          {quote.allergies.length > 0 && (
+            <span className="ml-1 inline-flex flex-wrap gap-1">
+              <Allergies liste={quote.allergies} />
+            </span>
+          )}
+        </Entete>
+      }
+    >
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="space-y-1.5 text-[13px] text-ink-mid">
+          <p className="flex items-center gap-2">
+            <MapPin className="h-3.5 w-3.5 text-amber-ink" aria-hidden />
+            {[quote.address.line, quote.address.postalCode, quote.address.city].filter(Boolean).join(', ')}
           </p>
+          {quote.client?.phone && (
+            <p className="flex items-center gap-2">
+              <Phone className="h-3.5 w-3.5 text-amber-ink" aria-hidden /> {quote.client.phone}
+            </p>
+          )}
+          {quote.client?.email && (
+            <p className="flex items-center gap-2">
+              <Mail className="h-3.5 w-3.5 text-amber-ink" aria-hidden /> {quote.client.email}
+            </p>
+          )}
         </div>
-        <StatusBadge tone="success">Confirmée</StatusBadge>
+        {accepted && <OfferDishes dishes={accepted.dishes ?? []} allergy={accepted.allergy} viewer="chef" />}
       </div>
-      <div className="mt-3 space-y-1.5 text-xs text-ink-mid">
-        {quote.booking && (
-          <p className="flex items-center gap-2">
-            <CalendarDays className="w-3.5 h-3.5 text-amber-ink" />
-            {new Date(quote.booking.startsAt).toLocaleString('fr-FR', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              hour: '2-digit',
-              minute: '2-digit',
-              timeZone: 'Europe/Paris',
-            })}
-          </p>
-        )}
-        <p className="flex items-center gap-2">
-          <MapPin className="w-3.5 h-3.5 text-amber-ink" />
-          {[quote.address.line, quote.address.postalCode, quote.address.city].filter(Boolean).join(', ')}
-        </p>
-        {quote.client?.phone && (
-          <p className="flex items-center gap-2">
-            <Phone className="w-3.5 h-3.5 text-amber-ink" /> {quote.client.phone}
-          </p>
-        )}
-        {quote.client?.email && (
-          <p className="flex items-center gap-2">
-            <Mail className="w-3.5 h-3.5 text-amber-ink" /> {quote.client.email}
-          </p>
-        )}
-      </div>
-      {accepted?.netCents != null && (
-        <p className="tabular-nums mt-3 text-sm font-semibold text-navy">Votre net : {centsToEuros(accepted.netCents)}</p>
-      )}
-      {accepted && (
-        <OfferDishes dishes={accepted.dishes ?? []} allergy={accepted.allergy} viewer="chef" />
-      )}
-    </li>
+    </Accordeon>
   )
 }
 
@@ -803,12 +1052,3 @@ function Row({
   )
 }
 
-function Mini({ Icon, label, value }: { Icon: typeof Users; label: string; value: string }) {
-  return (
-    <div>
-      <Icon className="w-3.5 h-3.5 text-amber-ink mx-auto mb-1" />
-      <p className="text-xs font-bold text-navy">{value}</p>
-      <p className="text-xs uppercase tracking-wide text-ink-soft">{label}</p>
-    </div>
-  )
-}

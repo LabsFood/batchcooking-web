@@ -30,6 +30,8 @@ export function AllergyBadge({
     )
   }
   const conflict = reasons.includes('ALLERGEN_CONFLICT')
+  // Réservé en connaissance de cause (29/11) : à savoir, plus à remplacer.
+  const accepte = !conflict && reasons.includes('ALLERGEN_ACKNOWLEDGED')
   return (
     <span className="inline-flex items-center gap-1">
       <span
@@ -38,7 +40,11 @@ export function AllergyBadge({
         }`}
       >
         <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden />
-        {conflict ? 'Plat à remplacer' : 'Allergies non vérifiées'}
+        {conflict
+          ? 'Plat à remplacer'
+          : accepte
+            ? 'Allergène accepté par le client'
+            : 'Allergies non vérifiées'}
       </span>
       <InfoPopover label="Pourquoi ce statut ?">
         {reasons.map((r) => REASON_TEXT[r]).join(' ')}
@@ -54,9 +60,13 @@ interface Candidate {
 }
 
 /**
- * Les plats qu'une allergie déclarée après la validation du menu met en
- * conflit, et leur remplacement. Possible même quand le menu est figé, pour ces
- * plats-là seulement ; l'API revérifie le plat choisi.
+ * Les plats qui contiennent un allergène du client, et leur remplacement. Possible
+ * même quand le menu est figé, pour ces plats-là seulement ; l'API revérifie le plat
+ * choisi.
+ *
+ * Deux cas (29/11) : une allergie déclarée après la validation du menu, le plat est à
+ * remplacer ; un plat réservé en connaissance de cause, il est seulement signalé et
+ * peut être remplacé.
  */
 export function AllergyConflicts({
   booking,
@@ -70,34 +80,58 @@ export function AllergyConflicts({
   const conflicts = booking.allergyConflicts ?? []
   const allergens = useAllergens()
   const label = (code: string) => allergens.find((a) => a.code === code)?.label ?? code
-  if (!conflicts.length) return null
+  const aRemplacer = conflicts.filter((c) => !c.acknowledged)
+  const acceptes = conflicts.filter((c) => c.acknowledged)
+
+  const lignes = (liste: typeof conflicts) =>
+    liste.map((c) => (
+      <ConflictRow
+        key={c.mealId}
+        bookingId={booking.id}
+        side={side}
+        name={booking.meals?.find((m) => m.mealId === c.mealId)?.name ?? 'Un plat'}
+        mealId={c.mealId}
+        allergens={c.allergens.map(label)}
+        options={candidates.filter(
+          (d) =>
+            !booking.meals?.some((m) => m.mealId === d.id) &&
+            !d.allergens.some((a) => c.allergens.includes(a)),
+        )}
+      />
+    ))
+
   return (
-    <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[13px] text-red-900">
-      <p className="flex flex-wrap items-center gap-1 font-semibold">
-        <AlertTriangle className="h-4 w-4" aria-hidden />
-        {conflicts.length > 1 ? 'Des plats sont' : 'Un plat est'} à remplacer
-        <InfoPopover label="Pourquoi remplacer ce plat ?">
-          {side === 'client' ? 'Vous avez' : 'Le client a'} déclaré une allergie après la
-          validation du menu, et ce plat contient l’allergène. Il doit être remplacé ; c’est
-          possible même quand le menu est figé, pour ce plat seulement.
-        </InfoPopover>
-      </p>
-      {conflicts.map((c) => (
-        <ConflictRow
-          key={c.mealId}
-          bookingId={booking.id}
-          side={side}
-          name={booking.meals?.find((m) => m.mealId === c.mealId)?.name ?? 'Un plat'}
-          mealId={c.mealId}
-          allergens={c.allergens.map(label)}
-          options={candidates.filter(
-            (d) =>
-              !booking.meals?.some((m) => m.mealId === d.id) &&
-              !d.allergens.some((a) => c.allergens.includes(a)),
-          )}
-        />
-      ))}
-    </div>
+    <>
+      {aRemplacer.length > 0 && (
+        <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[13px] text-red-900">
+          <p className="flex flex-wrap items-center gap-1 font-semibold">
+            <AlertTriangle className="h-4 w-4" aria-hidden />
+            {aRemplacer.length > 1 ? 'Des plats sont' : 'Un plat est'} à remplacer
+            <InfoPopover label="Pourquoi remplacer ce plat ?">
+              {side === 'client' ? 'Vous avez' : 'Le client a'} déclaré une allergie après la
+              validation du menu, et ce plat contient l’allergène. Il doit être remplacé ; c’est
+              possible même quand le menu est figé, pour ce plat seulement.
+            </InfoPopover>
+          </p>
+          {lignes(aRemplacer)}
+        </div>
+      )}
+      {acceptes.length > 0 && (
+        <div className="space-y-3 rounded-2xl border border-amber/60 bg-amber-soft/60 p-4 text-[13px] text-navy">
+          <p className="flex flex-wrap items-center gap-1 font-semibold">
+            <AlertTriangle className="h-4 w-4 text-amber-ink" aria-hidden />
+            {side === 'client' ? 'Réservé en connaissance de cause' : 'Allergène : le client a été prévenu'}
+            <InfoPopover label="Que veut dire cette alerte ?">
+              {side === 'client' ? 'Vous avez été prévenu' : 'Le client a été prévenu'} que ce
+              plat contient un allergène déclaré, et l’a réservé quand même, par exemple pour
+              une autre personne. Le remplacer reste possible.
+              {side === 'chef' && ' En cas de doute, écrivez-lui avant la session.'}
+            </InfoPopover>
+          </p>
+          {lignes(acceptes)}
+        </div>
+      )}
+    </>
   )
 }
 

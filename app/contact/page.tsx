@@ -1,16 +1,24 @@
 import { pageMetadata } from '@/lib/seo'
 import ContactForm from '@/components/contact/ContactForm'
+import JsonLd from '@/components/seo/JsonLd'
+import { breadcrumb } from '@/lib/structured-data'
 
 export const metadata = pageMetadata({
-  title: 'Contact',
+  title: 'Contact : réserver un batch cooking à domicile',
   description:
-    "Une question sur le batch cooking à domicile, une réservation, une candidature de batch cooker ? Écrivez à l'équipe Lab's Food.",
+    "Une question, une réservation, une envie de rejoindre le réseau ? Écrivez ou appelez l'équipe Lab's Food, du lundi au vendredi de 9 h à 17 h.",
   path: '/contact',
 })
 
 export default function ContactPage() {
   return (
     <div className="page-transition min-h-screen bg-cream pt-24">
+      <JsonLd
+        data={breadcrumb([
+          { name: 'Accueil', path: '/' },
+          { name: 'Contact', path: '/contact' },
+        ])}
+      />
       <section className="relative overflow-hidden bg-navy py-20 text-white lg:py-24">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

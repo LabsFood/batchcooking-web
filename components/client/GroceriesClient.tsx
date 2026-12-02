@@ -141,7 +141,10 @@ export default function GroceriesClient({ bookingId }: { bookingId: string }) {
                   ? ''
                   : g.waitingChefAccount
                     ? 'Le compte de paiement de votre batch cooker n’est pas encore prêt : votre Budget sera réservé dès qu’il le sera. Rien à faire de votre côté.'
-                    : `Le Budget sera réservé le ${when(g.opensAt)}.`}
+                    : new Date(g.opensAt) <= new Date()
+                      ? // Réservée après le Verrouillage : l'empreinte part dans la minute.
+                        'Votre Budget est en cours de réservation sur cette carte.'
+                      : `Le Budget sera réservé le ${when(g.opensAt)}.`}
             </p>
             {(status === 'awaiting_card' || status === 'card_saved' || status === 'hold_failed') && (
               <button type="button" onClick={toCard} disabled={busy} className="btn btn-outline mt-2 text-xs disabled:opacity-50">
@@ -158,8 +161,9 @@ export default function GroceriesClient({ bookingId }: { bookingId: string }) {
               </p>
               <p className="mt-1">
                 {HOLD_FAILURE[g.hold?.failureCode ?? ''] ?? 'La banque a refusé la réservation du Budget.'}{' '}
-                Authentifiez-vous ou changez de carte avant le {when(g.hold?.fixBefore)} ; sans quoi vous
-                ferez les courses vous-même.
+                {g.hold?.fixBefore && new Date(g.hold.fixBefore) > new Date()
+                  ? `Authentifiez-vous ou changez de carte avant le ${when(g.hold.fixBefore)} ; sans quoi vous ferez les courses vous-même.`
+                  : 'Authentifiez-vous ou changez de carte dès maintenant ; sans quoi vous ferez les courses vous-même.'}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" onClick={toCard} disabled={busy} className="btn btn-primary text-xs disabled:opacity-50">
@@ -240,9 +244,29 @@ function Receipts({ bookingId }: { bookingId: string }) {
   const receiptUrl = useGroceryReceiptUrl('client')
   const [contesting, setContesting] = useState<GroceryLine | null>(null)
   const [reason, setReason] = useState('')
+  // MajorD 01/12 : on conteste un seul article du ticket, pas tout le ticket.
+  const [scope, setScope] = useState<'article' | 'line'>('article')
+  const [article, setArticle] = useState('')
+  const [price, setPrice] = useState('')
   const contestIn = useCountdown(g?.contestClosesAt)
   if (!g) return null
   const open = g.contestClosesAt ? new Date(g.contestClosesAt) > new Date() : false
+
+  const priceCents = Math.round(Number(price.replace(',', '.')) * 100)
+  const priceOk =
+    scope === 'line' ||
+    (article.trim() !== '' &&
+      Number.isFinite(priceCents) &&
+      priceCents > 0 &&
+      priceCents <= (contesting?.amountCents ?? 0))
+  const closeContest = () => {
+    setContesting(null)
+    setReason('')
+    setArticle('')
+    setPrice('')
+    setScope('article')
+  }
+  const due = g.dueCents ?? null
 
   const show = (receiptId: string) =>
     receiptUrl.mutate({ bookingId, receiptId }, { onSuccess: ({ url }) => window.open(url, '_blank', 'noopener') })
@@ -252,10 +276,17 @@ function Receipts({ bookingId }: { bookingId: string }) {
       <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy">
         <Receipt className="h-4 w-4 text-amber" aria-hidden /> Tickets : {euros(g.receiptsTotalCents ?? 0)}
         <InfoPopover label="Comment contester une ligne ?">
-          Vous avez 48 h après le dépôt des tickets pour contester une ligne. Elle est prélevée, puis
-          vous est remboursée si la contestation est fondée.
+          Vous avez 48 h après le dépôt des tickets pour contester un article ou une ligne. Il est
+          prélevé, puis vous est remboursé si la contestation est fondée : seul l’article contesté,
+          jamais le reste du ticket.
         </InfoPopover>
       </p>
+      {!g.capture && due !== null && due !== g.receiptsTotalCents && (
+        <p className="mt-0.5 text-[13px] text-navy">
+          À prélever : <strong className="tabular-nums">{euros(due)}</strong>
+          <span className="text-ink-soft"> (lignes sans ticket non acceptées et contestations fondées retirées)</span>
+        </p>
+      )}
       <p className="mt-0.5 text-[12px] text-ink-soft">
         {g.capture
           ? `${euros(g.capture.cents ?? 0)} prélevés le ${when(g.capture.at)} ; le reste de l’empreinte est libéré.`
@@ -285,10 +316,14 @@ function Receipts({ bookingId }: { bookingId: string }) {
               {line.contestedAt && (
                 <span className="ml-1.5 text-[11px] font-semibold text-amber-deep">
                   {line.decision === 'upheld'
-                    ? `contestation fondée, ${euros(line.refundedCents)} remboursés`
+                    ? line.refundedCents > 0
+                      ? `contestation fondée, ${euros(line.refundedCents)} remboursés`
+                      : `contestation fondée, ${euros(line.upheldCents ?? line.amountCents)} retirés du prélèvement`
                     : line.decision === 'rejected'
                       ? 'contestation rejetée'
-                      : 'contestée, en cours d’examen'}
+                      : line.contestedCents
+                        ? `${euros(line.contestedCents)} contestés, en cours d’examen`
+                        : 'contestée, en cours d’examen'}
                 </span>
               )}
             </span>
@@ -299,7 +334,7 @@ function Receipts({ bookingId }: { bookingId: string }) {
                   J’accepte
                 </button>
               )}
-              {open && !line.contestedAt && (
+              {open && !line.contestedAt && (line.receiptId || line.clientApprovedAt) && (
                 <button type="button" onClick={() => setContesting(line)} className="text-[11px] font-semibold text-red-700 underline-offset-2 hover:underline">
                   Contester
                 </button>
@@ -310,27 +345,67 @@ function Receipts({ bookingId }: { bookingId: string }) {
       </ul>
       <ConfirmDialog
         open={contesting !== null}
-        onClose={() => setContesting(null)}
+        onClose={closeContest}
         onConfirm={() =>
           contesting &&
           reason.trim() &&
+          priceOk &&
           contest.mutate(
-            { bookingId, lineId: contesting.id, reason: reason.trim() },
-            { onSuccess: () => { setContesting(null); setReason('') } },
+            {
+              bookingId,
+              lineId: contesting.id,
+              reason: scope === 'article' ? `${article.trim()} : ${reason.trim()}` : reason.trim(),
+              ...(scope === 'article' && priceCents < contesting.amountCents && { contestedCents: priceCents }),
+            },
+            { onSuccess: closeContest },
           )
         }
         pending={contest.isPending}
         error={contest.isError ? apiMessage(contest.error, 'La contestation n’a pas été enregistrée.') : null}
         title={`Contester « ${contesting?.label ?? ''} » ?`}
-        lead="Lab’s Food examine la ligne avec votre batch cooker."
-        detail={
-          <label className="mt-2 block text-[12px] text-ink-mid">
-            Pourquoi ?
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={1000} className="input-base mt-1 text-sm" />
-          </label>
-        }
-        confirmLabel="Contester la ligne"
-      />
+        lead="Lab’s Food examine la contestation avec votre batch cooker. Si elle est fondée, seul ce que vous contestez vous est remboursé."
+        confirmLabel={scope === 'article' ? 'Contester l’article' : 'Contester la ligne'}
+      >
+        <div className="mt-2 space-y-2 text-[12px] text-ink-mid">
+          <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+            <legend className="sr-only">Que contestez-vous ?</legend>
+            <label className="flex items-center gap-1.5">
+              <input type="radio" name="scope" checked={scope === 'article'} onChange={() => setScope('article')} />
+              Un article du ticket
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="radio" name="scope" checked={scope === 'line'} onChange={() => setScope('line')} />
+              Toute la ligne ({euros(contesting?.amountCents ?? 0)})
+            </label>
+          </fieldset>
+          {scope === 'article' && (
+            <div className="grid grid-cols-[1fr_7rem] gap-2">
+              <label className="block">
+                Article
+                <input value={article} onChange={(e) => setArticle(e.target.value)} maxLength={120} placeholder="Ex. : cuisses de poulet" className="input-base mt-1 text-sm" />
+              </label>
+              <label className="block">
+                Prix (€)
+                <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="4,50" className="input-base mt-1 text-sm tabular-nums" />
+              </label>
+            </div>
+          )}
+          {scope === 'article' && price !== '' && !priceOk && article.trim() !== '' && (
+            <p className="text-red-700">Le prix doit être compris entre 0,01 € et {euros(contesting?.amountCents ?? 0)}.</p>
+          )}
+          <div>
+            <span className="flex items-center gap-1">
+              <label htmlFor="contest-reason">Pourquoi ?</label>
+              <InfoPopover label="Qu’est-ce qui reste conforme à ma liste ?" icon="help">
+                Le ticket ne porte pas votre nom : il doit correspondre à votre liste validée. Si
+                le format demandé n’existe pas (150 g de riz), votre batch cooker prend le plus
+                proche ; si un produit manque, un équivalent. Ces deux cas ne se contestent pas.
+              </InfoPopover>
+            </span>
+            <textarea id="contest-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={800} className="input-base mt-1 text-sm" />
+          </div>
+        </div>
+      </ConfirmDialog>
     </div>
   )
 }

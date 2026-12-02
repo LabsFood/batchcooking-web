@@ -9,7 +9,7 @@ export default function CookieSettingsLink() {
       <button
         type="button"
         onClick={openCookieSettings}
-        className="text-left text-sm text-cream-soft/65 hover:text-terra transition-colors"
+        className="text-left text-sm text-white hover:text-terra transition-colors"
       >
         Gérer mes cookies
       </button>

@@ -1,87 +1,98 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { motion, useInView } from 'framer-motion'
+import { useRef } from 'react'
+import { MapPin, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
-import { ArrowRight, BadgeCheck, Home, ShieldCheck } from 'lucide-react'
-import { fadeUpInView } from '@/lib/motion'
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   « Partout en France » — refonte du 26/11.
-
-   La vraie carte (Google Maps, chargée paresseusement) dans un cadre de la
-   charte, et à côté ce qu'elle veut dire : à domicile, certifiés, agréés.
-   La carte est un décor cliquable ; tout ce qu'elle dit est dans le texte.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-const FAITS = [
-  {
-    Icon: Home,
-    titre: 'Chez vous, à domicile',
-    texte: 'Le batch cooker se déplace avec son matériel et cuisine dans votre cuisine.',
-  },
-  {
-    Icon: BadgeCheck,
-    titre: 'Certifiés et assurés',
-    texte: 'Chaque batch cooker est vérifié, formé à l’hygiène et couvert par une assurance.',
-  },
-  {
-    Icon: ShieldCheck,
-    titre: 'Agréé Services à la Personne',
-    texte: 'N° SAP100715036 — 50 % de crédit d’impôt sur chaque session.',
-  },
-]
 
 export default function ServiceArea() {
+  const ref = useRef(null)
+  const inView = useInView(ref, { once: true, margin: '-80px' })
+
   return (
-    <section className="section-padding section-cream relative overflow-hidden">
+    <section ref={ref} className="section-padding section-cream relative overflow-hidden">
       <div className="container-xl">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-20">
-          {/* ── La carte, la vraie ─────────────────────────────────── */}
-          {/* slow-out : la carte se pose en 240 ms */}
-          <motion.div
-            {...fadeUpInView()}
-            className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-[var(--line)] shadow-[0_30px_70px_-30px_rgba(31,42,55,0.35)] lg:aspect-auto lg:h-[460px]"
-          >
-            {/* En absolu : h-full seul ne vaut rien dans un cadre sans hauteur fixe. */}
+        <motion.div
+          initial={{ opacity: 0, y: 32, filter: 'blur(8px)' }}
+          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="text-center max-w-2xl mx-auto mb-12"
+        >
+          <p className="eyebrow mb-5 justify-center">Zone d&apos;intervention</p>
+          <h2 className="h-section">
+            Lab&apos;s Food intervient <span className="accent">partout en France.</span>
+          </h2>
+          {/* Les zones où des batch cookers interviennent déjà, nommées (audit
+              SEO du 02/12). À tenir à jour à chaque nouvelle ville. */}
+          <p className="text-ink-mid mt-5 leading-relaxed">
+            Nos batch cookers sont déjà sur la Côte d&apos;Azur, à Monaco et à Montpellier.
+            Ailleurs, indiquez votre région : vous verrez qui peut venir chez vous.
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }}
+          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-6 max-w-6xl mx-auto"
+        >
+          {/* Map */}
+          <div className="relative rounded-3xl overflow-hidden shadow-[0_30px_70px_-30px_rgba(31,42,55,0.35)] border border-[rgba(31,42,55,0.06)] aspect-[4/3] lg:aspect-auto lg:min-h-[420px]">
             <iframe
               src="https://www.google.com/maps?q=France&z=5&output=embed&hl=fr"
-              className="absolute inset-0 h-full w-full"
+              className="absolute inset-0 w-full h-full"
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              title="Zone d'intervention Lab's Food — France entière"
+              title="Zone d'intervention Lab's Food — France"
             />
-          </motion.div>
+            {/* Floating badge */}
+            <div className="absolute top-4 left-4 bg-paper rounded-2xl px-3.5 py-2.5 shadow-[0_10px_30px_-10px_rgba(31,42,55,0.3)] border border-[rgba(31,42,55,0.06)] flex items-center gap-2.5 max-w-[220px]">
+              <span className="relative flex w-2.5 h-2.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-amber/60 animate-ping" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-navy leading-tight">France</p>
+              </div>
+            </div>
+          </div>
 
-          {/* ── Ce que la carte veut dire ──────────────────────────── */}
-          <motion.div {...fadeUpInView(0.08)}>
-            <h2 className="h-section mb-5">Partout en France, chez vous.</h2>
-            <p className="mb-9 max-w-xl leading-relaxed text-ink-mid">
-              Les premiers batch cookers cuisinent sur la Côte d&apos;Azur, et le réseau
-              grandit dans toute la France. Indiquez vos dates et votre région : vous verrez
-              qui peut venir chez vous.
-            </p>
+          {/* Cities + CTA */}
+          <div className="bg-navy text-white rounded-3xl p-6 lg:p-8 relative overflow-hidden flex flex-col">
+            <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber/25 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-mint/15 blur-3xl pointer-events-none" />
 
-            <ul className="space-y-6">
-              {FAITS.map(({ Icon, titre, texte }) => (
-                <li key={titre} className="flex gap-4">
-                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-amber-soft">
-                    <Icon className="h-5 w-5 text-amber-deep" aria-hidden />
-                  </span>
-                  <div>
-                    <p className="mb-1 font-semibold text-navy">{titre}</p>
-                    <p className="text-sm leading-relaxed text-ink-mid">{texte}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="relative flex h-full flex-col">
+              <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber mb-3 inline-flex items-center gap-1.5">
+                <MapPin className="w-3 h-3" /> Partout en France
+              </p>
+              <h3 className="font-display text-2xl font-bold leading-tight">
+                Un batch cooker près de chez vous.
+              </h3>
+              <p className="mt-4 text-sm leading-relaxed text-white/80">
+                Indiquez vos dates et votre région : vous verrez les batch cookers qui peuvent
+                venir cuisiner chez vous.
+              </p>
 
-            <Link href="/menu" className="btn btn-navy mt-10">
-              Trouver un batch cooker
-              <ArrowRight className="icon-arrow h-4 w-4" />
-            </Link>
-          </motion.div>
-        </div>
+              <Link href="/menu" className="btn btn-amber mt-8 self-start">
+                Trouver un batch cooker
+                <ArrowRight className="icon-arrow w-4 h-4" />
+              </Link>
+
+              <Link
+                href="/faq"
+                className="mt-auto pt-6 inline-flex items-center gap-2 text-xs font-semibold text-amber hover:text-white transition-colors"
+              >
+                Une question sur votre zone ?
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   )

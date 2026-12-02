@@ -53,13 +53,17 @@ export interface WeekChef {
   id: string
   displayName: string
   city: string | null
+  /** Le rayon d'intervention de « Ma vitrine » ; absent d'une API antérieure au 26/11. */
+  serviceRadiusKm?: number | null
   regionCode: string | null
   badges: string[]
   sessionsDone: number
+  /** Plus affiché depuis le 26/11 (retour de recette). */
   newcomer: boolean
   avatarUrl: string | null
-  /** `null` tant qu'il n'y a pas d'avis : le module est hors MVP. */
+  /** La moyenne des avis publiés, `null` sous 3 avis (un seul 5 ★ ne fait pas « 5,0 »). */
   rating: number | null
+  /** Les avis publiés ; `null` sur une API antérieure au module d'avis. */
   reviewCount: number | null
   /** Vide : le champ existe, l'API ne le remplit pas encore (BLK-17). */
   languages: string[]
@@ -85,7 +89,10 @@ export interface WeekCard {
   /** Les régimes que **tous** les plats respectent. C'est là-dessus qu'on filtre. */
   coveredDiets: string[]
   shoppingIncluded: boolean
-  /** En centimes, avant commission. `null` quand aucune offre n'est configurée. */
+  /**
+   * La formule la moins chère, seule : sans forfait courses (02/12). En
+   * centimes, avant commission. `null` quand aucune offre n'est configurée.
+   */
   sessionFromCents: number | null
   afterTaxCreditCents: number | null
   /** `null` : aucun créneau configuré — disponible sur demande. */
@@ -267,10 +274,16 @@ export interface PublicServiceOffer {
   shoppingFeeCents: number
   /** Plats de la formule, nombre fixe. `null` : au choix (offres d'avant le 19/11). */
   mealsIncluded?: number | null
+  /** Personnes et portions comprises, prix d'une de plus (29/11). */
+  supplements?: import('@/lib/offres/supplements').OfferSupplements
   /** Prix + forfait courses quand il les fait. Calculé par l'API depuis le 21/11. */
   clientPriceCents?: number
   /** Ce total après crédit d'impôt, connecté ou pas. Depuis le 21/11. */
   afterTaxCreditCents?: number
+  /** La formule seule après crédit d'impôt, sans le forfait courses (02/12). */
+  formulaAfterTaxCreditCents?: number
+  /** Le forfait courses après crédit d'impôt, `0` sans courses faites (02/12). */
+  shoppingFeeAfterTaxCreditCents?: number
 }
 
 export interface ChefPublic extends WeekChef {
