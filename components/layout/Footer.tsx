@@ -111,7 +111,7 @@ export default function Footer() {
 
         <div className="container-xl relative">
           {/* Middle : Contact + Links */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-white/10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 py-14 border-b border-white/10">
             {/* Contact */}
             <div className="lg:col-span-4">
               <Logo variant="white" size="lg" className="mb-8" />
