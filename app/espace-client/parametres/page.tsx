@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import CityField from '@/components/chef/application/CityField'
+import PhoneField from '@/components/shared/PhoneField'
 import { useRouter } from 'next/navigation'
 import { useUser } from '@clerk/nextjs'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
@@ -188,9 +189,8 @@ function Compte({ me, firstName, lastName }: { me: MeProfile; firstName: string;
             <input type="email" value={me.user.email} readOnly disabled className="input-base" />
             <p className="text-xs text-ink-soft mt-1.5">C’est votre identifiant de connexion : il ne se modifie pas ici.</p>
           </Field>
-          <Field label="Téléphone">
-            <input type="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="+33 6 XX XX XX XX" className="input-base" />
-          </Field>
+          {/* L'indicatif se choisit (France, Monaco +377…), comme à la candidature. */}
+          <PhoneField label="Téléphone" value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} />
           <Field label="Adresse de la session">
             <input value={form.addressStreet} onChange={set('addressStreet')} autoComplete="street-address" placeholder="15 rue de la Paix" className="input-base" />
           </Field>

@@ -145,8 +145,11 @@ export function requiredDocuments(v: {
 
 // ── Validation ──────────────────────────────────────────────────────────────
 
-/** Code postal métropolitain : 01000 à 95999 (Corse incluse via 20xxx). */
-const POSTCODE_METRO = /^(?:0[1-9]|[1-8]\d|9[0-5])\d{3}$/
+/**
+ * Code postal métropolitain : 01000 à 95999 (Corse incluse via 20xxx), et
+ * 98000, Monaco, servi comme la France (02/12).
+ */
+const POSTCODE_METRO = /^(?:(?:0[1-9]|[1-8]\d|9[0-5])\d{3}|98000)$/
 
 /** SIRET : 14 chiffres + clé de Luhn. */
 export function isValidSiret(raw: string): boolean {
@@ -196,7 +199,7 @@ const identitySchema = z.object({
    * Le champ porte déjà le E.164 : c'est `PhoneField` qui compose l'indicatif
    * et le numéro. L'API n'impose aucun pays — vérifié le 06/10, une
    * candidature avec +34, +1 ou +237 ne se fait reprocher que son code postal.
-   * Seule l'adresse doit être en France métropolitaine.
+   * Seule l'adresse doit être en France métropolitaine ou à Monaco.
    */
   phone: z
     .string()
@@ -209,7 +212,7 @@ const identitySchema = z.object({
     .string()
     .trim()
     .regex(/^\d{5}$/, 'Le code postal compte 5 chiffres.')
-    .regex(POSTCODE_METRO, 'Nous intervenons en France métropolitaine uniquement.'),
+    .regex(POSTCODE_METRO, 'Nous intervenons en France métropolitaine et à Monaco uniquement.'),
   city: z.string().trim().min(2, 'Indiquez votre ville.'),
 })
 
@@ -537,7 +540,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
  * reste on garde le message brut, qui vaut mieux qu'un « échec » muet.
  */
 const FIELD_MESSAGE: Record<string, string> = {
-  'address.postcode': 'Nous intervenons en France métropolitaine uniquement : ce code postal n’est pas couvert.',
+  'address.postcode': 'Nous intervenons en France métropolitaine et à Monaco uniquement : ce code postal n’est pas couvert.',
   'identity.email': 'Cet email ne semble pas valide.',
   'identity.phone': 'Ce numéro de téléphone ne semble pas valide.',
   'company.siret': 'Ce SIRET n’est pas valide. Il compte 14 chiffres : vérifiez la saisie.',

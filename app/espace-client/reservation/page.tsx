@@ -249,11 +249,17 @@ function ReservationFlow() {
   const [moyen, setMoyen] = useState<RequestPaymentMethod>('cb')
   const carte = useStartBookingCard()
   const apiFetch = useApiFetch()
+  /*
+   * Monaco (98000) se paie par carte uniquement (02/12) : l'avance immédiate et
+   * le CESU sont des dispositifs français, pour un domicile en France. L'API
+   * refuse aussi ces moyens pour une adresse à Monaco.
+   */
+  const aMonaco = postcode.trim() === '98000'
   const offerts: RequestPaymentMethod[] = moyens.data
     ? [
         ...(moyens.data.card ? (['cb'] as const) : []),
-        ...(moyens.data.urssaf ? (['avance_immediate'] as const) : []),
-        ...(moyens.data.cesu ? (['cesu'] as const) : []),
+        ...(moyens.data.urssaf && !aMonaco ? (['avance_immediate'] as const) : []),
+        ...(moyens.data.cesu && !aMonaco ? (['cesu'] as const) : []),
       ]
     : []
   const reservable = moyens.data?.card !== false
@@ -869,6 +875,13 @@ function ReservationFlow() {
                           </label>
                         )
                       })}
+                      {aMonaco && (
+                        <p className="pt-1 text-sm leading-relaxed text-ink-mid">
+                          À Monaco, le paiement se fait par carte bancaire uniquement :
+                          l’avance immédiate et les titres CESU sont réservés à une
+                          adresse en France.
+                        </p>
+                      )}
                       <p className="flex items-start gap-2 pt-1 text-xs leading-relaxed text-ink-soft">
                         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                         Une carte est enregistrée dans tous les cas (CGV, article 7.2) :

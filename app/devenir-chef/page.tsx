@@ -390,7 +390,7 @@ function ApplicationForm({
                   </div>
                 </Group>
 
-                <Group legend="Votre adresse" hint="Adresse de votre domicile ou de votre entreprise, en France métropolitaine.">
+                <Group legend="Votre adresse" hint="Adresse de votre domicile ou de votre entreprise, en France métropolitaine ou à Monaco.">
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-[160px_minmax(0,1fr)]">
                     <TextField
                       className="sm:col-span-2"
