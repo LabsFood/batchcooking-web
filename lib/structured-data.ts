@@ -69,6 +69,10 @@ function website() {
     '@id': WEBSITE_ID,
     url: SITE_URL,
     name: SITE_NAME,
+    // Les graphies que tapent les internautes, pour que Google relie le nom
+    // du site à ces recherches. Invisibles à l'écran : partout ailleurs, le
+    // nom reste « Lab's Food » (dérogation de MajorD du 02/12, audit SEO).
+    alternateName: ['Labs Food', 'LabsFood'],
     inLanguage: 'fr-FR',
     publisher: { '@id': ORGANIZATION_ID },
   }
@@ -181,5 +185,23 @@ export function breadcrumb(trail: Array<{ name: string; path: string }>) {
       name: step.name,
       item: new URL(step.path, SITE_URL).toString(),
     })),
+  }
+}
+
+/**
+ * La fondatrice, déclarée sur « À propos » : un contenu signé par une personne
+ * identifiée qui connaît le métier pèse davantage (audit SEO du 02/12). Les
+ * valeurs reprennent ce que la page affiche, rien de plus.
+ */
+export function founderGraph() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${SITE_URL}/a-propos#ivy`,
+    name: 'Ivy Siyaptze',
+    jobTitle: 'Fondatrice',
+    image: `${SITE_URL}/shapeIvy_transparent.png`,
+    worksFor: { '@id': ORGANIZATION_ID },
+    url: `${SITE_URL}/a-propos`,
   }
 }

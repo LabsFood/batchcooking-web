@@ -53,16 +53,6 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: [
-    'batch cooking',
-    'batch cooking à domicile',
-    'batch cooker',
-    'chef à domicile',
-    'cuisinier à domicile',
-    'service à la personne',
-    'crédit d’impôt service à la personne',
-    'meal prep',
-  ],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
@@ -92,7 +82,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    url: SITE_URL,
+    // Même valeur que le canonical de l'accueil, pour que les deux sortent à l'identique.
+    url: '/',
     type: 'website',
     locale: 'fr_FR',
     siteName: SITE_NAME,

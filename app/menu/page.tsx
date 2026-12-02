@@ -1,13 +1,25 @@
 import { pageMetadata } from '@/lib/seo'
 import MenuClient from './MenuClient'
+import JsonLd from '@/components/seo/JsonLd'
+import { breadcrumb } from '@/lib/structured-data'
 
 export const metadata = pageMetadata({
-  title: 'Les cartes de nos batch cookers',
+  title: 'Menus et batch cookers près de chez vous',
   description:
-    "Les cartes des batch cookers Lab's Food : filtrez par dates, région ou régime, choisissez votre batch cooker, puis vos plats.",
+    "Choisissez votre batch cooker et vos plats de la semaine. Filtrez par date, région ou régime. Batch cooking à domicile, 50 % de crédit d'impôt.",
   path: '/menu',
 })
 
 export default function MenuPage() {
-  return <MenuClient />
+  return (
+    <>
+      <JsonLd
+        data={breadcrumb([
+          { name: 'Accueil', path: '/' },
+          { name: 'Menus', path: '/menu' },
+        ])}
+      />
+      <MenuClient />
+    </>
+  )
 }

@@ -49,7 +49,7 @@ export default function Concept() {
               <div className="relative col-span-3 row-span-3 rounded-2xl overflow-hidden">
                 <Image
                   src="https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop"
-                  alt="Batch cooking — préparation des repas"
+                  alt="Batch cooking à domicile : préparation des repas de la semaine"
                   fill
                   sizes="(min-width: 1024px) 360px, 60vw"
                   className="object-cover hover:scale-105 transition-transform duration-700"
