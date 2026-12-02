@@ -275,9 +275,10 @@ function ProfileForm({
 
         <Card title="Niveau d’épice" Icon={Flame}>
           {/*
-            Un choix parmi cinq, dit en mots. Les piments en émoji ne se dessinent
-            pas pareil d'un système à l'autre, et cinq d'affilée ne tenaient pas
-            dans la case sur un téléphone.
+            Un choix parmi cinq : autant de piments que le cran, puis le mot.
+            Les piments sont dessinés ici (et non en émoji, qui change d'un
+            système à l'autre) et se chevauchent pour tenir à cinq dans la case
+            d'un téléphone.
           */}
           <div role="radiogroup" aria-label="Niveau d’épice" className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {SPICE_LABELS.map((label, i) => {
@@ -294,7 +295,7 @@ function ProfileForm({
                     on ? 'bg-navy text-white' : 'bg-cream-soft text-ink-mid hover:bg-cream-deep'
                   }`}
                 >
-                  <span className="font-display text-lg font-bold leading-none tabular-nums">{n}</span>
+                  <Peppers count={n} on={on} />
                   <span className="mt-1 text-xs leading-tight">{label}</span>
                 </button>
               )
@@ -313,6 +314,34 @@ function ProfileForm({
         </Card>
       </section>
     </div>
+  )
+}
+
+/**
+ * Rangée de piments du niveau d'épice. Dessin maison (le jeu d'icônes n'a pas
+ * de piment), identique sur tous les systèmes ; couleurs éclaircies sur le
+ * fond marine de la case choisie.
+ */
+function Peppers({ count, on }: { count: number; on: boolean }) {
+  const body = on ? '#F97066' : '#D92D20'
+  const cap = on ? '#6CE9A6' : '#2E7D5B'
+  return (
+    <span className="flex h-[22px] items-end" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <svg
+          key={i}
+          viewBox="0 0 12 24"
+          className={`h-[22px] w-[11px] shrink-0 -rotate-12 ${i > 0 ? '-ml-0.5' : ''}`}
+        >
+          <path d="M6.2 1.2C6 2.6 6.4 3.6 7.6 4.4" fill="none" stroke={cap} strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M3.2 6.2C3.6 4.4 8.6 4.2 9 6.2C7.2 7 5 7 3.2 6.2Z" fill={cap} />
+          <path
+            d="M3.3 6.4C2.6 11 3.2 15.6 4.8 19.2C5.9 21.7 7.6 23.2 9.6 23.2C8.2 20.4 8.8 14.4 8.9 6.4C7 7.3 5.1 7.3 3.3 6.4Z"
+            fill={body}
+          />
+        </svg>
+      ))}
+    </span>
   )
 }
 
