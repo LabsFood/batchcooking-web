@@ -1,19 +1,9 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { useRef } from 'react'
+import { motion, useInView } from 'framer-motion'
 import { Leaf, Clock, Smile, TrendingDown } from 'lucide-react'
 import Image from 'next/image'
-import { fadeUpInView } from '@/lib/motion'
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   « Le batch cooking, réinventé chez vous » — remis au propre le 26/11.
-
-   Une seule photo — une gamelle de la semaine, le produit lui-même — à la
-   place du collage de banque d'images (le batch cooker en tenue illustre
-   l'étape 4 de « Comment ça marche »). En face,
-   deux paragraphes courts alignés à gauche, puis les quatre piliers en
-   grille. Rien d'autre.
-   ───────────────────────────────────────────────────────────────────────────── */
 
 const PILLARS = [
   {
@@ -39,57 +29,94 @@ const PILLARS = [
 ]
 
 export default function Concept() {
+  const ref = useRef(null)
+  const isInView = useInView(ref, { once: true, margin: '-80px' })
+
   return (
-    <section id="concept" className="section-padding section-paper relative overflow-hidden">
+    <section id="concept" className="section-padding section-paper relative overflow-hidden" ref={ref}>
       <div className="container-xl">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* ── Notre batch cooker, en tenue ───────────────────────── */}
-          {/* slow-out : la photo se pose en 240 ms */}
-          <motion.div {...fadeUpInView()} className="lg:col-span-5">
-            <div className="relative mx-auto aspect-[3/4] max-w-md overflow-hidden rounded-3xl shadow-[0_40px_80px_-40px_rgba(31,42,55,0.45)]">
-              <Image
-                src="/images/gamelles/gamelle-a02.jpg"
-                alt="Gamelle de la semaine : riz, haricots, poulet et brocoli"
-                fill
-                sizes="(min-width: 1024px) 40vw, (min-width: 640px) 28rem, 100vw"
-                className="object-cover"
-              />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20 items-center">
+
+          {/* ── Image collage ──────────────────────────────────────── */}
+          <motion.div
+            initial={{ opacity: 0, x: -40, filter: 'blur(8px)' }}
+            whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            className="relative"
+          >
+            <div className="grid grid-cols-5 grid-rows-5 gap-3 h-[520px]">
+              <div className="relative col-span-3 row-span-3 rounded-2xl overflow-hidden">
+                <Image
+                  src="https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop"
+                  alt="Batch cooking — préparation des repas"
+                  fill
+                  sizes="(min-width: 1024px) 360px, 60vw"
+                  className="object-cover hover:scale-105 transition-transform duration-700"
+                />
+              </div>
+              <div className="relative col-span-2 row-span-3 rounded-2xl overflow-hidden">
+                <Image
+                  src="https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&auto=format&fit=crop"
+                  alt="Ingrédients frais"
+                  fill
+                  sizes="(min-width: 1024px) 240px, 40vw"
+                  className="object-cover hover:scale-105 transition-transform duration-700"
+                />
+              </div>
+              <div className="relative col-span-5 row-span-2 rounded-2xl overflow-hidden">
+                <Image
+                  src="https://images.unsplash.com/photo-1466637574441-749b8f19452f?w=900&auto=format&fit=crop"
+                  alt="Cuisinier à domicile"
+                  fill
+                  sizes="(min-width: 1024px) 600px, 100vw"
+                  className="object-cover hover:scale-105 transition-transform duration-700"
+                />
+              </div>
             </div>
           </motion.div>
 
-          {/* ── Le concept, puis les quatre piliers ────────────────── */}
+          {/* ── Text content ───────────────────────────────────────── */}
           <motion.div
-            // slow-out : se pose en 240 ms
-            {...fadeUpInView(0.08)}
-            className="lg:col-span-7"
+            initial={{ opacity: 0, x: 40, filter: 'blur(8px)' }}
+            whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
           >
-            <h2 className="h-section mb-6">Le batch cooking, chez vous.</h2>
-            <p className="mb-4 max-w-xl leading-relaxed text-ink-mid">
+            <p className="eyebrow mb-5">Notre concept</p>
+            <h2 className="h-section mb-6">
+              Le batch cooking,<br />
+              <span className="accent">chez vous.</span>
+            </h2>
+            <p className="text-ink-mid leading-relaxed mb-5 text-justify">
               Un batch cooker vient chez vous, cuisine tous vos repas de la semaine en une seule
               session, range tout et vous laisse une cuisine propre. Il ne reste qu&apos;à ouvrir
               le frigo.
             </p>
-            <p className="mb-10 max-w-xl leading-relaxed text-ink-mid">
+            <p className="text-ink-mid leading-relaxed mb-10 text-justify">
               Familles, jeunes mamans, sportifs, séniors, végétariens : vous indiquez vos
               allergies, vos goûts et votre régime, et chaque menu est pensé pour vous.
             </p>
 
-            <div className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2">
+            {/* Pillars */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-7">
               {PILLARS.map((pillar, i) => {
                 const Icon = pillar.icon
                 return (
                   <motion.div
                     key={pillar.title}
-                    // slow-out : chaque pilier se pose en 240 ms, décalé de 80 ms
-                    {...fadeUpInView(i * 0.08)}
+                    initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
+                    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ delay: 0.2 + i * 0.1, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     className="flex gap-4"
                   >
-                    <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-amber-soft">
-                      <Icon className="h-5 w-5 text-amber-deep" aria-hidden />
+                    <div className="w-11 h-11 rounded-full bg-[rgba(217,105,65,0.1)] flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-5 h-5 text-terra" />
                     </div>
                     <div>
-                      <p className="mb-1 font-semibold text-navy">{pillar.title}</p>
-                      <p className="text-sm leading-relaxed text-ink-mid">{pillar.description}</p>
+                      <p className="text-navy font-semibold mb-1">{pillar.title}</p>
+                      <p className="text-ink-mid text-sm leading-relaxed">{pillar.description}</p>
                     </div>
                   </motion.div>
                 )
