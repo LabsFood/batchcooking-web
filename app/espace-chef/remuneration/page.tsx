@@ -1,6 +1,7 @@
 'use client'
 
 import GroceriesStatementCard from '@/components/chef/GroceriesStatementCard'
+import RibCard from '@/components/chef/RibCard'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -431,7 +432,8 @@ function PayoutMode() {
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
                   Stripe vérifie votre identité et vos coordonnées bancaires.
-                  Lab’s Food ne les conserve pas.
+                  Un souci avec Stripe ? Déposez le RIB de votre entreprise
+                  ci-dessous : Lab’s Food pourra vous payer par virement.
                 </p>
               </>
             )}
@@ -502,6 +504,8 @@ function PayoutMode() {
             )}
           </Card>
         </div>
+
+        <RibCard />
 
         <GroceriesStatementCard />
 

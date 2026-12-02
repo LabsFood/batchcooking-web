@@ -41,9 +41,16 @@ const ETAPES: Record<
   },
   payouts: {
     titre: 'Virements Stripe',
-    texte: 'Le compte qui reçoit vos paiements.',
+    texte: 'Le compte qui reçoit vos paiements par carte.',
     href: '/espace-chef/remuneration',
     action: 'Ouvrir',
+  },
+  // MajorD 02/12 : le RIB de l'entreprise, indépendant de Stripe. `#rib` ouvre la carte.
+  bank_account: {
+    titre: 'RIB de mon entreprise',
+    texte: 'Pour les virements CESU et avance immédiate, et si Stripe bloque.',
+    href: '/espace-chef/remuneration#rib',
+    action: 'Déposer',
   },
   service_offer: {
     titre: 'Ma première formule',
@@ -168,7 +175,7 @@ export default function MiseEnRoute() {
 
       <div className="mt-6 border-t border-[var(--line)] pt-5">
         <Segments etats={etats} />
-        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {data.steps.map((step, i) => {
             const e = ETAPES[step.code]
             const suivante = etats[i] === 'en-cours'
