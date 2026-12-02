@@ -307,7 +307,7 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
                 {firstName} n’a pas terminé l’activation de ses moyens de paiement. Écrivez-lui : vous pourrez régler
                 ici dès que ce sera fait.
               </p>
-              <Link href="/espace-client/messages" className="btn btn-primary mt-4 text-xs">
+              <Link href={`/espace-client/messages?booking=${data.bookingId}`} className="btn btn-primary mt-4 text-xs">
                 Écrire à {firstName}
               </Link>
             </div>

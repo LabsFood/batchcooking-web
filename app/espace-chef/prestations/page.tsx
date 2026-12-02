@@ -1110,7 +1110,7 @@ function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 de la prestation — jamais son numéro avant les 48 h qui précèdent.
               </p>
               <Link
-                href="/espace-chef/messagerie"
+                href={`/espace-chef/messagerie?booking=${m.id}`}
                 className="btn btn-outline mt-3 w-full justify-center text-xs"
               >
                 Ouvrir la messagerie

@@ -773,7 +773,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           </div>
 
           <Link
-            href="/espace-client/messages"
+            href={`/espace-client/messages?booking=${b.id}`}
             className="flex items-center gap-3 rounded-2xl border border-mint-deep/40 bg-mint/40 p-4 transition-colors hover:bg-mint/60"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint-deep/20 text-mint-ink">
