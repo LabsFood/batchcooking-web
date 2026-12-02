@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import { Select } from '@base-ui/react/select'
-import { ArrowUpDown, Check, ChevronDown, Filter, LayoutGrid, List, Search, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, Filter, LayoutGrid, List } from 'lucide-react'
+import { ChampRecherche } from '@/components/sessions/ChampRecherche'
 import { bookingStatusTone } from '@/lib/api/bookings'
 import type { Vue } from '@/lib/chef/vue'
 import {
@@ -25,7 +25,8 @@ import { cn } from '@/lib/utils'
    grisée, pour qu'on sache qu'elle existe. La bascule n'a que ses icônes : leur
    nom est dans `aria-label` et `title`.
 
-   La touche « / » place le curseur dans la recherche, hors d'un champ déjà actif.
+   Le champ de recherche (et sa touche « / ») est `ChampRecherche`, partagé avec
+   les offres sur-mesure.
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** Le point de couleur d'une étiquette : la famille d'état de la prestation. */
@@ -71,73 +72,19 @@ export function BarreSessions({
   /** Pour les événements : `sessions` (client) ou `prestations` (batch cooker). */
   ecran: 'sessions' | 'prestations'
 }) {
-  const recherche = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    const touche = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
-      const cible = e.target as HTMLElement | null
-      if (cible?.closest('input, textarea, select, [contenteditable="true"]')) return
-      e.preventDefault()
-      recherche.current?.focus()
-    }
-    window.addEventListener('keydown', touche)
-    return () => window.removeEventListener('keydown', touche)
-  }, [])
-
-  // On ne trace que l'usage, jamais le texte tapé.
-  const cherche = useRef(false)
-  const saisir = (valeur: string) => {
-    if (valeur.trim() && !cherche.current) {
-      cherche.current = true
-      track('liste_recherche', { ecran })
-    }
-    changer({ recherche: valeur })
-  }
-
   const statutCourant = filtres.statut ?? TOUS
   const libelleStatut =
     filtres.statut === A_FAIRE ? 'À faire' : (filtres.statut ?? 'Tous les statuts')
 
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <div className="relative w-full lg:w-auto lg:min-w-0 lg:flex-1">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
-          aria-hidden
-        />
-        <input
-          ref={recherche}
-          type="search"
-          value={filtres.recherche}
-          onChange={(e) => saisir(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Rechercher"
-          aria-keyshortcuts="/"
-          maxLength={80}
-          className="input-base h-11 w-full pl-9 pr-10 [&::-webkit-search-cancel-button]:appearance-none"
-        />
-        {filtres.recherche ? (
-          <button
-            type="button"
-            onClick={() => {
-              changer({ recherche: '' })
-              recherche.current?.focus()
-            }}
-            aria-label="Effacer la recherche"
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft hover:bg-cream-soft hover:text-navy"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        ) : (
-          <kbd
-            aria-hidden
-            className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--line-strong)] px-1.5 text-[11px] font-medium text-ink-soft sm:block"
-          >
-            /
-          </kbd>
-        )}
-      </div>
+      <ChampRecherche
+        valeur={filtres.recherche}
+        changer={(recherche) => changer({ recherche })}
+        placeholder={placeholder}
+        ecran={ecran}
+        className="w-full lg:w-auto lg:min-w-0 lg:flex-1"
+      />
 
       <Select.Root
         value={statutCourant}

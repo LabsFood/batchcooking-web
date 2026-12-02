@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, Check, Loader2, Mail, MapPin, Phone, Send, X } from 'lucide-react'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
@@ -11,6 +11,10 @@ import StatusBadge, { OfferBadge } from '@/components/chef/StatusBadge'
 import DatePicker from '@/components/shared/DatePicker'
 import OfferDishes from '@/components/shared/OfferDishes'
 import { Accordeon } from '@/components/sessions/Accordeon'
+import { ChampRecherche } from '@/components/sessions/ChampRecherche'
+import { ResumeFiltres } from '@/components/sessions/BarreSessions'
+import { Surligne } from '@/components/sessions/Surligne'
+import { correspond, useFiltresListe } from '@/lib/sessions/liste'
 import { track } from '@/lib/analytics'
 import OfferDishesPicker, {
   EMPTY_CHOICE,
@@ -62,8 +66,29 @@ const errorText = (error: unknown, fallback: string) =>
     ? (MESSAGES[(error.body as { code?: string } | null)?.code ?? ''] ?? fallback)
     : fallback
 
+/** Ce que la recherche lit d'une demande : ce que la ligne affiche, références comprises. */
+const textesCherches = (q: Quote) => [
+  q.title,
+  q.client?.name,
+  q.reference,
+  q.booking?.reference,
+  q.address.city,
+  q.address.postalCode,
+]
+
 export default function ChefOffersPage() {
+  // `useSearchParams` (la recherche vit dans `?q=`) demande une frontière Suspense.
+  return (
+    <Suspense fallback={null}>
+      <OffresSurMesure />
+    </Suspense>
+  )
+}
+
+function OffresSurMesure() {
   const quotes = useChefQuotes()
+  const [filtres, changer] = useFiltresListe()
+  const recherche = filtres.recherche
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Une seule ligne dépliée dans toute la page (refonte du 01/12).
   const [ouverte, setOuverte] = useState<string | null>(null)
@@ -74,7 +99,13 @@ export default function ChefOffersPage() {
     fermer,
   })
 
-  const all = quotes.data ?? []
+  const donnees = quotes.data
+  // La recherche porte sur les trois listes et le suivi ; le composeur ouvert reste ouvert.
+  const all = useMemo(
+    () => (donnees ?? []).filter((q) => correspond(textesCherches(q), recherche)),
+    [donnees, recherche],
+  )
+  const actif = recherche.trim() !== ''
   // À répondre : aucune offre en attente, rien de conclu. La plus ancienne d'abord.
   /* `closed` n'apparaît dans aucune des deux listes : la maison a classé la
      demande, il n'y a plus rien à chiffrer ni à attendre. */
@@ -84,7 +115,7 @@ export default function ChefOffersPage() {
   const confirmed = all.filter((q) => q.status === 'accepted')
   // Une offre attend le client : on montre ses plats et l'avertissement allergie.
   const waiting = all.filter((q) => q.status === 'quoted' && (q.activeOffer?.dishes?.length ?? 0) > 0)
-  const selected = toAnswer.find((q) => q.id === selectedId) ?? null
+  const selected = (donnees ?? []).find((q) => q.id === selectedId && ['submitted', 'in_review', 'declined'].includes(q.status)) ?? null
   const offers = all
     .flatMap((quote) => quote.offers.map((offer) => ({ quote, offer })))
     .sort((a, b) => b.offer.createdAt.localeCompare(a.offer.createdAt))
@@ -103,8 +134,29 @@ export default function ChefOffersPage() {
       <div className="space-y-5">
         <ApprovalGate quoi="Vos réponses aux demandes partent" />
 
-        <div className="flex justify-end">
-          <ProposerPrestation />
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {(donnees?.length ?? 0) > 0 && (
+              <ChampRecherche
+                valeur={recherche}
+                changer={(r) => changer({ recherche: r })}
+                placeholder="Titre, client, référence, ville…"
+                ecran="offres"
+                className="w-full sm:w-80"
+              />
+            )}
+            <div className="ml-auto">
+              <ProposerPrestation />
+            </div>
+          </div>
+          {actif && (
+            <ResumeFiltres
+              n={toAnswer.length + waiting.length + confirmed.length}
+              mot="demande"
+              actif
+              effacer={() => changer({ recherche: '' })}
+            />
+          )}
         </div>
 
         <Card title={`À traiter (${toAnswer.length})`}>
@@ -131,7 +183,13 @@ export default function ChefOffersPage() {
               </button>
             </div>
           ) : toAnswer.length === 0 ? (
-            <Empty text="Aucune demande personnalisée à traiter pour le moment." />
+            <Empty
+              text={
+                actif
+                  ? `Aucune demande à traiter ne correspond à « ${recherche.trim()} ».`
+                  : 'Aucune demande personnalisée à traiter pour le moment.'
+              }
+            />
           ) : (
             <ul className={LISTE}>
               {toAnswer.map((quote) => (
@@ -139,6 +197,7 @@ export default function ChefOffersPage() {
                   key={quote.id}
                   quote={quote}
                   {...ligne(quote.id)}
+                  recherche={recherche}
                   onCompose={() => composer(quote)}
                 />
               ))}
@@ -154,7 +213,7 @@ export default function ChefOffersPage() {
           <Card title={`En attente du client (${waiting.length})`}>
             <ul className={LISTE}>
               {waiting.map((quote) => (
-                <WaitingItem key={quote.id} quote={quote} {...ligne(quote.id)} />
+                <WaitingItem key={quote.id} quote={quote} {...ligne(quote.id)} recherche={recherche} />
               ))}
             </ul>
           </Card>
@@ -164,7 +223,7 @@ export default function ChefOffersPage() {
           <Card title={`Prestations confirmées (${confirmed.length})`}>
             <ul className={LISTE}>
               {confirmed.map((quote) => (
-                <ConfirmedItem key={quote.id} quote={quote} {...ligne(quote.id)} />
+                <ConfirmedItem key={quote.id} quote={quote} {...ligne(quote.id)} recherche={recherche} />
               ))}
             </ul>
           </Card>
@@ -172,7 +231,13 @@ export default function ChefOffersPage() {
 
         <Card title="Suivi de mes offres">
           {offers.length === 0 ? (
-            <Empty text="Vous n’avez pas encore envoyé d’offre." />
+            <Empty
+              text={
+                actif
+                  ? `Aucune offre ne correspond à « ${recherche.trim()} ».`
+                  : 'Vous n’avez pas encore envoyé d’offre.'
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[620px]">
@@ -203,7 +268,7 @@ export default function ChefOffersPage() {
 /** Les lignes collent aux bords de la carte : la carte donne le titre, la liste le reste. */
 const LISTE = '-mx-5 -mb-5 divide-y divide-[var(--line)] border-t border-[var(--line)] lg:-mx-6 lg:-mb-6'
 
-type Ligne = { ouvert: boolean; basculer: () => void; fermer: () => void }
+type Ligne = { ouvert: boolean; basculer: () => void; fermer: () => void; recherche: string }
 
 const ilYA = (iso: string) => {
   const jours = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
@@ -216,11 +281,23 @@ const quandDemande = (quote: Quote) =>
     : 'date libre'
 
 /** Le titre d'une ligne, son statut, et ce qu'on lit replié. */
-function Entete({ titre, statut, children }: { titre: string; statut: ReactNode; children: ReactNode }) {
+function Entete({
+  titre,
+  recherche,
+  statut,
+  children,
+}: {
+  titre: string
+  recherche: string
+  statut: ReactNode
+  children: ReactNode
+}) {
   return (
     <>
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="font-display text-base font-bold text-navy">{titre}</span>
+        <span className="font-display text-base font-bold text-navy">
+          <Surligne texte={titre} recherche={recherche} />
+        </span>
         {statut}
       </p>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-mid">{children}</p>
@@ -262,7 +339,7 @@ function Detail({ items }: { items: [string, ReactNode][] }) {
 
 /* ── Une demande à traiter ────────────────────────────────────────────────── */
 
-function RequestItem({ quote, onCompose, ...ligne }: { quote: Quote; onCompose: () => void } & Ligne) {
+function RequestItem({ quote, onCompose, recherche, ...ligne }: { quote: Quote; onCompose: () => void } & Ligne) {
   const decline = useDeclineQuote()
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
@@ -276,13 +353,16 @@ function RequestItem({ quote, onCompose, ...ligne }: { quote: Quote; onCompose: 
       entete={
         <Entete
           titre={quote.title}
+          recherche={recherche}
           statut={
             <StatusBadge tone={lastDeclined ? 'danger' : 'warning'}>
               {lastDeclined ? 'Offre refusée' : 'À répondre'}
             </StatusBadge>
           }
         >
-          <span>{quote.client?.name ?? 'Client'}</span>
+          <span>
+            <Surligne texte={quote.client?.name ?? 'Client'} recherche={recherche} />
+          </span>
           <Point />
           <strong className="font-semibold text-navy">{quandDemande(quote)}</strong>
           <Point />
@@ -292,7 +372,9 @@ function RequestItem({ quote, onCompose, ...ligne }: { quote: Quote; onCompose: 
           {quote.address.city && (
             <>
               <Point />
-              <span>{quote.address.city}</span>
+              <span>
+                <Surligne texte={quote.address.city} recherche={recherche} />
+              </span>
             </>
           )}
           {quote.budgetCents != null && (
@@ -404,20 +486,30 @@ function RequestItem({ quote, onCompose, ...ligne }: { quote: Quote; onCompose: 
 
 /* ── Une offre en attente du client ───────────────────────────────────────── */
 
-function WaitingItem({ quote, ...ligne }: { quote: Quote } & Ligne) {
+function WaitingItem({ quote, recherche, ...ligne }: { quote: Quote } & Ligne) {
   const offer = quote.activeOffer
   return (
     <Accordeon
       {...ligne}
       entete={
-        <Entete titre={quote.title} statut={offer && <OfferBadge status={offer.status} />}>
-          <span>{quote.client?.name ?? 'Client'}</span>
+        <Entete titre={quote.title} recherche={recherche} statut={offer && <OfferBadge status={offer.status} />}>
+          <span>
+            <Surligne texte={quote.client?.name ?? 'Client'} recherche={recherche} />
+          </span>
           <Point />
           <span>{offer?.proposedDate ? dayLabel(offer.proposedDate) : quandDemande(quote)}</span>
           <Point />
           <span>
             {quote.persons} pers. · {offer?.dishes?.length ?? 0} plats
           </span>
+          {quote.address.city && (
+            <>
+              <Point />
+              <span>
+                <Surligne texte={quote.address.city} recherche={recherche} />
+              </span>
+            </>
+          )}
           {offer?.netCents != null && (
             <>
               <Point />
@@ -820,7 +912,7 @@ function Choix({
 
 /* ── Une prestation née d'une offre acceptée ──────────────────────────────── */
 
-function ConfirmedItem({ quote, ...ligne }: { quote: Quote } & Ligne) {
+function ConfirmedItem({ quote, recherche, ...ligne }: { quote: Quote } & Ligne) {
   const accepted = quote.offers.find((o) => o.status === 'accepted')
   const quand = quote.booking
     ? new Date(quote.booking.startsAt).toLocaleString('fr-FR', {
@@ -836,8 +928,10 @@ function ConfirmedItem({ quote, ...ligne }: { quote: Quote } & Ligne) {
     <Accordeon
       {...ligne}
       entete={
-        <Entete titre={quote.title} statut={<StatusBadge tone="success">Confirmée</StatusBadge>}>
-          <span>{quote.client?.name}</span>
+        <Entete titre={quote.title} recherche={recherche} statut={<StatusBadge tone="success">Confirmée</StatusBadge>}>
+          <span>
+            <Surligne texte={quote.client?.name ?? 'Client'} recherche={recherche} />
+          </span>
           {quand && (
             <>
               <Point />
@@ -847,7 +941,9 @@ function ConfirmedItem({ quote, ...ligne }: { quote: Quote } & Ligne) {
           {quote.address.city && (
             <>
               <Point />
-              <span>{quote.address.city}</span>
+              <span>
+                <Surligne texte={quote.address.city} recherche={recherche} />
+              </span>
             </>
           )}
           {accepted?.netCents != null && (
@@ -859,7 +955,9 @@ function ConfirmedItem({ quote, ...ligne }: { quote: Quote } & Ligne) {
           {quote.booking?.reference && (
             <>
               <Point />
-              <span className="font-mono text-xs text-ink-soft">{quote.booking.reference}</span>
+              <span className="font-mono text-xs text-ink-soft">
+                <Surligne texte={quote.booking.reference} recherche={recherche} />
+              </span>
             </>
           )}
           {quote.allergies.length > 0 && (
