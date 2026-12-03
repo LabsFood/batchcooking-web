@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { CalendarPlus, Loader2, X } from 'lucide-react'
 import DatePicker from '@/components/shared/DatePicker'
 import { SlotPicker } from '@/components/shared/TimeField'
@@ -77,10 +78,26 @@ function Formulaire({ onClose }: { onClose: () => void }) {
   const offre = offresActives.find((o) => o.id === offerId)
   const duree = offre?.durationMinutes ?? 0
 
-  const borne = jour ? dayKey(jour) : undefined
-  const creneaux = useOwnSlots(borne, borne, duree)
+  // La fin est exclue par l'API : la journée va jusqu'au lendemain. Avec deux fois
+  // le même jour, la période était vide et aucun créneau ne s'affichait jamais.
+  const creneaux = useOwnSlots(
+    jour ? dayKey(jour) : undefined,
+    jour ? dayKey(new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() + 1)) : undefined,
+    duree,
+  )
 
   const pret = clientId && offerId && debut
+  // Un bouton grisé dit ce qu'il attend.
+  const manque = [
+    !clientId && 'un client',
+    !offerId && 'une formule',
+    offerId && !debut && 'un créneau',
+  ].filter(Boolean)
+  const [aujourdhui] = useState(() => {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d
+  })
 
   function envoyer() {
     if (!pret) return
@@ -191,6 +208,8 @@ function Formulaire({ onClose }: { onClose: () => void }) {
               <DatePicker
                 mode="single"
                 selected={jour}
+                disabled={{ before: aujourdhui }}
+                startMonth={aujourdhui}
                 onSelect={(d: Date | undefined) => {
                   setJour(d)
                   setDebut(null)
@@ -200,6 +219,25 @@ function Formulaire({ onClose }: { onClose: () => void }) {
                 <div className="mt-3">
                   {creneaux.isPending ? (
                     <p className="text-[13px] text-ink-soft">Recherche des créneaux…</p>
+                  ) : creneaux.isError ? (
+                    <p className="text-[13px] text-red-700">
+                      Vos créneaux n’ont pas pu être lus.{' '}
+                      <button
+                        type="button"
+                        onClick={() => creneaux.refetch()}
+                        className="font-semibold underline"
+                      >
+                        Réessayer
+                      </button>
+                    </p>
+                  ) : creneaux.data?.scheduled === false ? (
+                    <p className="text-[13px] text-ink-soft">
+                      Vous n’avez pas encore d’horaires : posez-les dans votre{' '}
+                      <Link href="/espace-chef/agenda" className="font-semibold underline">
+                        agenda
+                      </Link>
+                      .
+                    </p>
                   ) : (creneaux.data?.slots ?? []).length === 0 ? (
                     <p className="text-[13px] text-ink-soft">
                       Aucun créneau libre ce jour-là pour cette durée.
@@ -250,6 +288,12 @@ function Formulaire({ onClose }: { onClose: () => void }) {
           {erreur && (
             <p role="alert" className="text-[13px] leading-relaxed text-red-700">
               {erreur}
+            </p>
+          )}
+
+          {manque.length > 0 && (
+            <p className="text-[13px] text-ink-soft">
+              Pour envoyer, choisissez {manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}.
             </p>
           )}
 
