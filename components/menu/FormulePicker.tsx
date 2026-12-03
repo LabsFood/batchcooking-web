@@ -47,7 +47,7 @@ export function FormulePicker({
           Une formule par ligne, comme une liste de choix : côte à côte dans la
           colonne de la carte, le prix prenait toute la place et le nom se
           cassait mot par mot. Le nom et ce qu'elle comprend à gauche, le prix
-          aligné à droite, et la formule retenue se reconnaît à son cadre marine
+          aligné à droite, et la formule retenue se reconnaît à son cadre ambre
           et à sa coche, pas à un aplat de couleur.
         */
         <div role="radiogroup" aria-label="Formules" className="space-y-2">
@@ -63,7 +63,7 @@ export function FormulePicker({
                 onClick={() => onPick(o)}
                 className={`flex w-full items-start gap-3 rounded-xl border bg-paper px-4 py-3 text-left transition-colors sm:gap-4 ${
                   choisie
-                    ? 'border-navy shadow-[inset_0_0_0_1px_var(--navy)]'
+                    ? 'border-amber shadow-[inset_0_0_0_1px_var(--amber)]'
                     : 'border-[var(--line-strong)] hover:border-[rgba(31,42,55,0.32)]'
                 }`}
               >
@@ -79,7 +79,9 @@ export function FormulePicker({
                   {/* Étroit, le prix passe sous le nom : côte à côte, il l'écrasait. */}
                   <span className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold leading-snug text-navy">{o.name}</span>
+                      <span className="block font-display text-lg font-bold leading-snug text-navy">
+                        {o.name}
+                      </span>
                       {o.mealsIncluded ? (
                         <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
                           {platsLabel(o.mealsIncluded)}
@@ -105,7 +107,7 @@ export function FormulePicker({
                       // forfait courses est une option, dit sur sa propre ligne.
                       apresCredit={offerEuros(offerFormulaAfterTaxCents(o))}
                       total={offerEuros(o.priceCents)}
-                      taille="sm"
+                      taille="md"
                       className="shrink-0 sm:text-right sm:[&>p]:justify-end"
                     />
                   </span>

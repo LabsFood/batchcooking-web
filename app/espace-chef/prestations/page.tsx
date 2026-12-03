@@ -20,6 +20,7 @@ import {
   Lock,
   MapPin,
   Minus,
+  Pencil,
   Plus,
   RotateCcw,
   RotateCw,
@@ -2005,6 +2006,120 @@ function IngredientNameInput({
   )
 }
 
+/** Une ligne de la liste, avec son rayon. */
+type LigneCourses = MissionLine & { aisle: string }
+
+/** Ce que l'API exige d'une ligne pour l'enregistrer. */
+const estComplete = (l: LigneCourses) =>
+  Boolean(l.name.trim() && Number.isFinite(l.qty) && l.unit.trim() && l.aisle.trim())
+
+/** La ligne qu'on modifie, champs ouverts. « Valider » la referme ; l'envoi reste au bouton du bas. */
+function LigneOuverte({
+  ligne: l,
+  rang,
+  units,
+  aisles,
+  onChange,
+  onRetirer,
+  onFermer,
+}: {
+  ligne: LigneCourses
+  rang: number
+  units: { code: string; label: string }[]
+  aisles: { code: string; label: string }[]
+  onChange: (patch: Partial<LigneCourses>) => void
+  onRetirer: () => void
+  onFermer: () => void
+}) {
+  return (
+    <div className="my-2 rounded-xl bg-cream-soft p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full sm:w-auto sm:min-w-48 sm:flex-1">
+          <IngredientNameInput
+            value={l.name}
+            label={`Produit ${rang + 1}`}
+            onChange={(name, aisle) => onChange(aisle ? { name, aisle } : { name })}
+          />
+        </div>
+        {l.unit === TO_TASTE ? (
+          <span className="px-1 text-xs leading-tight text-ink-soft">sans quantité</span>
+        ) : (
+          <input
+            type="number"
+            step="any"
+            min={0}
+            value={Number.isFinite(l.qty) ? l.qty : ''}
+            // Vidé, le champ n'est pas « 0 » : la ligne redevient à compléter.
+            onChange={(e) =>
+              onChange({ qty: e.target.value === '' ? Number.NaN : Number(e.target.value) })
+            }
+            aria-label={`Quantité de ${l.name || 'la ligne'}`}
+            className="input-base w-24 shrink-0 py-2"
+          />
+        )}
+        <select
+          value={l.unit}
+          onChange={(e) =>
+            onChange({
+              unit: e.target.value,
+              // « selon le goût » n'a pas de nombre : l'API le lit comme zéro.
+              ...(e.target.value === TO_TASTE
+                ? { qty: 0 }
+                : // En quittant « selon le goût », la quantité repart vide : pas un « 0 » affiché.
+                  l.unit === TO_TASTE
+                  ? { qty: Number.NaN }
+                  : {}),
+            })
+          }
+          aria-label={`Unité de ${l.name || 'la ligne'}`}
+          className="input-base w-28 shrink-0 py-2"
+        >
+          <option value="">Unité</option>
+          {units.map((u) => (
+            <option key={u.code} value={u.code}>
+              {u.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={l.aisle}
+          onChange={(e) => onChange({ aisle: e.target.value })}
+          aria-label={`Rayon de ${l.name || 'la ligne'}`}
+          className="input-base w-full shrink-0 py-2 sm:w-52"
+        >
+          <option value="">Rayon</option>
+          {aisles.map((a) => (
+            <option key={a.code} value={a.code}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[13px] font-semibold text-ink-mid">
+          <input
+            type="checkbox"
+            checked={!!l.providedByChef}
+            onChange={(e) => onChange({ providedByChef: e.target.checked })}
+            className="h-4 w-4 accent-navy"
+          />
+          J’apporte ce produit
+        </label>
+        <button
+          type="button"
+          onClick={onRetirer}
+          className="btn ml-auto px-3 py-1.5 text-xs text-red-700 hover:bg-red-50"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden /> Retirer
+        </button>
+        <button type="button" onClick={onFermer} className="btn btn-navy px-3 py-1.5 text-xs">
+          <Check className="h-4 w-4" aria-hidden /> Valider
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * La liste, telle qu'on la veut.
  *
@@ -2020,9 +2135,11 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
   const units = useUnits()
   const aisles = useAisles()
 
-  type Row = MissionLine & { aisle: string }
+  type Row = LigneCourses
   const [brouillon, setBrouillon] = useState<Row[] | null>(null)
   const [aRemettre, setARemettre] = useState(false)
+  /** Le rang de la ligne dont les champs sont ouverts (03/12) : les autres se lisent. */
+  const [ouverte, setOuverte] = useState<number | null>(null)
 
   const serveur: Row[] = (query.data?.groups ?? []).flatMap((g) =>
     g.lines.map((l) => ({ ...l, aisle: g.aisle })),
@@ -2052,9 +2169,7 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
     )
   }
 
-  const valides = lignes.filter(
-    (l) => l.name.trim() && Number.isFinite(l.qty) && l.unit.trim() && l.aisle.trim(),
-  )
+  const valides = lignes.filter(estComplete)
   const incompletes = lignes.length - valides.length
   const status = query.data?.status ?? 'preparing'
   // Version finale envoyée, ou date limite passée : on lit et on exporte, on ne corrige plus.
@@ -2115,21 +2230,17 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
         />
       )}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-prose text-[13px] leading-relaxed text-ink-mid">
-          La somme des fiches de courses des plats, au prorata des portions de chaque
-          plat, rangée par rayon.{' '}
-          <strong className="font-semibold text-navy">
-            Vos corrections survivent aux recalculs
-          </strong>{' '}
-          — une ligne retirée reste retirée. « J’apporte » marque un produit que vous
-          avez déjà : il apparaît à part chez le client, sans case à cocher.
-          <InfoPopover label="Que fait « J’apporte » ?">
-            La ligne reste dans votre liste mais le client la voit dans « Apporté par
-            votre batch cooker », sans case à cocher. Pour en apporter toujours les
-            mêmes, déclarez-les dans vos paramètres.
-          </InfoPopover>{' '}
-          Si la liste est déjà envoyée, le client
-          ne voit vos corrections qu’après « Envoyer la mise à jour ».
+        <p className="flex max-w-prose items-center gap-1 text-[13px] leading-relaxed text-ink-mid">
+          {lignes.length} produit{lignes.length > 1 ? 's' : ''}, d’après vos recettes et les
+          portions de chaque plat.
+          <InfoPopover label="Comment marche cette liste ?">
+            Elle additionne les fiches de courses de vos plats. Vos corrections survivent aux
+            recalculs : une ligne retirée reste retirée. « J’apporte » marque un produit que vous
+            avez déjà : le client le voit dans « Apporté par votre batch cooker », sans case à
+            cocher. Pour en apporter toujours les mêmes, déclarez-les dans vos paramètres. Si la
+            liste est déjà envoyée, le client ne voit vos corrections qu’après « Envoyer la mise à
+            jour ».
+          </InfoPopover>
         </p>
         <div className="flex shrink-0 items-center gap-2">
           {query.data?.persons != null && (
@@ -2144,101 +2255,74 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
       {lignes.length === 0 ? (
         <Empty text="Aucune ligne. Les plats de cette prestation n’ont pas de recette renseignée." />
       ) : (
-        <ul className="space-y-2">
+        <ul>
           {parRayon.map(({ l, i }, k) => (
             <li key={i}>
               {(k === 0 || parRayon[k - 1].l.aisle !== l.aisle) && (
-                <p className="mb-1.5 mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-ink first:mt-0">
+                <p
+                  className={`pb-1 text-xs font-semibold uppercase tracking-[0.08em] text-amber-ink ${k === 0 ? '' : 'pt-5'}`}
+                >
                   {aisleLabel(l.aisle, aisles) ?? 'Rayon à choisir'}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-soft p-2">
-              <IngredientNameInput
-                value={l.name}
-                label={`Ingrédient ${i + 1}`}
-                onChange={(name, aisle) => changer(i, aisle ? { name, aisle } : { name })}
-              />
-              {l.optional && <OptionalBadge />}
-              {l.unit === TO_TASTE ? (
-                <span className="w-20 shrink-0 px-1 text-[11px] leading-tight text-ink-soft">
-                  sans quantité
-                </span>
+              {ouverte === i ? (
+                <LigneOuverte
+                  ligne={l}
+                  rang={i}
+                  units={units}
+                  aisles={aisles}
+                  onChange={(patch) => changer(i, patch)}
+                  onRetirer={() => {
+                    setBrouillon(lignes.filter((_, j) => j !== i))
+                    setOuverte(null)
+                  }}
+                  onFermer={() => setOuverte(null)}
+                />
               ) : (
-                <input
-                  type="number"
-                  step="any"
-                  min={0}
-                  value={Number.isFinite(l.qty) ? l.qty : ''}
-                  onChange={(e) => changer(i, { qty: Number(e.target.value) })}
-                  aria-label={`Quantité de ${l.name || 'la ligne'}`}
-                  className="input-base w-20 shrink-0 py-2"
-                />
+                <div className="flex flex-wrap items-center gap-x-3 border-b border-[var(--line)] py-1.5">
+                  <span className="min-w-0 flex-1 py-1">
+                    <span className="block text-sm font-semibold leading-snug text-navy [overflow-wrap:anywhere]">
+                      {l.name.trim() || 'Produit sans nom'}
+                    </span>
+                    {(l.optional ||
+                      (l.edited && !modifie) ||
+                      !estComplete(l) ||
+                      (l.fromDishes?.length ?? 0) > 0) && (
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
+                        {!estComplete(l) && (
+                          <span className="font-semibold text-amber-ink">À compléter</span>
+                        )}
+                        {l.optional && <OptionalBadge />}
+                        {l.edited && !modifie && (
+                          <span className="font-semibold text-amber-ink">Corrigé</span>
+                        )}
+                        {(l.fromDishes?.length ?? 0) > 0 && <span>{l.fromDishes!.join(' · ')}</span>}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-sm tabular-nums text-ink-mid">
+                    {Number.isFinite(l.qty) ? displayQuantity(l.qty, l.unit) : '—'}
+                  </span>
+                  <label className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-mid max-sm:order-last max-sm:w-full">
+                    <input
+                      type="checkbox"
+                      checked={!!l.providedByChef}
+                      onChange={(e) => changer(i, { providedByChef: e.target.checked })}
+                      aria-label={`J’apporte ${l.name || 'cette ligne'}`}
+                      className="h-4 w-4 accent-navy"
+                    />
+                    J’apporte
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setOuverte(i)}
+                    aria-label={`Modifier ${l.name || 'cette ligne'}`}
+                    className="hit flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-cream-soft hover:text-navy"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden />
+                  </button>
+                </div>
               )}
-              <select
-                value={l.unit}
-                onChange={(e) =>
-                  changer(i, {
-                    unit: e.target.value,
-                    // « selon le goût » n'a pas de nombre : l'API le lit comme zéro.
-                    ...(e.target.value === TO_TASTE
-                      ? { qty: 0 }
-                      : // En quittant « selon le goût », la quantité repart vide : pas un « 0 » affiché.
-                        l.unit === TO_TASTE
-                        ? { qty: Number.NaN }
-                        : {}),
-                  })
-                }
-                aria-label={`Unité de ${l.name || 'la ligne'}`}
-                className="input-base w-24 shrink-0 py-2"
-              >
-                <option value="">Unité</option>
-                {units.map((u) => (
-                  <option key={u.code} value={u.code}>
-                    {u.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={l.aisle}
-                onChange={(e) => changer(i, { aisle: e.target.value })}
-                aria-label={`Rayon de ${l.name || 'la ligne'}`}
-                className="input-base w-36 shrink-0 py-2"
-              >
-                <option value="">Rayon</option>
-                {aisles.map((a) => (
-                  <option key={a.code} value={a.code}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-              {l.edited && !modifie && (
-                <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-amber-ink">
-                  corrigée
-                </span>
-              )}
-              <label className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-mid">
-                <input
-                  type="checkbox"
-                  checked={!!l.providedByChef}
-                  onChange={(e) => changer(i, { providedByChef: e.target.checked })}
-                  aria-label={`J’apporte ${l.name || 'cette ligne'}`}
-                />
-                J’apporte
-              </label>
-              <button
-                type="button"
-                onClick={() => setBrouillon(lignes.filter((_, j) => j !== i))}
-                aria-label={`Retirer ${l.name || 'cette ligne'}`}
-                className="hit flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-red-50 hover:text-red-700"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-              {(l.fromDishes?.length ?? 0) > 0 && (
-                <span className="w-full px-1 text-[11px] text-ink-soft">
-                  {l.fromDishes!.join(' · ')}
-                </span>
-              )}
-              </div>
             </li>
           ))}
         </ul>
@@ -2246,12 +2330,13 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
 
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
           setBrouillon([...lignes, { name: '', qty: 1, unit: 'g', aisle: aisles[0]?.code ?? '' }])
-        }
-        className="btn btn-outline mt-3 text-xs"
+          setOuverte(lignes.length)
+        }}
+        className="btn btn-outline mt-4 text-xs"
       >
-        <Plus className="h-3.5 w-3.5" aria-hidden /> Ajouter une ligne
+        <Plus className="h-3.5 w-3.5" aria-hidden /> Ajouter un produit
       </button>
 
       {incompletes > 0 && (
@@ -2273,6 +2358,7 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
               {
                 onSuccess: () => {
                   setBrouillon(null)
+                  setOuverte(null)
                   toast.success('Liste de courses enregistrée')
                 },
                 onError: (e) =>
@@ -2296,7 +2382,10 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
         {modifie && (
           <button
             type="button"
-            onClick={() => setBrouillon(null)}
+            onClick={() => {
+              setBrouillon(null)
+              setOuverte(null)
+            }}
             className="btn btn-outline text-xs"
           >
             Annuler mes changements
@@ -2321,6 +2410,7 @@ function ShoppingEditor({ missionId }: { missionId: string }) {
             onSuccess: () => {
               setARemettre(false)
               setBrouillon(null)
+              setOuverte(null)
               toast.success('Liste remise à son calcul')
             },
             onError: () => toast.error('La remise à zéro a échoué'),

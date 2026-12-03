@@ -75,12 +75,14 @@ export function Prix({
           className={cn(
             'font-display font-bold leading-none tabular-nums',
             CHIFFRE[taille],
-            sombre ? 'text-amber' : 'text-navy',
+            // Orange : le prix que le client paie vraiment (retour du 03/12). Sans
+            // crédit d'impôt (Monaco), le total reste marine : ce n'est pas le même prix.
+            sombre ? 'text-amber' : apresCredit ? 'text-amber-prix' : 'text-navy',
           )}
         >
           {principal}
         </span>
-        <span className={cn('text-xs leading-none', sombre ? 'text-white/65' : 'text-ink-mid')}>
+        <span className={cn('text-xs font-semibold leading-none', sombre ? 'text-white/65' : 'text-ink')}>
           {apresCredit ? 'après crédit d’impôt' : 'avant crédit d’impôt'}
         </span>
       </p>
@@ -119,7 +121,12 @@ export function PrixLigne({
 
   return (
     <span className={cn('inline-flex items-baseline gap-1.5', className)}>
-      <span className={cn('font-semibold tabular-nums', sombre ? 'text-white' : 'text-navy')}>
+      <span
+        className={cn(
+          'font-semibold tabular-nums',
+          sombre ? 'text-white' : apresCredit ? 'text-amber-ink' : 'text-navy',
+        )}
+      >
         {principal}
       </span>
       <span className={cn('text-xs', sombre ? 'text-white/55' : 'text-ink-soft')}>

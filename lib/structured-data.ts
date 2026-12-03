@@ -87,18 +87,22 @@ function service() {
     description:
       'Un batch cooker se déplace chez vous et prépare en une session les repas de votre semaine, avec des produits frais. Prestation de service à la personne éligible au crédit d’impôt de 50 %.',
     provider: { '@id': ORGANIZATION_ID },
-    areaServed: { '@type': 'Country', name: 'France' },
+    // Monaco est un pays, pas une ville de France.
+    areaServed: [
+      { '@type': 'Country', name: 'France' },
+      { '@type': 'Country', name: 'Monaco' },
+    ],
     audience: { '@type': 'Audience', audienceType: 'Particuliers' },
     offers: {
       '@type': 'Offer',
       priceCurrency: 'EUR',
       // Prix plancher d'une session après crédit d'impôt, cohérent avec la
       // promesse affichée sur la home et dans les metadata.
-      price: '50',
+      price: '25',
       priceSpecification: {
         '@type': 'PriceSpecification',
         priceCurrency: 'EUR',
-        minPrice: '50',
+        minPrice: '25',
         valueAddedTaxIncluded: true,
       },
       availability: 'https://schema.org/InStock',

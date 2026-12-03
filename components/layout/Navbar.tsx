@@ -12,16 +12,16 @@ import ReserveButton from '@/components/shared/ReserveButton'
 import { useAuth } from '@/lib/auth-context'
 
 const NAV_LINKS = [
-  // Quatre entrées et l'inscription (retour du 02/12, « trop d'options ») :
-  // l'accueil passe par le logo, À propos et Contact par le pied de page.
+  // L'accueil passe par le logo (retour du 02/12). À propos et Contact, partis
+  // ce jour-là dans le pied de page, reviennent ici le 03/12. Les guides du
+  // blog, eux, n'ont plus leur lien que dans le pied de page (« Nos guides »).
   { label: 'Menu et Tarifs', href: '/menu' },
+  { label: 'À propos', href: '/a-propos' },
   { label: 'FAQ', href: '/faq' },
-  // Le blog (site à part, même marque) : ses guides répondent aux recherches
-  // pratiques, tarifs, crédit d'impôt, villes (audit SEO du 02/12).
-  { label: 'Guides', href: 'https://blog.labsfood.fr/guides/' },
   // Entrée de recrutement : elle ne s'adresse pas aux clients, d'où le
   // traitement visuel distinct (encadré discret) et sa place en fin de liste.
   { label: 'Nous rejoindre', href: '/devenir-chef', kind: 'recruit' as const },
+  { label: 'Contact', href: '/contact' },
 ]
 
 export default function Navbar() {
@@ -76,7 +76,7 @@ export default function Navbar() {
         <div className="container-xl flex h-full items-center justify-between xl:h-auto">
 
           {/* ── Logo ─────────────────────────────────────────────────────── */}
-          <Logo size="md" />
+          <Logo size="md" noel />
 
           {/* ── Desktop Nav ──────────────────────────────────────────────── */}
           <nav className="hidden xl:flex items-center gap-1">

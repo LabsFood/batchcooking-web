@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import BonnetNoel, { useFetes } from '@/components/shared/BonnetNoel'
 
 type LogoProps = {
   variant?: 'default' | 'white' | 'mark-only'
@@ -11,6 +12,8 @@ type LogoProps = {
   href?: string | null
   /** « Batch Cooking » en ambre (barre marine de l'espace chef). */
   accent?: boolean
+  /** Pendant les fêtes, la toque laisse place au bonnet de Noël (barre du haut). */
+  noel?: boolean
 }
 
 const SIZES = {
@@ -25,7 +28,10 @@ export default function Logo({
   className,
   href = '/',
   accent = false,
+  noel = false,
 }: LogoProps) {
+  const fetes = useFetes()
+  const bonnet = noel && fetes
   const { mark, text } = SIZES[size]
   const isWhite = variant === 'white'
 
@@ -44,8 +50,11 @@ export default function Logo({
           className={cn(
             'object-contain',
             isWhite && 'brightness-0 invert',
+            // La toque occupe la moitié haute de l'image.
+            bonnet && '[clip-path:inset(49%_0_0_0)]',
           )}
         />
+        {bonnet && <BonnetNoel />}
       </span>
       {variant !== 'mark-only' && (
         <span className="flex flex-col leading-none">

@@ -1696,7 +1696,11 @@ export default function DishForm({
             hint="Les quatorze allergènes réglementaires. C’est ce que lit un client allergique."
           >
             <div id="dish-allergens" className="space-y-4">
-              <RecipeAllergens dish={allergenDish} options={allergens} />
+              <RecipeAllergens
+                dish={allergenDish}
+                options={allergens}
+                rows={d.ingredients}
+              />
 
               <AddedAllergens
                 options={allergens}
@@ -2327,9 +2331,12 @@ const blocksAllergens = (dish: Dish) =>
 function RecipeAllergens({
   dish,
   options,
+  rows,
 }: {
   dish: Dish | null
   options: { code: string; label: string }[]
+  /** Les lignes à l'écran : « Changer » mène à celle qui apporte l'allergène. */
+  rows: IngredientRow[]
 }) {
   const sources = dish?.allergenSources ?? {}
   const added = new Set(dish?.addedAllergens ?? [])
@@ -2350,6 +2357,14 @@ function RecipeAllergens({
     return [from.join(', '), byChef ? 'ajouté par vous' : ''].filter(Boolean).join(' ; ')
   }
 
+  /* Les lignes qui apportent un allergène, par leur nom : une ligne déjà changée
+     à l'écran mais pas enregistrée n'y est plus, il n'y a donc plus rien à changer. */
+  const lignes = (code: string) =>
+    [...new Set(sources[code] ?? [])].flatMap((nom) => {
+      const i = rows.findIndex((row) => normalise(row.name) === normalise(nom))
+      return i < 0 ? [] : [{ nom, champ: `ingredient-${i}-name` }]
+    })
+
   return (
     <div>
       <p className="mb-1.5 flex items-center gap-1 text-[13px] font-semibold text-navy">
@@ -2364,6 +2379,14 @@ function RecipeAllergens({
           ancien reste affiché jusqu’à ce que Lab’s Food le corrige.
         </InfoPopover>
       </p>
+      {/* La règle se lit sans ouvrir l'aide (retour du 03/12 : « on ne peut pas les modifier »). */}
+      {Object.keys(sources).length > 0 && (
+        <p className="mb-2 text-[13px] leading-relaxed text-ink-mid">
+          Ils viennent de vos ingrédients. Pour en retirer un, changez l’ingrédient qui
+          l’apporte : choisissez-en un autre, ou créez le vôtre (« Levure chimique sans
+          gluten », par exemple). L’allergène part à l’enregistrement.
+        </p>
+      )}
       {!dish ? (
         <p className="text-[13px] text-ink-soft">Affichés après le premier enregistrement.</p>
       ) : (
@@ -2391,6 +2414,20 @@ function RecipeAllergens({
                   {conditional.has(code) && (
                     <span className="rounded-full bg-amber-soft px-2 py-0.5 text-xs font-semibold text-[#8B6200]">
                       si l’ingrédient facultatif est utilisé
+                    </span>
+                  )}
+                  {lignes(code).length > 0 && (
+                    <span className="flex w-full flex-wrap gap-2 pt-1">
+                      {lignes(code).map(({ nom, champ }) => (
+                        <button
+                          key={nom}
+                          type="button"
+                          onClick={() => focusField(champ)}
+                          className="btn btn-outline bg-paper px-3 py-1.5 text-xs"
+                        >
+                          Changer « {nom} »
+                        </button>
+                      ))}
                     </span>
                   )}
                 </li>
@@ -2491,7 +2528,8 @@ function AddedAllergens({
                     {o.label}
                     {computed && (
                       <span id={reason} className="block text-xs text-ink-soft">
-                        Déjà apporté par : {sources[o.code].join(', ')}. Il ne se décoche pas.
+                        Déjà apporté par : {sources[o.code].join(', ')}. Pour le retirer, changez
+                        l’ingrédient.
                       </span>
                     )}
                   </span>

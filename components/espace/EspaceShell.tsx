@@ -165,10 +165,11 @@ export function EspaceSidebar({
             variant="mark-only"
             size="sm"
             href={home}
+            noel
             className="[&_img]:brightness-0 [&_img]:invert"
           />
         ) : (
-          <Logo variant="white" size="sm" href={home} accent={accent} />
+          <Logo variant="white" size="sm" href={home} accent={accent} noel />
         )}
         <button
           type="button"
