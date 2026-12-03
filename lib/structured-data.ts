@@ -205,3 +205,40 @@ export function founderGraph() {
     url: `${SITE_URL}/a-propos`,
   }
 }
+
+/**
+ * Une page ville : le service, et où il est rendu. Lab’s Food est le
+ * prestataire déclaré ; les batch cookers sont listés par la page, pas ici.
+ */
+export function villeGraph(ville: { slug: string; nom: string }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: `Batch cooking à domicile, ${ville.nom}`,
+    serviceType: 'Préparation de repas à domicile',
+    url: new URL(`/menu/${ville.slug}`, SITE_URL).toString(),
+    areaServed: { '@type': ville.slug === 'monaco' ? 'Country' : 'Place', name: ville.nom },
+    provider: { '@id': ORGANIZATION_ID },
+  }
+}
+
+/** La vitrine d'un batch cooker : la personne, son métier, où elle cuisine. */
+export function batchCookerGraph(chef: {
+  displayName: string
+  bio: string | null
+  city: string | null
+  avatarUrl: string | null
+  path: string
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: chef.displayName,
+    jobTitle: 'Batch cooker',
+    description: chef.bio ?? undefined,
+    image: chef.avatarUrl ?? undefined,
+    url: new URL(chef.path, SITE_URL).toString(),
+    address: chef.city ? { '@type': 'PostalAddress', addressLocality: chef.city } : undefined,
+    worksFor: { '@id': ORGANIZATION_ID },
+  }
+}

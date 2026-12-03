@@ -17,6 +17,9 @@ import {
 } from '@/components/menu/ChefMenuBrowser'
 import { moisLabel, weekLabel, type WeekCard } from '@/lib/api/menus'
 import { useDiets } from '@/lib/api/referentials'
+import { ReserverAction } from '@/components/menu/ReserverAction'
+import { vitrinePath } from '@/lib/villes'
+import { useRouter } from 'next/navigation'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes des batch cookers.
@@ -45,6 +48,7 @@ export default function MenuClient() {
   const filters = useMenuFilters()
   const [open, setOpen] = useState<WeekCard | null>(null)
   const [tiroir, setTiroir] = useState(false)
+  const router = useRouter()
   const diets = useDiets([])
   const dietLabel = (code: string) =>
     diets.find((d) => d.code === code)?.label ?? code
@@ -168,7 +172,12 @@ export default function MenuClient() {
                       key={menu.chef.id}
                       menu={menu}
                       index={i}
-                      onOpen={() => setOpen(menu)}
+                      href={vitrinePath(menu.chef)}
+                      onOpen={() => {
+                        const vers = vitrinePath(menu.chef)
+                        if (vers) router.push(vers)
+                        else setOpen(menu)
+                      }}
                       customOrder
                       dietLabel={dietLabel}
                       semaine={filters.mode === 'semaine' ? filters.semaine : undefined}
@@ -212,30 +221,7 @@ export default function MenuClient() {
         menu={open}
         onClose={() => setOpen(null)}
         dietLabel={dietLabel}
-        renderAction={({ menu, selected, close, offer }) => {
-          // La formule d'abord : sans elle, ni créneau ni prix. Puis aucun plat
-          // (à choisir avec le batch cooker), ou exactement ceux qu'elle prévoit.
-          const fixe = offer?.mealsIncluded ?? null
-          const incomplet = fixe != null && selected.length > 0 && selected.length !== fixe
-          return (
-            // La carte se referme : sinon le dialog Radix bloque la modale de connexion.
-            <ReserveButton
-              meals={selected.join(',')}
-              chef={menu.chef.id}
-              offer={offer?.id}
-              disabled={!offer || incomplet}
-              className="text-xs"
-              onClick={close}
-            >
-              {!offer
-                ? 'Choisissez une formule'
-                : incomplet
-                  ? `${selected.length}/${fixe} plats`
-                  : 'Réserver cette session'}
-              <ArrowRight className="icon-arrow h-3.5 w-3.5" />
-            </ReserveButton>
-          )
-        }}
+        renderAction={(ctx) => <ReserverAction {...ctx} />}
       />
     </div>
   )

@@ -49,6 +49,9 @@ export interface ClientProfile {
 export interface ChefProfile {
   id: string
   userId: string
+  /** Sa vitrine publique (`/menu/<citySlug>/<slug>`), voir `vitrinePath`. */
+  slug?: string | null
+  citySlug?: string | null
   displayName: string
   bio?: string | null
   city?: string | null
