@@ -1,3 +1,15 @@
+## [1.10.0](https://github.com/LabsFood/batchcooking-web/compare/v1.9.0...v1.10.0) (2026-12-03)
+
+### Features
+
+* **faq:** nouvelle FAQ client, liens vers les guides du blog ([2b2d6bd](https://github.com/LabsFood/batchcooking-web/commit/2b2d6bd2f2f3544ad41221d885192cb888117fe0))
+* **legal:** filigrane mascotte sur les mentions légales et la politique de confidentialité ([#142](https://github.com/LabsFood/batchcooking-web/issues/142)) ([6a76af1](https://github.com/LabsFood/batchcooking-web/commit/6a76af184d9aeebb9fad8990ebdaa057626ea6ed))
+* **menu:** vitrines publiques des batch cookers et pages villes ([b383e37](https://github.com/LabsFood/batchcooking-web/commit/b383e372129750a19912f458876d151772bbfc16))
+
+### Bug Fixes
+
+* **seo:** vraies dates de modification dans le sitemap ([1249c6c](https://github.com/LabsFood/batchcooking-web/commit/1249c6c7b655dcb6537d32eaa4717531a5c1317b))
+
 ## [1.9.0](https://github.com/LabsFood/batchcooking-web/compare/v1.8.0...v1.9.0) (2026-12-02)
 
 ### Features
