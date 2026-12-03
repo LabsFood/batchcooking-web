@@ -51,7 +51,7 @@ import {
   useRegions,
 } from '@/lib/api/referentials'
 import { REGULATED_ALLERGENS } from '@/lib/recipe-fields'
-import { lieuDuChef } from '@/lib/menu/lieu'
+import { autresZones, lieuDuChef } from '@/lib/menu/lieu'
 import { Prix } from '@/components/shared/Prix'
 import { useChefSlots } from '@/lib/api/bookings'
 import {
@@ -70,6 +70,7 @@ import Link from 'next/link'
  */
 const TRACES_DIETS = new Set(['gluten-free', 'lactose-free'])
 const TRACES_NOTE = 'traces possibles pendant la préparation'
+const TRACES_PHRASE = 'Traces possibles pendant la préparation'
 
 /** Les régimes que calcule la liste commune et ceux que l'on déclare (§4.8). */
 const DIET_LABEL: Record<string, string> = {
@@ -1112,6 +1113,49 @@ function useVu<T extends Element>() {
 }
 
 /**
+ * Ses autres zones d'intervention, sous son nom. La liste de la semaine ne donne
+ * que sa ville et son rayon ; les zones sont sur sa fiche publique, la même que
+ * celle des formules (une seule lecture, quand la carte approche de l'écran).
+ */
+function Zones({
+  chefId,
+  ville,
+  vu,
+  onTout,
+}: {
+  chefId: string
+  ville: string | null
+  vu: boolean
+  /** Ouvre la carte, qui donne la liste complète. */
+  onTout: () => void
+}) {
+  const fiche = useChefPublic(vu ? chefId : undefined)
+  const { villes, reste, regions } = autresZones(fiche.data?.zones ?? [], ville)
+  if (villes.length === 0 && regions.length === 0) return null
+  const lieux = [
+    villes.join(', '),
+    regions.length > 0 ? `${regions.length > 1 ? 'régions' : 'région'} ${regions.join(', ')}` : '',
+  ].filter(Boolean)
+  return (
+    <p className="-mt-1 px-5 pb-3 text-[13px] leading-relaxed text-ink-mid">
+      <span className="font-semibold text-navy">Se déplace aussi :</span> {lieux.join(' · ')}
+      {reste > 0 && (
+        <>
+          {' '}
+          <button
+            type="button"
+            onClick={onTout}
+            className="font-semibold text-amber-ink underline-offset-2 hover:underline"
+          >
+            + {reste} autre{reste > 1 ? 's' : ''} ville{reste > 1 ? 's' : ''}
+          </button>
+        </>
+      )}
+    </p>
+  )
+}
+
+/**
  * Les formules d'un batch cooker, dans sa carte.
  *
  * La liste de la semaine (`/menus/week`) ne donne que son prix le plus bas. Ses
@@ -1160,7 +1204,7 @@ function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
                   <span className="min-w-0 truncate text-sm font-semibold text-navy" title={o.name}>
                     {o.name}
                   </span>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-navy">
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-amber-ink">
                     {apres}
                     <span className="ml-1 text-xs font-normal text-ink-soft">après crédit</span>
                   </span>
@@ -1418,6 +1462,8 @@ export function MenuCard({
           </p>
         </div>
       </header>
+
+      <Zones chefId={menu.chef.id} ville={menu.chef.city} vu={vu} onTout={onOpen} />
 
       <div className="px-5">
         <h3 className="font-display text-lg font-bold leading-tight tracking-[-0.01em] text-navy">
@@ -2028,7 +2074,7 @@ function ChefPanel({ card }: { card: WeekCard }) {
                         >
                           {o.name}
                         </span>
-                        <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-navy">
+                        <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-amber-ink">
                           {apres}
                         </span>
                       </div>
@@ -2118,7 +2164,27 @@ function DishRow({
   const allergenList = useAllergens(REGULATED_ALLERGENS)
   const conditional = new Set(dish.conditionalAllergens ?? [])
   // Les allergènes hors des quatorze (le sarrasin) : un client allergique doit les lire aussi.
-  const customAllergens = dish.customAllergens ?? []
+  const allergenes = [
+    ...dish.allergens.map(
+      (code) =>
+        refLabel(allergenList, code) +
+        (conditional.has(code) ? ' (si l’ingrédient facultatif est utilisé)' : ''),
+    ),
+    ...(dish.customAllergens ?? []),
+  ]
+  // Recettes §4.8 : les régimes calculés d'après les ingrédients quand le calcul
+  // se fait, sinon ceux indiqués par le batch cooker ; puis ceux qu'il déclare
+  // (halal, casher), puis les profils. « Sans gluten » et « sans lactose »
+  // d'abord : le plafond ne doit pas les couper.
+  const regimes = [...(dish.computedDiets ?? dish.diets), ...(dish.declaredDiets ?? [])]
+    .sort((a, b) => Number(TRACES_DIETS.has(b)) - Number(TRACES_DIETS.has(a)))
+    .slice(0, 3)
+  const profils = (dish.profiles ?? []).slice(0, 2)
+  // Dites une seule fois sous les étiquettes (retour du 03/12), jamais supprimées.
+  const notes = [
+    ...(dish.computedDiets?.length ? ['Régimes selon les produits achetés.'] : []),
+    ...(regimes.some((tag) => TRACES_DIETS.has(tag)) ? [`* ${TRACES_PHRASE}.`] : []),
+  ]
   return (
     <li>
       <button
@@ -2126,7 +2192,7 @@ function DishRow({
         onClick={onToggle}
         disabled={disabled}
         aria-pressed={selected}
-        className={`flex w-full gap-3 rounded-2xl border p-3 text-left transition-colors ${
+        className={`flex h-full w-full flex-col gap-2.5 rounded-2xl border p-3 text-left transition-colors ${
           selected
             ? 'border-terra bg-[rgba(243,156,18,0.08)]'
             : disabled
@@ -2134,93 +2200,83 @@ function DishRow({
               : 'border-[rgba(31,42,55,0.08)] bg-paper hover:border-[rgba(31,42,55,0.2)]'
         }`}
       >
-        <DishThumb dish={dish} className="h-20 w-20 shrink-0 rounded-xl" />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className="font-display text-base font-bold leading-tight text-navy">
-              {dish.name}
-            </span>
-            <span
-              aria-hidden
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
-                selected ? 'bg-terra text-white' : 'bg-cream-soft text-navy'
-              }`}
-            >
-              {selected ? (
-                <Check className="h-3.5 w-3.5" strokeWidth={3} />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
-            </span>
-          </span>
-          {/* Retour de recette du 26/11 : le client ne voit pas les portions de la
-              recette ; il choisit les siennes à la réservation. */}
-          {countryLabel(dish.country) && (
-            <span className="mt-1 block text-xs leading-relaxed text-ink-soft">
-              {countryLabel(dish.country)}
-            </span>
-          )}
-          <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {/* Recettes §4.8 : les régimes calculés d'après les ingrédients quand
-                le calcul se fait, sinon ceux indiqués par le batch cooker ; puis
-                ceux qu'il déclare (halal, casher), puis les profils. */}
-            {/* « Sans gluten » et « sans lactose » d'abord : coupés par le plafond, leur mention de traces disparaîtrait avec eux. */}
-            {[...(dish.computedDiets ?? dish.diets), ...(dish.declaredDiets ?? [])]
-              .sort((a, b) => Number(TRACES_DIETS.has(b)) - Number(TRACES_DIETS.has(a)))
-              .slice(0, 3)
-              .map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-cream-soft px-2 py-0.5 text-xs text-navy"
-                >
-                  {DIET_LABEL[tag] ?? dietLabel(tag)}
-                  {TRACES_DIETS.has(tag) && `, ${TRACES_NOTE}`}
-                </span>
-              ))}
-            {/* Retour de recette du 26/11 : le client ne voit pas la saisonnalité d'un plat. */}
-            {(dish.profiles ?? []).slice(0, 2).map((p) => (
-              <span
-                key={p}
-                className="rounded-full bg-amber-soft/60 px-2 py-0.5 text-xs text-[#8B6200]"
-              >
-                {refLabel(profiles, p)}
+        <span className="flex gap-3">
+          <DishThumb dish={dish} className="h-20 w-20 shrink-0 rounded-xl" />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-start justify-between gap-2">
+              <span className="font-display text-base font-bold leading-tight text-navy">
+                {dish.name}
               </span>
-            ))}
-            {/* Toute la ligne est un bouton : pas de popover à l'intérieur. */}
-            {dish.computedDiets && dish.computedDiets.length > 0 && (
-              <span className="text-xs italic text-ink-soft">
-                régimes selon les produits achetés
+              <span
+                aria-hidden
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                  selected ? 'bg-terra text-white' : 'bg-cream-soft text-navy'
+                }`}
+              >
+                {selected ? (
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+              </span>
+            </span>
+            {/* Retour de recette du 26/11 : le client ne voit pas les portions de la
+                recette ; il choisit les siennes à la réservation. */}
+            {countryLabel(dish.country) && (
+              <span className="mt-1 block text-xs leading-relaxed text-ink-soft">
+                {countryLabel(dish.country)}
               </span>
             )}
-            {/* L'allergène est une information de sécurité : on la montre
-                telle quelle, et l'absence déclarée se dit aussi. */}
-            {dish.allergens.length > 0 || customAllergens.length > 0 ? (
-              <>
-                {dish.allergens.map((code) => (
-                  <span
-                    key={code}
-                    className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700"
-                  >
-                    {refLabel(allergenList, code)}
-                    {conditional.has(code) && ', si l’ingrédient facultatif est utilisé'}
-                  </span>
-                ))}
-                {customAllergens.map((name) => (
-                  <span
-                    key={`autre-${name}`}
-                    className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700"
-                  >
-                    {name}
-                  </span>
-                ))}
-              </>
+            {/* L'allergène est une information de sécurité : il passe avant les
+                régimes, en clair, et l'absence déclarée se dit aussi. */}
+            {allergenes.length > 0 ? (
+              <span className="mt-1 block text-[13px] leading-snug text-red-700">
+                <span className="font-semibold">
+                  Allergène{allergenes.length > 1 ? 's' : ''} :
+                </span>{' '}
+                {allergenes.join(', ')}
+              </span>
             ) : dish.allergensNone ? (
-              <span className="rounded-full bg-mint/60 px-2 py-0.5 text-xs text-mint-ink">
+              <span className="mt-1 flex items-center gap-1 text-[13px] font-semibold leading-snug text-mint-ink">
+                <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden />
                 Sans allergène déclaré
               </span>
             ) : null}
           </span>
         </span>
+
+        {(regimes.length > 0 || profils.length > 0) && (
+          <span className="flex flex-wrap items-center gap-1.5">
+            {regimes.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full bg-cream-soft px-2 py-0.5 text-xs text-navy"
+              >
+                {DIET_LABEL[tag] ?? dietLabel(tag)}
+                {TRACES_DIETS.has(tag) && (
+                  <>
+                    <span aria-hidden>*</span>
+                    <span className="sr-only">, {TRACES_NOTE}</span>
+                  </>
+                )}
+              </span>
+            ))}
+            {/* Retour de recette du 26/11 : le client ne voit pas la saisonnalité d'un plat. */}
+            {profils.map((code) => (
+              <span
+                key={code}
+                className="rounded-full bg-amber-soft/60 px-2 py-0.5 text-xs text-[#8B6200]"
+              >
+                {refLabel(profiles, code)}
+              </span>
+            ))}
+          </span>
+        )}
+
+        {/* Toute la carte est un bouton : pas de popover à l'intérieur. */}
+        {notes.length > 0 && (
+          <span className="block text-xs leading-relaxed text-ink-soft">{notes.join(' ')}</span>
+        )}
       </button>
     </li>
   )

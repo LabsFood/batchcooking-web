@@ -31,6 +31,8 @@ const SUBJECTS = [
   { id: 'session', label: 'Une prestation en cours' },
   { id: 'chef', label: 'Devenir batch cooker' },
   { id: 'billing', label: 'Facturation et crédit d’impôt' },
+  // Pas encore en vente : on laisse écrire, pour savoir qui prévenir.
+  { id: 'gift', label: 'Offrir une carte cadeau (bientôt disponible)' },
   { id: 'press', label: 'Presse et partenariats' },
   { id: 'other', label: 'Autre sujet' },
 ] as const
@@ -204,29 +206,21 @@ export default function ContactForm() {
                 </Field>
               </div>
 
-              <fieldset>
-                <legend className="mb-2 block text-sm font-semibold text-navy">Votre sujet</legend>
-                <div className="flex flex-wrap gap-2">
+              <Field label="Votre sujet" htmlFor="contact-subject">
+                {/* Liste native : clavier, lecteur d'écran et roue du téléphone déjà réglés. */}
+                <select
+                  id="contact-subject"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="input-base"
+                >
                   {SUBJECTS.map((s) => (
-                    <label
-                      key={s.id}
-                      className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber has-[:focus-visible]:ring-offset-2 ${
-                        subject === s.id ? 'bg-navy text-white' : 'bg-cream-soft text-ink-mid hover:text-navy'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="subject"
-                        value={s.id}
-                        checked={subject === s.id}
-                        onChange={() => setSubject(s.id)}
-                        className="sr-only"
-                      />
+                    <option key={s.id} value={s.id}>
                       {s.label}
-                    </label>
+                    </option>
                   ))}
-                </div>
-              </fieldset>
+                </select>
+              </Field>
 
               <Field label="Votre message" error={errors.message} htmlFor="contact-message">
                 <textarea

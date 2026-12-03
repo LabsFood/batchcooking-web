@@ -37,6 +37,9 @@ body {
     /* Ambre pour du TEXTE sur fond clair (≈5,4:1 sur blanc). --amber reste pour
        les fonds, les CTA et le texte sur marine. */
     --amber-ink: #9A5B00;
+    /* Ambre pour un PRIX en grand sur fond clair (≈4:1, donc 20 px gras au moins).
+       Plus petit, un prix passe par --amber-ink. */
+    --amber-prix: #C2690A;
     --peach: #FAD7A0;
     --mint: #D1F2EB;
     --mint-deep: #A7E0D0;

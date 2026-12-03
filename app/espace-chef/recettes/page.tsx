@@ -55,6 +55,7 @@ import {
   useAnswerOffer,
   useCreateMenu,
   useArchiveDishes,
+  usePublishDishes,
   useDeleteDish,
   useDeleteDishes,
   useRestoreDish,
@@ -187,7 +188,10 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   const [choix, setChoix] = useState<ReadonlySet<string>>(new Set())
   const [confirmer, setConfirmer] = useState(false)
   const [bilan, setBilan] = useState<Bilan | null>(null)
+  const [groupe, setGroupe] = useState<'publier' | 'depublier' | 'archiver' | null>(null)
   const suppression = useDeleteDishes()
+  const publication = usePublishDishes()
+  const archivage = useArchiveDishes()
   const toast = useToast()
 
   const setRecherche = (v: string) => {
@@ -202,13 +206,13 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   const nChoisis = choix.size
   // Échap vide la sélection, sauf quand une fenêtre est ouverte (elle se ferme d'abord).
   useEffect(() => {
-    if (nChoisis === 0 || confirmer) return
+    if (nChoisis === 0 || confirmer || groupe) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setChoix(new Set())
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [nChoisis, confirmer])
+  }, [nChoisis, confirmer, groupe])
 
   if (query.isPending) return <TabSkeleton layout="plats" />
   if (query.isError) return <Failure onRetry={() => query.refetch()} what="vos plats" />
@@ -262,6 +266,56 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
       },
     )
   }
+  // Un plat incomplet ne se publie pas, seul ou en groupe : il reste à compléter.
+  const aPublier = choisis.filter((d) => d.status !== 'published' && publishBlockers(d).length === 0)
+  const aDepublier = choisis.filter((d) => d.status === 'published')
+  const incomplets = choisis.filter((d) => d.status !== 'published' && publishBlockers(d).length > 0)
+  const ciblesGroupe =
+    groupe === 'publier' ? aPublier : groupe === 'depublier' ? aDepublier : choisis
+  const enGroupe = publication.isPending || archivage.isPending
+
+  const agirEnGroupe = () => {
+    const cibles = ciblesGroupe
+    const dire = (n: number, refuses: { id: string; erreur: unknown }[], mot: string) => {
+      setGroupe(null)
+      setChoix(new Set())
+      if (n > 0) toast.success(`${n} plat${n > 1 ? 's' : ''} ${mot}${n > 1 ? 's' : ''}`)
+      if (refuses.length > 0) {
+        toast.error(
+          `${refuses.length} plat${refuses.length > 1 ? 's' : ''} refusé${refuses.length > 1 ? 's' : ''}`,
+          refuses
+            .map(({ id, erreur }) => {
+              const nom = cibles.find((d) => d.id === id)?.name ?? ''
+              return erreur ? `${nom} : ${apiMessage(erreur)}` : nom
+            })
+            .join(' · '),
+        )
+      }
+    }
+    if (groupe === 'archiver') {
+      archivage.mutate(
+        cibles.map((d) => d.id),
+        {
+          onSuccess: (faits) =>
+            dire(
+              faits.length,
+              cibles.filter((d) => !faits.includes(d.id)).map((d) => ({ id: d.id, erreur: null })),
+              'archivé',
+            ),
+        },
+      )
+      return
+    }
+    const publish = groupe === 'publier'
+    publication.mutate(
+      { ids: cibles.map((d) => d.id), publish },
+      {
+        onSuccess: ({ faits, refus }) =>
+          dire(faits.length, refus, publish ? 'publié' : 'dépublié'),
+      },
+    )
+  }
+
   // Un plat supprimé seul depuis sa ligne ou sa carte, et refusé : même bilan.
   const refuse = (dish: Dish, raison: 'lie' | 'echec') =>
     setBilan({ supprimes: 0, restes: [{ ...dish, raison }] })
@@ -404,6 +458,9 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
           total={visibles.length}
           onToutChoisir={() => toutChoisir(true)}
           onVider={() => toutChoisir(false)}
+          aPublier={aPublier.length}
+          aDepublier={aDepublier.length}
+          onGroupe={setGroupe}
           onSupprimer={() => setConfirmer(true)}
         />
       )}
@@ -433,6 +490,46 @@ function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
               {d.status === 'published' && (
                 <span className="shrink-0 text-xs text-ink-soft">Publié : il quitte aussi le site</span>
               )}
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={groupe !== null}
+        onClose={() => setGroupe(null)}
+        onConfirm={agirEnGroupe}
+        pending={enGroupe}
+        error={
+          groupe === 'archiver'
+            ? archivage.isError
+              ? apiMessage(archivage.error)
+              : null
+            : publication.isError
+              ? apiMessage(publication.error)
+              : null
+        }
+        title={`${groupe === 'publier' ? 'Publier' : groupe === 'depublier' ? 'Dépublier' : 'Archiver'} ${
+          ciblesGroupe.length > 1 ? `${ciblesGroupe.length} plats` : `« ${ciblesGroupe[0]?.name ?? ''} »`
+        } ?`}
+        lead={
+          groupe === 'publier'
+            ? 'Vos clients les verront sur votre carte.'
+            : groupe === 'depublier'
+              ? 'Vos clients ne les verront plus. Ils restent dans vos plats, en brouillon.'
+              : 'Ils quittent le site et rejoignent les archives, en bas de la page. Vous pourrez les restaurer.'
+        }
+        detail={
+          groupe === 'publier' && incomplets.length > 0
+            ? `${incomplets.length} plat${incomplets.length > 1 ? 's' : ''} à compléter ${incomplets.length > 1 ? 'ne seront pas publiés' : 'ne sera pas publié'} : ${incomplets.map((d) => d.name).join(', ')}. Les allergènes se confirment fiche par fiche.`
+            : undefined
+        }
+        confirmLabel={groupe === 'publier' ? 'Publier' : groupe === 'depublier' ? 'Dépublier' : 'Archiver'}
+      >
+        <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto rounded-2xl bg-cream-soft px-4 py-3 text-sm text-navy">
+          {ciblesGroupe.map((d) => (
+            <li key={d.id} className="truncate">
+              {d.name}
             </li>
           ))}
         </ul>
@@ -487,14 +584,23 @@ function BarreSelection({
   total,
   onToutChoisir,
   onVider,
+  aPublier,
+  aDepublier,
+  onGroupe,
   onSupprimer,
 }: {
   n: number
   total: number
   onToutChoisir: () => void
   onVider: () => void
+  /** Combien de plats choisis peuvent l'être : un plat incomplet ne se publie pas. */
+  aPublier: number
+  aDepublier: number
+  onGroupe: (geste: 'publier' | 'depublier' | 'archiver') => void
   onSupprimer: () => void
 }) {
+  const bouton =
+    'btn bg-white text-xs text-navy hover:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-45'
   return (
     <div
       role="region"
@@ -520,13 +626,35 @@ function BarreSelection({
       >
         Tout désélectionner
       </button>
-      <button
-        type="button"
-        onClick={onSupprimer}
-        className="btn ml-auto bg-white text-xs text-red-700 hover:bg-red-50"
-      >
-        <Trash2 className="h-4 w-4" aria-hidden /> Supprimer ({n})
-      </button>
+      <div className="flex flex-wrap gap-2 lg:ml-auto">
+        <button
+          type="button"
+          onClick={() => onGroupe('publier')}
+          disabled={aPublier === 0}
+          title={aPublier === 0 ? 'Aucun de ces plats n’est prêt à être publié' : undefined}
+          className={bouton}
+        >
+          Publier ({aPublier})
+        </button>
+        <button
+          type="button"
+          onClick={() => onGroupe('depublier')}
+          disabled={aDepublier === 0}
+          className={bouton}
+        >
+          Dépublier ({aDepublier})
+        </button>
+        <button type="button" onClick={() => onGroupe('archiver')} className={bouton}>
+          <Archive className="h-4 w-4" aria-hidden /> Archiver ({n})
+        </button>
+        <button
+          type="button"
+          onClick={onSupprimer}
+          className="btn bg-white text-xs text-red-700 hover:bg-red-50"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden /> Supprimer ({n})
+        </button>
+      </div>
     </div>
   )
 }

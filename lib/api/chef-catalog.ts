@@ -398,6 +398,44 @@ export function useArchiveDishes() {
   });
 }
 
+/** Ce que devient chaque plat d'une publication ou dépublication groupée (03/12). */
+export interface BilanPublication {
+  faits: string[];
+  refus: { id: string; erreur: unknown }[];
+}
+
+/** Publier ou dépublier plusieurs plats : un appel par plat, les refus restent attachés au leur. */
+export function usePublishDishes() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      ids,
+      publish,
+    }: {
+      ids: readonly string[];
+      publish: boolean;
+    }): Promise<BilanPublication> => {
+      const bilan: BilanPublication = { faits: [], refus: [] };
+      for (const id of ids) {
+        try {
+          await apiFetch(`/me/dishes/${id}/${publish ? "publish" : "unpublish"}`, {
+            method: "POST",
+          });
+          bilan.faits.push(id);
+        } catch (erreur) {
+          bilan.refus.push({ id, erreur });
+        }
+      }
+      return bilan;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: DISHES });
+      qc.invalidateQueries({ queryKey: MENUS });
+    },
+  });
+}
+
 /** Un plat archivé revient, en brouillon. */
 export const useRestoreDish = () =>
   useCatalogMutation<string, Dish>(
