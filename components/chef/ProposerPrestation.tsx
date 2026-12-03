@@ -15,6 +15,8 @@ import {
   useCreateChefBooking,
   type Booking,
 } from '@/lib/api/bookings'
+import { useChefQuotes, type QuoteStatus } from '@/lib/api/quotes'
+import { useOpenForQuote } from '@/lib/api/messaging'
 import { comprisLabel, supplementsLabel } from '@/lib/offres/supplements'
 import { track } from '@/lib/analytics'
 
@@ -32,9 +34,20 @@ import { track } from '@/lib/analytics'
    qui croit avoir bloqué sa journée et voit la prestation disparaître
    trois jours plus tard ne recommencera pas.
 
-   Les clients proposés sont ceux des prestations passées : l'API n'accepte que
-   des gens avec qui une relation existe déjà.
+   Les clients proposés sont ceux des prestations et ceux des demandes sur-mesure
+   (03/12) : l'API n'accepte que des gens avec qui une relation existe déjà, une
+   prestation ou une conversation. Une demande ouvre le droit à la conversation,
+   mais elle ne naît qu'au premier usage : on l'ouvre juste avant d'envoyer.
    ───────────────────────────────────────────────────────────────────────────── */
+
+/** Une demande retirée, déclinée ou classée n'ouvre pas de conversation. */
+const DEMANDE_OUVERTE = new Set<QuoteStatus>([
+  'submitted',
+  'in_review',
+  'quoted',
+  'accepted',
+  'declined',
+])
 
 export default function ProposerPrestation() {
   const [ouvert, setOuvert] = useState(false)
@@ -55,6 +68,8 @@ function Formulaire({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const offres = useServiceOffers()
   const passees = useChefBookings({ limit: 100 })
+  const demandes = useChefQuotes()
+  const ouvrirConversation = useOpenForQuote()
   const creer = useCreateChefBooking()
 
   const [clientId, setClientId] = useState('')
@@ -65,14 +80,24 @@ function Formulaire({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
 
-  /** Les clients avec qui une prestation existe déjà, sans doublon. */
+  /**
+   * Les clients d'une prestation, puis ceux d'une demande sur-mesure, sans
+   * doublon. `demande` : connu par sa demande seulement.
+   */
   const clients = useMemo(() => {
-    const vus = new Map<string, string>()
+    const vus = new Map<string, { nom: string; demande?: string }>()
     for (const b of (passees.data?.data ?? []) as Booking[]) {
-      if (b.client?.id) vus.set(b.client.id, b.client.name ?? 'Client')
+      if (b.client?.id) vus.set(b.client.id, { nom: b.client.name ?? 'Client' })
     }
-    return [...vus].map(([id, nom]) => ({ id, nom }))
-  }, [passees.data])
+    for (const q of demandes.data ?? []) {
+      if (q.client?.id && !vus.has(q.client.id) && DEMANDE_OUVERTE.has(q.status)) {
+        vus.set(q.client.id, { nom: q.client.name || 'Client', demande: q.id })
+      }
+    }
+    return [...vus]
+      .map(([id, v]) => ({ id, ...v }))
+      .sort((x, y) => x.nom.localeCompare(y.nom, 'fr'))
+  }, [passees.data, demandes.data])
 
   const offresActives = (offres.data ?? []).filter((o) => o.active)
   const offre = offresActives.find((o) => o.id === offerId)
@@ -99,9 +124,18 @@ function Formulaire({ onClose }: { onClose: () => void }) {
     return d
   })
 
-  function envoyer() {
-    if (!pret) return
+  async function envoyer() {
+    if (!pret || ouvrirConversation.isPending) return
     setErreur(null)
+    const demande = clients.find((c) => c.id === clientId)?.demande
+    if (demande) {
+      try {
+        await ouvrirConversation.mutateAsync(demande)
+      } catch (e) {
+        setErreur(apiMessage(e, 'La prestation n’a pas pu être créée.'))
+        return
+      }
+    }
     creer.mutate(
       {
         clientId,
@@ -165,14 +199,14 @@ function Formulaire({ onClose }: { onClose: () => void }) {
               <option value="">Choisissez un client</option>
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nom}
+                  {c.demande ? `${c.nom} (demande sur-mesure)` : c.nom}
                 </option>
               ))}
             </select>
-            {clients.length === 0 && !passees.isPending && (
+            {clients.length === 0 && !passees.isPending && !demandes.isPending && (
               <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
-                Vous n’avez pas encore de client. L’API n’accepte que des
-                personnes avec qui une prestation existe déjà.
+                Vous n’avez pas encore de client. Vous pourrez choisir ceux qui ont
+                réservé avec vous ou vous ont envoyé une demande sur-mesure.
               </span>
             )}
           </label>
@@ -300,10 +334,10 @@ function Formulaire({ onClose }: { onClose: () => void }) {
           <div className="flex items-center gap-2 pt-1">
             <button
               onClick={envoyer}
-              disabled={!pret || creer.isPending}
+              disabled={!pret || creer.isPending || ouvrirConversation.isPending}
               className="btn btn-primary text-sm disabled:opacity-50"
             >
-              {creer.isPending && (
+              {(creer.isPending || ouvrirConversation.isPending) && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               )}
               Envoyer la proposition
