@@ -27,11 +27,6 @@ export default function ServiceArea() {
           </h2>
           {/* Les zones où des batch cookers interviennent déjà, nommées (audit
               SEO du 02/12). À tenir à jour à chaque nouvelle ville. */}
-          <p className="text-ink-mid mt-5 leading-relaxed">
-            En France, nos batch cookers sont déjà sur la Côte d&apos;Azur et à Montpellier. Nous
-            intervenons aussi à Monaco. Ailleurs, indiquez votre région : vous verrez qui peut
-            venir chez vous.
-          </p>
         </motion.div>
 
         <motion.div
