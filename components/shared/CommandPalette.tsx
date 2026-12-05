@@ -232,8 +232,8 @@ function Palette({
               </p>
               <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-ink-soft">
                 Cette recherche porte sur les pages de votre espace et sur ce que
-                l&apos;écran a déjà chargé. Elle ne va pas encore interroger
-                l&apos;API.
+                l&apos;écran a déjà chargé. Elle ne va pas encore chercher plus
+                loin.
               </p>
             </div>
           ) : (
