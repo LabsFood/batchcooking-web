@@ -41,6 +41,23 @@ conceptuellement aligne avec les modules reels du backend (`bookings`, `quotes`,
 | Animations | Framer Motion, Lottie |
 | PWA | Service worker + manifest (`components/shared/PWARegister.tsx`) |
 
+## Organisation du code
+
+Une page de `app/` reste courte : elle lit les donnees et assemble des composants.
+Les morceaux d'un ecran vivent dans `components/<espace>/<ecran>/`, un fichier par
+composant ou par famille de petits composants, la logique sans JSX dans un `.ts` :
+
+| Ecran | Dossier |
+|-------|---------|
+| Fiche recette (batch cooker) | `components/chef/recipes/DishForm.tsx` + `dish-form/` |
+| Menus et recettes (batch cooker) | `components/chef/recipes/catalogue/` |
+| Prestations (batch cooker) | `components/chef/prestation/` |
+| Menus de la semaine (public et client) | `components/menu/` ; `ChefMenuBrowser.tsx` ne fait que reexporter |
+| Reservation (client) | `components/client/reservation/` |
+
+Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
+ne doivent pas differer que par la casse (`etapes.ts` et `Etapes.tsx`).
+
 ## Guidelines UI/UX
 
 Toute modification d'ecran suit [`docs/ui-ux-guidelines.md`](docs/ui-ux-guidelines.md) :
