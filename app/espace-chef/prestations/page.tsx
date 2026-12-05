@@ -1181,7 +1181,7 @@ function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
         title={aAvancer ? `${aAvancer.label} ?` : ''}
         lead={
           aAvancer?.status === 'cooking'
-            ? 'L’heure est enregistrée par l’API et fait foi en cas de litige. Elle n’est pas modifiable ensuite.'
+            ? 'L’heure est enregistrée et fait foi en cas de litige. Elle n’est pas modifiable ensuite.'
             : (aAvancer?.hint ?? '')
         }
         detail={
@@ -1423,7 +1423,7 @@ function RescheduleCard({
                 onSelect={setChoisi}
                 empty={
                   sansHoraire
-                    ? 'Vous n’avez aucun horaire déclaré : l’API ne propose rien.'
+                    ? 'Vous n’avez aucun horaire déclaré : aucun créneau ne peut être proposé.'
                     : 'Aucun créneau de cette durée ce jour-là.'
                 }
               />

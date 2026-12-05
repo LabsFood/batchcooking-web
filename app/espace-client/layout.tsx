@@ -80,7 +80,7 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
         }
         text={
           expiree
-            ? "L'API a refusé votre jeton de session. Reconnectez-vous, cela suffit presque toujours."
+            ? "Votre connexion n'est plus valide. Reconnectez-vous, cela suffit presque toujours."
             : injoignable
               ? "La requête n'a pas abouti dans le temps imparti. Vérifiez votre connexion, puis réessayez."
               : me.error instanceof ApiError

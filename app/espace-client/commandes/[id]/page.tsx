@@ -694,7 +694,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
               )}
               </>
             ) : (
-              <p className="text-sm text-ink-soft">Montant non communiqué par l’API.</p>
+              <p className="text-sm text-ink-soft">Montant non communiqué.</p>
             )}
           </div>
 

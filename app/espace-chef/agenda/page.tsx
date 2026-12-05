@@ -1018,8 +1018,8 @@ function HoursEditor() {
         </button>
         {chevauche(nouveau) && nouveau.endMinute > nouveau.startMinute && (
           <p className="mt-1.5 text-[12px] text-amber-ink">
-            Ce créneau en chevauche un autre le {weekdayLabel(jour).toLowerCase()} — l’API
-            le refuserait.
+            Ce créneau en chevauche un autre le {weekdayLabel(jour).toLowerCase()} : il ne
+            peut pas être enregistré.
           </p>
         )}
       </div>

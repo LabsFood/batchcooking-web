@@ -234,8 +234,8 @@ export function ChefTopbar({ title, subtitle }: { title: string; subtitle?: stri
         // Ce qui demande une action, recalculé à chaque ouverture.
         <AlertBell alerts={alerts} loading={loading}>
           Ces points sont déduits de votre dossier, de vos plats et de vos
-          propositions. Le journal des notifications — qui a fait quoi, et
-          quand — attend son endpoint côté API.
+          propositions. Le journal des notifications, qui a fait quoi et quand,
+          n’est pas encore disponible.
         </AlertBell>
       }
     />

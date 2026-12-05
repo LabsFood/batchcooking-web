@@ -376,7 +376,7 @@ export default function ChefPricingPage() {
               <p className="text-xs leading-relaxed text-white/50">
                 {rules.data
                   ? `Commission Lab’s Food : ${(rules.data.commissionBps / 100).toLocaleString('fr-FR')} % du prix client. Crédit d’impôt : ${(rules.data.taxCreditBps / 100).toLocaleString('fr-FR')} %.`
-                  : 'Commission et crédit d’impôt lus sur l’API.'}
+                  : 'Commission et crédit d’impôt en cours de chargement.'}
               </p>
             </div>
           </aside>
@@ -415,7 +415,7 @@ export default function ChefPricingPage() {
         lead="Les clients ne pourront plus la choisir."
         detail={
           refusSuppression ??
-          'Si des réservations s’y rattachent, l’API refusera : il faudra la désactiver à la place.'
+          'Si des réservations s’y rattachent, la suppression sera refusée : il faudra la désactiver à la place.'
         }
         confirmLabel="Supprimer l’offre"
       />
