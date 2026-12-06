@@ -69,11 +69,13 @@ export function SteamingPot({ size = 96, className = '', color = '#D96941' }: An
         {/* Subtle bubble pulse */}
         <motion.circle
           cx="50" cy="80" r="2.5" fill="#F39C12"
+          initial={{ opacity: 0, cy: 80 }}
           animate={{ opacity: [0, 1, 0], cy: [80, 74, 70] }}
           transition={{ duration: 1.6, repeat: Infinity, delay: 0.2, ease: 'easeOut' }}
         />
         <motion.circle
           cx="68" cy="82" r="2" fill="#F39C12"
+          initial={{ opacity: 0, cy: 82 }}
           animate={{ opacity: [0, 1, 0], cy: [82, 76, 72] }}
           transition={{ duration: 1.8, repeat: Infinity, delay: 1, ease: 'easeOut' }}
         />

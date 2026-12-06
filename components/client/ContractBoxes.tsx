@@ -87,17 +87,19 @@ export function ContractBoxes({
           'DEBOURS_MANDATE',
           <>
             {terms.deboursMandateText}
+            {/* Un plafond, pas un prix (06/12) : le montant seul faisait fuir. */}
             {budgetCents ? (
-              <span className="mt-1 block font-semibold text-navy">
-                Budget Courses : {euros(budgetCents)} au maximum.
+              <span className="mt-1 block text-navy">
+                Vos courses, jusqu’à <strong>{euros(budgetCents)} maximum</strong>, ne sont jamais
+                prélevées aujourd’hui : vous ne payez que le montant exact de vos tickets.
               </span>
             ) : null}
           </>,
           <InfoPopover label="Pourquoi un mandat ?">
             Votre batch cooker achète vos courses en votre nom. Elles vous sont
             refacturées au centime près, sur présentation des tickets, sans marge ni
-            frais. Vous pouvez révoquer ce mandat gratuitement jusqu’au Verrouillage,
-            48 heures avant la séance.
+            frais. Vous pouvez révoquer ce mandat gratuitement jusqu’à 48 heures avant
+            votre session.
           </InfoPopover>,
         )}
       {gaps.includes('EARLY_EXECUTION') &&

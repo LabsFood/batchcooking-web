@@ -41,8 +41,8 @@ export default function ApprovalGate({ quoi }: { quoi: string }) {
       </p>
       <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-ink-mid">
         Vous pouvez tout consulter, mais rien enregistrer tant que l’équipe n’a
-        pas validé vos pièces. C’est une règle de l’API, pas un réglage de cet
-        écran : elle refuserait l’enregistrement.
+        pas validé vos pièces. Ce n’est pas un réglage de cet écran :
+        l’enregistrement serait refusé.
       </p>
       <Link href="/espace-chef/dossier" className="btn btn-outline mt-3 text-xs">
         Voir où en est mon dossier

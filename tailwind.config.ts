@@ -27,6 +27,8 @@ const config: Config = {
           soft: '#FCE3B5',
           /** Ambre pour du TEXTE sur fond clair (≥ 4,5:1). */
           ink: '#9A5B00',
+          /** Ambre pour un PRIX en grand (20 px gras au moins, ≥ 3:1). */
+          prix: '#C2690A',
         },
         mint: {
           DEFAULT: '#D1F2EB',

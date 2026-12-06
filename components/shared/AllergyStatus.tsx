@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { AlertTriangle, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { useToast } from '@/components/shared/Toaster'
@@ -111,6 +112,7 @@ export function AllergyConflicts({
               {side === 'client' ? 'Vous avez' : 'Le client a'} déclaré une allergie après la
               validation du menu, et ce plat contient l’allergène. Il doit être remplacé ; c’est
               possible même quand le menu est figé, pour ce plat seulement.
+              {side === 'chef' && ' C’est le client qui choisit le plat de remplacement.'}
             </InfoPopover>
           </p>
           {lignes(aRemplacer)}
@@ -151,14 +153,24 @@ function ConflictRow({
   options: Candidate[]
 }) {
   const toast = useToast()
-  const replace = useReplaceConflictingMeal(side)
+  const replace = useReplaceConflictingMeal('client')
   const [to, setTo] = useState('')
   return (
     <div className="space-y-2 rounded-xl bg-paper/70 p-3">
       <p>
         <span className="font-semibold">{name}</span> contient : {allergens.join(', ')}
       </p>
-      {options.length ? (
+      {side === 'chef' ? (
+        // La réservation est celle du client (06/12) : il choisit, le batch cooker suggère
+        // et reçoit une alerte dès que le plat a changé.
+        <p className="text-[12px]">
+          Votre client choisit le plat de remplacement. Suggérez-lui un plat depuis la{' '}
+          <Link href="/espace-chef/messagerie" className="font-semibold underline underline-offset-2">
+            messagerie
+          </Link>{' '}
+          : vous serez prévenu dès qu’il l’aura remplacé.
+        </p>
+      ) : options.length ? (
         <div className="flex flex-wrap gap-2">
           <select
             value={to}
@@ -198,8 +210,7 @@ function ConflictRow({
         </div>
       ) : (
         <p className="text-[12px]">
-          Aucun autre plat publié ne convient : écrivez{' '}
-          {side === 'client' ? 'au batch cooker' : 'au client'} depuis la messagerie.
+          Aucun autre plat publié ne convient : écrivez au batch cooker depuis la messagerie.
         </p>
       )}
     </div>

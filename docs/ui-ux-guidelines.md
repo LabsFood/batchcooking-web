@@ -131,6 +131,7 @@ couleurs : un changement de valeur se fait aux deux endroits.
 | Titres | `--navy` | `#2C3E50` |
 | Accent (fonds, CTA) | `--amber` (alias `--terra`) | `#F39C12` |
 | Accent **texte** | `--amber-ink` | `#9A5B00` |
+| **Prix** après crédit d'impôt, en grand (20 px gras au moins) | `--amber-prix` | `#C2690A` |
 | Page | `--cream` | `#FBFCFD` |
 | Espaces connectés | `--shell` | `#EDF2F7` |
 | Carte | `--paper` | `#FFFFFF` |

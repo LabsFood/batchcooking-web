@@ -86,7 +86,7 @@ const VARIANTS = [
       { t: 'faits maison,' },
       { t: 'cuisinés chez vous.', amber: true },
     ],
-    proof: 'Dès 50 € la session après crédit d’impôt · Avance immédiate Urssaf',
+    proof: 'Dès 25 € la session après crédit d’impôt · Avance immédiate Urssaf',
   },
   {
     file: 'og-devenir-chef.png',

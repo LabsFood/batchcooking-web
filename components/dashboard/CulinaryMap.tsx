@@ -5,12 +5,13 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { motion } from 'framer-motion'
 import { fade } from '@/lib/motion'
 import { Maximize2, Minus, Plus, RotateCcw, X } from 'lucide-react'
-import { geoCentroid, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo'
+import { geoCentroid, geoDistance, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { Topology } from 'topojson-specification'
 import type { Feature, Geometry } from 'geojson'
 import worldAtlas from 'world-atlas/countries-110m.json'
 import { useCulinaryMap, type ExploredCountry } from '@/lib/api/me-dashboard'
+import { POINTS_HORS_CARTE } from '@/lib/points-hors-carte'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Carte culinaire (CL-01) — un globe.
@@ -38,6 +39,8 @@ import { useCulinaryMap, type ExploredCountry } from '@/lib/api/me-dashboard'
 const COTE = 520
 /** Rayon du globe à zoom 1 : une marge pour le halo. */
 const RAYON = 236
+/** Rayon du point d'un pays trop petit pour être dessiné. */
+const POINT = 7
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 /** L'Europe et l'Afrique de face : là où l'on ouvre quand rien n'a été goûté. */
@@ -45,6 +48,9 @@ const VUE_PAR_DEFAUT: Rotation = [-12, -22]
 
 /** `[longitude, latitude]` de la rotation, en degrés. */
 type Rotation = [number, number]
+
+/** Ce que l'infobulle a besoin de savoir : un pays dessiné, ou un point. */
+type Repere = { cle: string; id: string; name: string }
 
 type Pays = { cle: string; id: string; name: string; feature: Feature<Geometry, { name: string }> }
 
@@ -64,17 +70,17 @@ function usePays(): Pays[] {
   }, [])
 }
 
-/** La rotation qui met un pays face à nous. */
-function versPays(pays: Pays | undefined): Rotation | null {
-  if (!pays) return null
-  const [lon, lat] = geoCentroid(pays.feature)
-  return [-lon, -lat]
+/** La rotation qui met un pays face à nous, dessiné ou posé en point. */
+function versPays(tous: Pays[], iso: string | undefined): Rotation | null {
+  if (!iso) return null
+  const pays = tous.find((p) => p.id === iso)
+  const centre = pays ? geoCentroid(pays.feature) : POINTS_HORS_CARTE[iso]
+  return centre ? [-centre[0], -centre[1]] : null
 }
 
 /** La vue d'ouverture : le premier pays goûté, sinon l'Europe. */
 function vueInitiale(tous: Pays[], goutes: ExploredCountry[]): Rotation {
-  const premier = goutes[0]
-  return versPays(tous.find((p) => p.id === premier?.iso)) ?? VUE_PAR_DEFAUT
+  return versPays(tous, goutes[0]?.iso) ?? VUE_PAR_DEFAUT
 }
 
 const PALETTE = {
@@ -125,16 +131,17 @@ function Globe({
   ton: keyof typeof PALETTE
   selection?: string | null
   survol?: string | null
-  onSurvol?: (p: Pays | null, e?: React.MouseEvent) => void
-  onChoix?: (p: Pays) => void
+  onSurvol?: (p: Repere | null, e?: React.MouseEvent) => void
+  onChoix?: (iso: string) => void
   className?: string
   label: string
 }) {
   const id = useId()
   const c = PALETTE[ton]
   const centre = COTE / 2
+  const connus = useMemo(() => new Set(pays.map((p) => p.id)), [pays])
 
-  const { traces, grille } = useMemo(() => {
+  const { traces, grille, points } = useMemo(() => {
     const projection = geoOrthographic()
       .translate([centre, centre])
       .scale(RAYON * zoom)
@@ -144,8 +151,18 @@ function Globe({
     return {
       traces: pays.map((p) => path(p.feature) ?? ''),
       grille: path(geoGraticule10()) ?? '',
+      // Les pays goûtés que le fond de carte ne dessine pas, sauf face cachée.
+      points: [...goutes.values()].flatMap((pays) => {
+        const lieu = POINTS_HORS_CARTE[pays.iso]
+        if (!lieu || connus.has(pays.iso)) return []
+        const face: [number, number] = [-rotation[0], -rotation[1]]
+        const position: [number, number] = [lieu[0], lieu[1]]
+        if (geoDistance(position, face) > Math.PI / 2) return []
+        const xy = projection(position)
+        return xy ? [{ iso: pays.iso, name: pays.name, x: xy[0], y: xy[1] }] : []
+      }),
     }
-  }, [pays, rotation, zoom, centre])
+  }, [pays, goutes, connus, rotation, zoom, centre])
 
   const rayon = RAYON * zoom
 
@@ -188,10 +205,28 @@ function Globe({
               strokeWidth={choisi ? 1.6 : goute ? 0.8 : 0.5}
               style={{ cursor: goute && onChoix ? 'pointer' : undefined }}
               onMouseMove={onSurvol ? (e) => onSurvol(p, e) : undefined}
-              onClick={goute && onChoix ? () => onChoix(p) : undefined}
+              onClick={goute && onChoix ? () => onChoix(p.id) : undefined}
             />
           )
         })}
+        {points.map((p) => (
+          <circle
+            key={p.iso}
+            cx={p.x}
+            cy={p.y}
+            r={POINT}
+            fill={c.goute}
+            stroke={selection === p.iso ? '#FFFFFF' : c.bordGoute}
+            strokeWidth={selection === p.iso ? 2 : 1.2}
+            style={{ cursor: onChoix ? 'pointer' : undefined }}
+            onMouseMove={
+              onSurvol
+                ? (e) => onSurvol({ cle: `point-${p.iso}`, id: p.iso, name: p.name }, e)
+                : undefined
+            }
+            onClick={onChoix ? () => onChoix(p.iso) : undefined}
+          />
+        ))}
         <circle
           cx={centre}
           cy={centre}
@@ -320,7 +355,7 @@ function GlobeDialog({
 
 function GlobeScene({ pays, goutes, liste, total, depart }: Scene) {
   const [selected, setSelected] = useState<ExploredCountry | null>(null)
-  const [hover, setHover] = useState<{ cle: string; name: string; x: number; y: number } | null>(null)
+  const [hover, setHover] = useState<(Repere & { x: number; y: number }) | null>(null)
   const [rotation, setRotation] = useState<Rotation>(depart)
   const [zoom, setZoom] = useState(1)
   // Le curseur dépend de l'état du glisser : il doit donc être un état, pas un ref.
@@ -376,7 +411,7 @@ function GlobeScene({ pays, goutes, liste, total, depart }: Scene) {
   /** « Aller voir » un pays goûté : le globe tourne jusqu'à lui. */
   const focus = (c: ExploredCountry) => {
     setSelected(c)
-    const cible = versPays(pays.find((p) => p.id === c.iso))
+    const cible = versPays(pays, c.iso)
     if (cible) tournerVers(cible, rotation)
   }
 
@@ -473,13 +508,14 @@ function GlobeScene({ pays, goutes, liste, total, depart }: Scene) {
                     const y = e.clientY - (box?.top ?? 0)
                     setHover({
                       cle: p.cle,
+                      id: p.id,
                       name: goutes.get(p.id)?.name ?? p.name,
                       x: Math.min(x + 14, (box?.width ?? 0) - 230),
                       y: Math.max(y - 10, 8),
                     })
                   }}
-                  onChoix={(p) => {
-                    const c = goutes.get(p.id)
+                  onChoix={(iso) => {
+                    const c = goutes.get(iso)
                     if (c && !aBouge.current) focus(c)
                   }}
                   label={`Globe terrestre, ${explored} pays goûtés sur ${total}`}
@@ -488,7 +524,7 @@ function GlobeScene({ pays, goutes, liste, total, depart }: Scene) {
               </div>
 
               {/* Infobulle : elle suit le curseur, donc pas de clic pour savoir où on est. */}
-              {hover && <Infobulle hover={hover} goutes={goutes} pays={pays} />}
+              {hover && <Infobulle hover={hover} goutes={goutes} />}
 
               {/* Commandes de vue */}
               <div className="absolute bottom-4 right-4 flex flex-col gap-1.5">
@@ -567,13 +603,11 @@ function GlobeScene({ pays, goutes, liste, total, depart }: Scene) {
 function Infobulle({
   hover,
   goutes,
-  pays,
 }: {
-  hover: { cle: string; name: string; x: number; y: number }
+  hover: Repere & { x: number; y: number }
   goutes: Map<string, ExploredCountry>
-  pays: Pays[]
 }) {
-  const goute = goutes.get(pays.find((p) => p.cle === hover.cle)?.id ?? '')
+  const goute = goutes.get(hover.id)
   return (
     <div
       className="pointer-events-none absolute z-10 max-w-[220px] rounded-xl border border-white/10 bg-navy-deep px-3 py-2 text-xs shadow-[0_12px_28px_-12px_rgba(0,0,0,0.6)]"

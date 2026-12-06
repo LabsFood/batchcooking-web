@@ -1,6 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   L'export de la liste de courses (MajorD, 01/12) : le même texte, rangé par
-   rayon, chez le client et chez le batch cooker. Peu importe qui fait les
+   La liste de courses en texte (MajorD, 01/12), pour « Copier la liste » : rangée
+   par rayon, la même chez le client et chez le batch cooker. Le fichier, lui, est
+   le PDF de l'API depuis le 06/12. Peu importe qui fait les
    courses, les deux ont la même sortie.
 
    Aucun import à l'exécution hors des libellés : le module se vérifie seul.
@@ -49,16 +50,4 @@ export function listeEnTexte(
     })
     .filter(Boolean)
   return [options.titre, ...sections].filter(Boolean).join('\n\n')
-}
-
-/** Télécharge le texte dans un fichier `.txt`, sans serveur. */
-export function telechargerTexte(nom: string, texte: string) {
-  const url = URL.createObjectURL(new Blob([texte], { type: 'text/plain;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nom
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
 }

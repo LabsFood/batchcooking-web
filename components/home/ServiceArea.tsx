@@ -22,14 +22,11 @@ export default function ServiceArea() {
         >
           <p className="eyebrow mb-5 justify-center">Zone d&apos;intervention</p>
           <h2 className="h-section">
-            Lab&apos;s Food intervient <span className="accent">partout en France.</span>
+            Lab&apos;s Food intervient{' '}
+            <span className="accent">partout en France et à Monaco.</span>
           </h2>
           {/* Les zones où des batch cookers interviennent déjà, nommées (audit
               SEO du 02/12). À tenir à jour à chaque nouvelle ville. */}
-          <p className="text-ink-mid mt-5 leading-relaxed">
-            Nos batch cookers sont déjà sur la Côte d&apos;Azur, à Monaco et à Montpellier.
-            Ailleurs, indiquez votre région : vous verrez qui peut venir chez vous.
-          </p>
         </motion.div>
 
         <motion.div
@@ -47,7 +44,7 @@ export default function ServiceArea() {
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              title="Zone d'intervention Lab's Food — France"
+              title="Zone d'intervention Lab's Food : France et Monaco"
             />
             {/* Floating badge */}
             <div className="absolute top-4 left-4 bg-paper rounded-2xl px-3.5 py-2.5 shadow-[0_10px_30px_-10px_rgba(31,42,55,0.3)] border border-[rgba(31,42,55,0.06)] flex items-center gap-2.5 max-w-[220px]">
@@ -56,7 +53,10 @@ export default function ServiceArea() {
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber" />
               </span>
               <div>
-                <p className="text-xs font-semibold text-navy leading-tight">France</p>
+                <p className="text-xs font-semibold text-navy leading-tight">France · Monaco</p>
+                <p className="mt-0.5 text-xs leading-tight text-ink-mid">
+                  Crédit d&apos;impôt : en France uniquement
+                </p>
               </div>
             </div>
           </div>
@@ -68,7 +68,7 @@ export default function ServiceArea() {
 
             <div className="relative flex h-full flex-col">
               <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber mb-3 inline-flex items-center gap-1.5">
-                <MapPin className="w-3 h-3" /> Partout en France
+                <MapPin className="w-3 h-3" /> France et Monaco
               </p>
               <h3 className="font-display text-2xl font-bold leading-tight">
                 Un batch cooker près de chez vous.
