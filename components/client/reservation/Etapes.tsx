@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -79,6 +79,7 @@ export function Field({
  */
 export function Stepper({
   label,
+  Icon,
   value,
   setValue,
   min,
@@ -86,6 +87,8 @@ export function Stepper({
   hint,
 }: {
   label: string
+  /** Ce qu'on compte, en image : une pastille de 40 px à gauche. */
+  Icon?: LucideIcon
   value: number
   setValue: (n: number) => void
   min: number
@@ -98,12 +101,22 @@ export function Stepper({
   return (
     <div className="rounded-xl border border-[rgba(31,42,55,0.1)] px-4 py-3">
       <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-navy">{label}</p>
-          {/* Sur téléphone, la règle passe sous le compteur : à côté, elle s'écrasait. */}
-          {hint && (
-            <p className="mt-0.5 hidden text-xs leading-relaxed text-ink-soft sm:block">{hint}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon && (
+            <span
+              aria-hidden
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream-soft text-navy"
+            >
+              <Icon className="h-5 w-5" strokeWidth={1.8} />
+            </span>
           )}
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-navy">{label}</p>
+            {/* Sur téléphone, la règle passe sous le compteur : à côté, elle s'écrasait. */}
+            {hint && (
+              <p className="mt-0.5 hidden text-xs leading-relaxed text-ink-soft sm:block">{hint}</p>
+            )}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button
@@ -142,6 +155,7 @@ export function Partie({
   numero,
   titre,
   precision,
+  icone,
   precisionLarge = false,
   children,
   className,
@@ -149,6 +163,8 @@ export function Partie({
   numero: number
   titre: string
   precision?: string
+  /** Une icône qui illustre la partie, à droite du titre. */
+  icone?: ReactNode
   /** La précision ne tient pas sur un téléphone : elle n'y paraît pas. */
   precisionLarge?: boolean
   children: ReactNode
@@ -164,6 +180,14 @@ export function Partie({
           {numero}
         </span>
         <span className="font-display text-lg font-bold leading-snug text-navy">{titre}</span>
+        {icone && (
+          <span
+            aria-hidden
+            className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#FEF6E9] text-amber-prix"
+          >
+            {icone}
+          </span>
+        )}
         {precision && (
           <span
             className={cn(

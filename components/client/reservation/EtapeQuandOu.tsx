@@ -1,9 +1,20 @@
 'use client'
 
 import { useId, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ChevronUp, UtensilsCrossed } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronUp,
+  ListChecks,
+  MapPin,
+  Pencil,
+  ShoppingBasket,
+  Users,
+  UtensilsCrossed,
+} from 'lucide-react'
 import type { PublicServiceOffer } from '@/lib/api/menus'
 import { offerEuros, offerSummary, platsLabel } from '@/lib/api/service-offers'
+import { personnesLabel } from '@/lib/offres/supplements'
 import { cn } from '@/lib/utils'
 import { Field, Partie, Stepper } from './Etapes'
 
@@ -73,7 +84,7 @@ export function EtapeQuandOu({
       type="button"
       onClick={onContinuer}
       disabled={bouton.desactive}
-      className="btn btn-primary min-h-12 w-full justify-center disabled:opacity-60"
+      className="btn btn-primary min-h-[3.25rem] w-full justify-center text-[15px] disabled:opacity-60"
     >
       {/* Un bouton gris sans raison est une impasse : il dit ce qui manque. */}
       {bouton.libelle}
@@ -83,20 +94,26 @@ export function EtapeQuandOu({
 
   return (
     <div>
-      {/* Sur téléphone, la formule se rappelle au-dessus de la carte. */}
-      <RappelFormule formule={formule} chefName={chefName} compact className="mb-3 lg:hidden" />
-
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="min-w-0">
           <div className="card-shell rounded-2xl p-4 sm:p-6 lg:px-7 lg:py-6">
-            <RappelFormule formule={formule} chefName={chefName} className="mb-6 hidden lg:flex" />
+            <RappelFormule formule={formule} className="mb-6" />
 
             <div className="[&>section+section]:mt-6 [&>section+section]:border-t [&>section+section]:border-[rgba(31,42,55,0.07)] [&>section+section]:pt-6">
-              <Partie numero={1} titre="Quel jour, à quelle heure ?" precision={quand.precision} precisionLarge>
+              <Partie
+                numero={1}
+                titre="Quel jour, à quelle heure ?"
+                precision={quand.precision}
+                precisionLarge
+              >
                 {quand.contenu}
               </Partie>
 
-              <Partie numero={2} titre="Où ?">
+              <Partie
+                numero={2}
+                titre="Où ?"
+                icone={<MapPin className="h-[18px] w-[18px]" strokeWidth={1.9} />}
+              >
                 <Field label="Adresse" htmlFor="reservation-rue">
                   <input
                     id="reservation-rue"
@@ -131,6 +148,7 @@ export function EtapeQuandOu({
                   {/* Combien ces compteurs font bouger le prix, c'est l'API qui le dit. */}
                   <Stepper
                     label="Personnes"
+                    Icon={Users}
                     value={personnes.valeur}
                     setValue={personnes.onChange}
                     min={1}
@@ -140,6 +158,7 @@ export function EtapeQuandOu({
                   {personnes.plats && (
                     <Stepper
                       label="Plats en plus"
+                      Icon={UtensilsCrossed}
                       value={personnes.plats.valeur}
                       setValue={personnes.plats.onChange}
                       min={0}
@@ -200,11 +219,12 @@ export function EtapeQuandOu({
   )
 }
 
-/** La formule retenue, et de quoi la changer. */
+/**
+ * La formule retenue, et de quoi la changer : son nom, ce qu'elle comprend,
+ * les plats choisis en pastilles.
+ */
 function RappelFormule({
   formule,
-  chefName,
-  compact = false,
   className,
 }: {
   formule: {
@@ -214,53 +234,66 @@ function RappelFormule({
     horsFormule: string | null
     onChanger: () => void
   }
-  chefName: string | null
-  compact?: boolean
   className?: string
 }) {
   const { offre, plats } = formule
 
   if (formule.chargement) {
-    return <div className={cn('h-12 animate-pulse rounded-xl bg-cream-soft', className)} />
+    return <div className={cn('h-24 animate-pulse rounded-[14px] bg-cream-soft', className)} />
   }
 
-  const detail = plats.length > 0 ? platsLabel(plats.length) : offre ? offerSummary(offre) : null
+  const detail = offre
+    ? [
+        plats.length > 0 ? platsLabel(plats.length) : offerSummary(offre),
+        offre.supplements
+          ? `${personnesLabel(offre.supplements.includedPersons)} comprise${offre.supplements.includedPersons > 1 ? 's' : ''}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : null
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <div
-        className={cn(
-          'flex items-center justify-between gap-4 rounded-xl px-4 py-3',
-          compact ? 'border border-[rgba(31,42,55,0.08)] bg-paper' : 'bg-cream-soft',
+      <div className="rounded-[14px] border border-amber/25 bg-[#FEF6E9] px-4 py-4 sm:px-[18px]">
+        <div className="flex items-start gap-3.5">
+          <span
+            aria-hidden
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber text-navy"
+          >
+            <UtensilsCrossed className="h-5 w-5" strokeWidth={1.8} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-ink-soft">Votre formule</p>
+            <p className="mt-0.5 font-display text-[17px] font-bold leading-snug text-navy">
+              {offre ? offre.name : 'Aucune formule choisie'}
+            </p>
+            {detail && <p className="mt-0.5 text-[13px] leading-relaxed text-ink-mid">{detail}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={formule.onChanger}
+            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(31,42,55,0.16)] bg-paper px-2.5 text-[13px] font-semibold text-navy transition-colors hover:border-navy sm:px-3.5"
+          >
+            <Pencil className="h-[15px] w-[15px]" aria-hidden />
+            {/* Sur téléphone, le crayon seul : le nom de la formule garde la place. */}
+            <span className="sr-only sm:not-sr-only">{offre ? 'Changer' : 'Choisir'}</span>
+            {offre && <span className="sr-only"> la formule ou les plats</span>}
+          </button>
+        </div>
+        {/* Les plats sous l'en-tête : sur téléphone, toute la largeur ; ailleurs, alignés sur le texte. */}
+        {plats.length > 0 && (
+          <ul className="mt-3 flex sm:pl-[58px] flex-wrap gap-1.5">
+            {plats.map((p) => (
+              <li
+                key={p.id}
+                className="rounded-full border border-amber/30 bg-paper px-2.5 py-1 text-xs font-medium text-navy"
+              >
+                {p.name}
+              </li>
+            ))}
+          </ul>
         )}
-      >
-        <p className="min-w-0 text-[13px] leading-relaxed text-ink-mid">
-          {offre ? (
-            <>
-              <b className="font-semibold text-navy">{offre.name}</b>
-              {compact ? (
-                <span className="block text-xs text-ink-soft">
-                  {detail}
-                  {chefName ? ` chez ${chefName}` : ''}
-                </span>
-              ) : (
-                <>
-                  {detail && ` · ${detail}`}
-                  {plats.length > 0 && ` : ${plats.map((p) => p.name).join(', ')}`}
-                </>
-              )}
-            </>
-          ) : (
-            'Aucune formule choisie pour l’instant.'
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={formule.onChanger}
-          className="min-h-10 shrink-0 whitespace-nowrap text-xs font-semibold text-amber-ink hover:text-navy"
-        >
-          {!offre ? 'Choisir une formule' : compact ? 'Changer' : 'Changer la formule ou les plats'}
-        </button>
       </div>
       {formule.horsFormule && (
         <p className="flex items-start gap-2 rounded-xl bg-amber-soft/60 px-4 py-2.5 text-xs leading-relaxed text-navy">
@@ -291,6 +324,7 @@ function ChoixCourses({
   const options = [
     {
       parMoi: false,
+      Icon: ShoppingBasket,
       titre: `${prenom} les fait`,
       detail:
         forfait > 0
@@ -299,6 +333,7 @@ function ChoixCourses({
     },
     {
       parMoi: true,
+      Icon: ListChecks,
       titre: 'Je les fais moi-même',
       detail: 'Pas de forfait. Vous recevez la liste avant la session.',
     },
@@ -314,10 +349,10 @@ function ChoixCourses({
             <label
               key={String(o.parMoi)}
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] bg-paper px-4 py-3.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy',
+                'flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] px-4 py-3.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy',
                 choisi
-                  ? 'border-navy shadow-[inset_0_0_0_1px_theme(colors.navy.DEFAULT)]'
-                  : 'border-[rgba(31,42,55,0.14)] hover:border-[rgba(31,42,55,0.3)]',
+                  ? 'border-navy bg-[#FEF6E9] shadow-[inset_0_0_0_1px_theme(colors.navy.DEFAULT)]'
+                  : 'border-[rgba(31,42,55,0.14)] bg-paper hover:border-[rgba(31,42,55,0.3)]',
               )}
             >
               <input
@@ -330,14 +365,29 @@ function ChoixCourses({
               <span
                 aria-hidden
                 className={cn(
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
+                  choisi ? 'bg-navy text-white' : 'bg-cream-soft text-navy',
+                )}
+              >
+                <o.Icon className="h-5 w-5" strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold leading-snug text-navy">
+                  {o.titre}
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                  {o.detail}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className={cn(
                   'mt-px h-[18px] w-[18px] shrink-0 rounded-full',
-                  choisi ? 'border-[5px] border-navy' : 'border-[1.5px] border-[rgba(31,42,55,0.3)]',
+                  choisi
+                    ? 'border-[5px] border-amber'
+                    : 'border-[1.5px] border-[rgba(31,42,55,0.3)]',
                 )}
               />
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold leading-snug text-navy">{o.titre}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{o.detail}</span>
-              </span>
             </label>
           )
         })}
@@ -384,7 +434,9 @@ function BarreTotal({
         <span className="min-w-0">
           {principal ? (
             <>
-              <span className="font-display text-xl font-bold tabular-nums text-amber-prix">{principal}</span>
+              <span className="font-display text-xl font-bold tabular-nums text-amber-prix">
+                {principal}
+              </span>
               {total.apresCredit && (
                 <span className="ml-1.5 text-xs font-semibold text-navy">après crédit d’impôt</span>
               )}
@@ -406,7 +458,10 @@ function BarreTotal({
         </span>
         <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-amber-ink">
           {ouvert ? 'Masquer' : 'Voir le détail'}
-          <ChevronUp className={cn('h-4 w-4 transition-transform', ouvert && 'rotate-180')} aria-hidden />
+          <ChevronUp
+            className={cn('h-4 w-4 transition-transform', ouvert && 'rotate-180')}
+            aria-hidden
+          />
         </span>
       </button>
       {cta}
