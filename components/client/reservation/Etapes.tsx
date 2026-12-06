@@ -1,15 +1,30 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
+import { Minus, Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
+/**
+ * Une étape de la réservation : son titre, le fil d'étapes, puis le contenu.
+ *
+ * `nu` laisse le contenu poser ses propres cartes (l'étape « Quand et où » :
+ * une carte de formulaire et le récapitulatif à côté) ; sans lui, l'étape
+ * tient dans une seule carte, titre compris.
+ */
 export function StepCard({
   children,
   title,
   subtitle,
+  fil,
+  nu = false,
 }: {
-  children: React.ReactNode
+  children: ReactNode
   title: string
   subtitle?: string
+  /** Le fil d'étapes : à droite du titre sur grand écran, au-dessus sur téléphone. */
+  fil?: ReactNode
+  nu?: boolean
 }) {
   return (
     <motion.section
@@ -17,29 +32,53 @@ export function StepCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="col-start-1 row-start-1 card-shell rounded-2xl p-6 lg:p-8"
+      className={cn('col-start-1 row-start-1 min-w-0', !nu && 'card-shell rounded-2xl p-6 lg:p-8')}
     >
-      <h2 className="font-display text-2xl lg:text-3xl font-bold text-navy leading-tight">
-        {title}
-      </h2>
-      {subtitle && <p className="text-ink-mid text-sm mt-1.5">{subtitle}</p>}
-      <div className="mt-6">{children}</div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl font-bold leading-tight text-navy lg:text-[28px]">
+            {title}
+          </h2>
+          {subtitle && <p className="mt-1 text-sm text-ink-mid">{subtitle}</p>}
+        </div>
+        {fil && <div className="order-first shrink-0 lg:order-last">{fil}</div>}
+      </div>
+      <div className={nu ? 'mt-4 lg:mt-6' : 'mt-6'}>{children}</div>
     </motion.section>
   )
 }
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** Un champ : son libellé au-dessus, en clair. `htmlFor` le relie à sa saisie. */
+export function Field({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string
+  htmlFor?: string
+  children: ReactNode
+}) {
+  const classe = 'mb-1.5 block text-xs font-semibold text-navy'
   return (
     <div>
-      <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-soft mb-2">{label}</p>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={classe}>
+          {label}
+        </label>
+      ) : (
+        <p className={classe}>{label}</p>
+      )}
       {children}
     </div>
   )
 }
 
+/**
+ * Un compteur sur une ligne : ce qu'on compte et ce que la formule en dit à
+ * gauche, moins et plus à droite, en cibles de 40 px.
+ */
 export function Stepper({
   label,
-  Icon,
   value,
   setValue,
   min,
@@ -47,42 +86,96 @@ export function Stepper({
   hint,
 }: {
   label: string
-  Icon: any
   value: number
   setValue: (n: number) => void
   min: number
   max: number
   /** Ce que la formule comprend : au-delà, c'est un supplément. */
-  hint?: string
+  hint?: ReactNode
+}) {
+  const bouton =
+    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[rgba(31,42,55,0.16)] bg-paper text-navy transition-colors hover:border-navy disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[rgba(31,42,55,0.16)]'
+  return (
+    <div className="rounded-xl border border-[rgba(31,42,55,0.1)] px-4 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-navy">{label}</p>
+          {/* Sur téléphone, la règle passe sous le compteur : à côté, elle s'écrasait. */}
+          {hint && (
+            <p className="mt-0.5 hidden text-xs leading-relaxed text-ink-soft sm:block">{hint}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <button
+            type="button"
+            aria-label={`${label} : un de moins`}
+            onClick={() => setValue(Math.max(min, value - 1))}
+            disabled={value <= min}
+            className={bouton}
+          >
+            <Minus className="h-4 w-4" aria-hidden />
+          </button>
+          <span
+            aria-live="polite"
+            className="min-w-[1.5rem] text-center font-display text-[22px] font-bold tabular-nums text-navy"
+          >
+            {value}
+          </span>
+          <button
+            type="button"
+            aria-label={`${label} : un de plus`}
+            onClick={() => setValue(Math.min(max, value + 1))}
+            disabled={value >= max}
+            className={bouton}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+      {hint && <p className="mt-1.5 text-xs leading-relaxed text-ink-soft sm:hidden">{hint}</p>}
+    </div>
+  )
+}
+
+/** Une décision de l'étape : un numéro, un titre, une précision à droite. */
+export function Partie({
+  numero,
+  titre,
+  precision,
+  precisionLarge = false,
+  children,
+  className,
+}: {
+  numero: number
+  titre: string
+  precision?: string
+  /** La précision ne tient pas sur un téléphone : elle n'y paraît pas. */
+  precisionLarge?: boolean
+  children: ReactNode
+  className?: string
 }) {
   return (
-    <div className="bg-paper border border-[rgba(31,42,55,0.08)] rounded-2xl p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="w-7 h-7 rounded-lg bg-mint/40 text-mint-ink flex items-center justify-center">
-          <Icon className="w-3.5 h-3.5" />
+    <section className={className}>
+      <h3 className="mb-4 flex items-center gap-3">
+        <span
+          aria-hidden
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white"
+        >
+          {numero}
         </span>
-        <p className="text-xs font-semibold text-navy">{label}</p>
-      </div>
-      {hint && <p className="-mt-1 mb-2 text-[11px] text-ink-soft">{hint}</p>}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-label={`${label} : une de moins`}
-          onClick={() => setValue(Math.max(min, value - 1))}
-          className="w-8 h-8 rounded-full bg-cream-soft hover:bg-amber text-navy font-bold"
-        >
-          –
-        </button>
-        <span className="font-display text-xl font-bold text-navy">{value}</span>
-        <button
-          type="button"
-          aria-label={`${label} : une de plus`}
-          onClick={() => setValue(Math.min(max, value + 1))}
-          className="w-8 h-8 rounded-full bg-cream-soft hover:bg-amber text-navy font-bold"
-        >
-          +
-        </button>
-      </div>
-    </div>
+        <span className="font-display text-lg font-bold leading-snug text-navy">{titre}</span>
+        {precision && (
+          <span
+            className={cn(
+              'ml-auto whitespace-nowrap text-xs font-medium tabular-nums text-ink-soft',
+              precisionLarge && 'hidden sm:inline',
+            )}
+          >
+            {precision}
+          </span>
+        )}
+      </h3>
+      {children}
+    </section>
   )
 }

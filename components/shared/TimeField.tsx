@@ -215,6 +215,8 @@ export function SlotPicker({
   onSelect,
   empty = 'Aucun créneau libre : la journée est prise, ou fermée.',
   className,
+  variante = 'pastilles',
+  libelle,
 }: {
   /** Instants ISO rendus par l'API. */
   slots: string[]
@@ -223,18 +225,56 @@ export function SlotPicker({
   onSelect?: (iso: string) => void
   empty?: string
   className?: string
+  /**
+   * `tuiles` : deux colonnes de cibles de 44 px, pour un choix qui compte
+   * (la réservation d'un client). `pastilles` : la rangée compacte des
+   * écrans du batch cooker.
+   */
+  variante?: 'pastilles' | 'tuiles'
+  /** Ce qu'affiche un créneau. Par défaut, son heure de début. */
+  libelle?: (iso: string) => string
 }) {
   if (slots.length === 0) {
     return <p className={cn('text-[12px] text-ink-soft', className)}>{empty}</p>
   }
 
+  if (variante === 'tuiles' && onSelect) {
+    return (
+      <div className={cn('grid grid-cols-2 gap-2', className)}>
+        {slots.map((iso) => {
+          const actif = value === iso
+          return (
+            <button
+              key={iso}
+              type="button"
+              onClick={() => onSelect(iso)}
+              aria-pressed={actif}
+              className={cn(
+                'flex min-h-11 items-center justify-center rounded-xl border-[1.5px] px-2 text-[13px] font-semibold tabular-nums transition-colors',
+                actif
+                  ? 'border-navy bg-navy text-white'
+                  : 'border-[rgba(31,42,55,0.14)] bg-paper text-navy hover:border-navy',
+              )}
+            >
+              {libelle
+                ? libelle(iso)
+                : new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
   return (
     <div className={cn('flex flex-wrap gap-1.5', className)}>
       {slots.map((iso) => {
-        const heure = new Date(iso).toLocaleTimeString('fr-FR', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+        const heure = libelle
+          ? libelle(iso)
+          : new Date(iso).toLocaleTimeString('fr-FR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })
         if (!onSelect) {
           return (
             <span

@@ -7,6 +7,7 @@ import type { ContractGap, ContractTerms } from '@/lib/api/contract'
 import type { RequestPaymentMethod } from '@/lib/api/bookings'
 import { ApresCommande } from './ApresCommande'
 import { MoyensPaiement } from './MoyensPaiement'
+import { Partie } from './Etapes'
 
 /**
  * La dernière étape : vérifier, puis réserver (maquette « piste A », MajorD,
@@ -130,34 +131,5 @@ export function EtapePaiement({
         <ApresCommande chefName={chefName} />
       </div>
     </div>
-  )
-}
-
-/** Une décision de l'étape : un numéro, un titre, une précision à droite. */
-function Partie({
-  numero,
-  titre,
-  precision,
-  children,
-}: {
-  numero: number
-  titre: string
-  precision?: string
-  children: ReactNode
-}) {
-  return (
-    <section>
-      <h3 className="mb-4 flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white"
-        >
-          {numero}
-        </span>
-        <span className="font-display text-lg font-bold leading-snug text-navy">{titre}</span>
-        {precision && <span className="ml-auto whitespace-nowrap text-xs font-medium tabular-nums text-ink-soft">{precision}</span>}
-      </h3>
-      {children}
-    </section>
   )
 }
