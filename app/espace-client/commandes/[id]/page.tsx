@@ -6,25 +6,18 @@ import { useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { fade } from '@/lib/motion'
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BadgeEuro,
   CalendarClock,
-  CalendarPlus,
   Camera,
-  CheckCircle2,
-  ChefHat,
-  Circle,
-  Clock,
   FileText,
   Info,
-  MapPin,
   MessageCircle,
   Receipt,
   RotateCw,
   ShieldCheck,
   ShoppingBasket,
+  Utensils,
   UtensilsCrossed,
   XCircle,
 } from 'lucide-react'
@@ -32,15 +25,10 @@ import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { PaymentInvoiceList, PaymentInvoicesInfo } from '@/components/shared/PaymentInvoiceList'
 import { useToast } from '@/components/shared/Toaster'
 import {
-  bookingCardUrls,
-  bookingLabel,
   euros,
   hour,
-  PAYMENT_METHOD_LABEL,
   useConfirmBookingCard,
-  useStartBookingCard,
   useAnswerReschedule,
-  useBookingIcs,
   useMissionShoppingList,
   useMyBooking,
   useUpdateMyBooking,
@@ -50,18 +38,21 @@ import {
 import { aisleLabel } from '@/lib/recipe-fields'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import GroceriesClient from '@/components/client/GroceriesClient'
+import { EnTeteCommande } from '@/components/client/commande/EnTeteCommande'
+import { EtMaintenant } from '@/components/client/commande/EtMaintenant'
+import { TicketSession } from '@/components/client/commande/TicketSession'
+import { TitreCarte } from '@/components/client/commande/TitreCarte'
+import { longDate } from '@/components/client/commande/suite'
 import { useGroceries } from '@/lib/api/groceries'
 import { useAisles } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
-import { Prix } from '@/components/shared/Prix'
 import { useChefPublic } from '@/lib/api/menus'
-import { BookingReview } from '@/components/reviews/BookingReview'
 import { apiMessage } from '@/lib/api/messages'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { DOCUMENT_LABEL, useBookingDocument } from '@/lib/api/contract'
-import { usePaymentOptions, usePaymentStatus } from '@/lib/api/payments'
+import { usePaymentStatus } from '@/lib/api/payments'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Le détail d'une commande — `GET /me/bookings/{id}`.
@@ -81,26 +72,8 @@ import { usePaymentOptions, usePaymentStatus } from '@/lib/api/payments'
      dernières heures.
    ───────────────────────────────────────────────────────────────────────────── */
 
-/** Le parcours d'une prestation, tel que les statuts de l'API le décrivent. */
-const FLOW = ['pending', 'confirmed', 'shopping', 'cooking', 'delivered'] as const
-
-const STEP_LABEL: Record<string, string> = {
-  pending: 'À régler',
-  confirmed: 'Confirmée',
-  shopping: 'Courses',
-  cooking: 'En cuisine',
-  delivered: 'Réalisée',
-}
-
-const longDate = (iso?: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })
-    : null
+/** Une carte de la page : la même coque partout, plus aérée sur grand écran. */
+const CARTE = 'card-shell rounded-2xl p-5 sm:px-6 sm:py-[22px]'
 
 export default function OrderDetailPage({
   params,
@@ -151,7 +124,6 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const groceries = useGroceries(b.id, 'client')
   const update = useUpdateMyBooking()
   const repondre = useAnswerReschedule('client')
-  const ics = useBookingIcs()
   const [aAnnuler, setAAnnuler] = useState(false)
   const document = useBookingDocument()
   const retractation = b.withdrawal ?? null
@@ -220,11 +192,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
   const aRegler = b.status === 'pending' && !b.request
   const arretee = b.status === 'cancelled' || b.status === 'disputed'
-  // Le client fait ses courses : l'étape « Courses » du batch cooker n'existe pas.
-  const parcours = FLOW.filter(
-    (s) => s !== 'shopping' || !b.shoppingByClient || b.status === 'shopping',
-  )
-  const etape = parcours.indexOf(b.status as (typeof FLOW)[number])
+  /* Une demande (CGV V1) se paie après la session : tant que rien n'est prélevé,
+     le reste à payer se dit comme tel. */
+  const apresSession =
+    !!b.request && !b.request.chargedAt && !(b.paidCents ?? 0) && !arretee
 
   /**
    * Annuler : tant que rien n'est payé, ou avant le début si c'est confirmé.
@@ -259,12 +230,13 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
         Toutes mes sessions
       </Link>
 
+      <EnTeteCommande booking={b} />
+
       <Suspense fallback={null}>
         <CheckoutOutcome />
         <CardReturn bookingId={b.id} />
       </Suspense>
 
-      {b.request && <Demande booking={b} />}
 
       {/* ── Une demande de report attend votre réponse ──────────────────── */}
       {report && (
@@ -326,85 +298,6 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
         </section>
       )}
 
-      {/* ── L'essentiel ──────────────────────────────────────────────────── */}
-      <motion.div
-        // fondu : le bandeau apparaît en 180 ms
-        {...fade}
-        className="overflow-hidden rounded-3xl bg-navy p-6 text-white lg:p-8"
-      >
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            {b.reference && <p className="font-mono text-xs text-white/60">{b.reference}</p>}
-            <h2 className="mt-2 font-display text-3xl font-bold cap-first leading-tight lg:text-4xl">
-              {longDate(b.startsAt) ?? 'Date à confirmer'}
-            </h2>
-            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums text-white/75">
-              {hour(b.startsAt) && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-white/55" aria-hidden />
-                  {hour(b.startsAt)}
-                  {hour(b.endsAt) ? ` → ${hour(b.endsAt)}` : ''}
-                </span>
-              )}
-              {b.chef?.displayName && (
-                <span className="inline-flex items-center gap-1.5">
-                  <ChefHat className="h-4 w-4 text-white/55" aria-hidden />
-                  {b.chef.displayName}
-                </span>
-              )}
-              {(b.persons ?? 0) > 0 && (
-                <span className="inline-flex items-center gap-1.5">
-                  <UtensilsCrossed className="h-4 w-4 text-white/55" aria-hidden />
-                  {b.persons} personne{(b.persons ?? 0) > 1 ? 's' : ''}
-                </span>
-              )}
-              <span className="status status-on-dark">{bookingLabel(b)}</span>
-            </p>
-
-            {/* Le fichier exige le jeton : on le télécharge, on ne le lie pas. */}
-            {b.startsAt && !arretee && (
-              <button
-                onClick={() =>
-                  ics.mutate(
-                    { id: b.id, reference: b.reference },
-                    {
-                      onSuccess: () =>
-                        toast.success(
-                          'Prestation ajoutée à votre agenda',
-                          'Ouvrez le fichier téléchargé : il crée l’événement, et le met à jour si l’horaire change.',
-                        ),
-                      onError: (e) =>
-                        toast.error(
-                          'Le calendrier n’a pas pu être préparé',
-                          apiMessage(e),
-                        ),
-                    },
-                  )
-                }
-                disabled={ics.isPending}
-                className="btn btn-outline-light mt-5"
-              >
-                {ics.isPending ? (
-                  <RotateCw className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                ) : (
-                  <CalendarPlus className="h-4 w-4" aria-hidden />
-                )}
-                Ajouter à mon agenda
-              </button>
-            )}
-          </div>
-          {(ttc || reste) && (
-            <Prix
-              apresCredit={reste}
-              total={ttc}
-              tone="dark"
-              taille="lg"
-              className="shrink-0 lg:text-right"
-            />
-          )}
-        </div>
-      </motion.div>
-
       {/* ── À régler ─────────────────────────────────────────────────────── */}
       {aRegler && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber/40 bg-amber-soft/60 p-5">
@@ -428,92 +321,28 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
         </section>
       )}
 
-      {/* ── Suivi ────────────────────────────────────────────────────────── */}
-      <section className="rounded-2xl card-shell p-6 lg:p-7">
-        <h3 className="mb-5 font-display text-lg font-bold text-navy">
-          Suivi de la session
-        </h3>
-        {arretee ? (
-          <p className="text-sm font-semibold text-red-700">
-            {b.status === 'disputed'
-              ? 'Cette session fait l’objet d’un litige. Notre équipe vous répond par la messagerie.'
-              : 'Cette session a été annulée.'}
-          </p>
-        ) : b.status === 'completed' ? (
-          <p className="flex items-center gap-2 text-sm font-semibold text-mint-ink">
-            <CheckCircle2 className="h-4 w-4" aria-hidden />
-            Prestation terminée. Merci !
-          </p>
-        ) : (
-          <div
-            className={`relative grid gap-2 ${parcours.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}
-          >
-            <div
-              aria-hidden
-              className="absolute left-0 right-0 top-4 h-px bg-[rgba(31,42,55,0.08)]"
-            />
-            <div
-              aria-hidden
-              className="absolute left-0 top-4 h-px bg-amber transition-all"
-              style={{ width: `${(Math.max(etape, 0) / (parcours.length - 1)) * 100}%` }}
-            />
-            {parcours.map((step, i) => {
-              const atteinte = i <= etape
-              return (
-                <div key={step} className="relative flex flex-col items-center text-center">
-                  <span
-                    className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                      atteinte ? 'bg-amber text-navy' : 'bg-cream-deep text-ink-soft'
-                    }`}
-                  >
-                    {atteinte ? (
-                      <CheckCircle2 className="h-4 w-4" aria-hidden />
-                    ) : (
-                      <Circle className="h-3.5 w-3.5" aria-hidden />
-                    )}
-                  </span>
-                  <p
-                    className={`mt-2 text-xs font-semibold ${
-                      atteinte ? 'text-navy' : 'text-ink-soft'
-                    }`}
-                  >
-                    {/* Une demande (CGV V1) n'est pas « à régler » : elle attend le batch cooker. */}
-                    {step === 'pending' && b.request ? 'Demandée' : STEP_LABEL[step]}
-                  </p>
-                </div>
-              )
-            })}
-          </div>
-        )}
-        {b.arrivedAt && (
-          <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-mid">
-            <Clock className="h-3.5 w-3.5 text-amber" aria-hidden />
-            Votre batch cooker est arrivé à {hour(b.arrivedAt)}.
-          </p>
-        )}
-        {/* Avis clients : une prestation réalisée se note, une fois, dans les 30 jours. */}
-        {(b.status === 'completed' || b.status === 'delivered') && (
-          <BookingReview bookingId={b.id} />
-        )}
-      </section>
+      {/* ── Le ticket et la suite (piste B) ──────────────────────────────── */}
+      <motion.div
+        // fondu : le ticket apparaît en 180 ms
+        {...fade}
+        className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[25rem_minmax(0,1fr)]"
+      >
+        <TicketSession booking={b} />
+        <EtMaintenant booking={b} />
+      </motion.div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="space-y-5">
           {/* ── Plats ──────────────────────────────────────────────────── */}
-          <div className="rounded-2xl card-shell p-6">
-            {/* Même en-tête que « Liste de courses » plus bas : le titre et le
-                groupe de badges sont deux enfants d'un conteneur `flex-wrap`.
-                Tenus sur une seule ligne, sur un écran de téléphone le titre se
-                coupait en « Plats » / « prévus » et la pilule « Menu figé » en
-                deux lignes. Les badges sortent aussi du `h3`, dont ils
-                polluaient le nom accessible. */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-navy">
-                <ChefHat className="h-4 w-4 shrink-0 text-amber" aria-hidden /> Plats prévus
-              </h3>
-              <span className="flex flex-wrap items-center gap-2">
+          <div className={CARTE}>
+            {/* Les badges sortent du `h3`, dont ils polluaient le nom accessible,
+                et passent à la ligne sur un téléphone plutôt que de couper le titre. */}
+            <TitreCarte
+              Icon={Utensils}
+              extra={
+                <>
                 {b.menuFrozen && (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-navy/10 px-2.5 py-1 text-[11px] font-semibold text-navy">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-navy/10 px-2.5 py-1 text-xs font-semibold text-navy">
                     Menu figé
                     <InfoPopover label="Pourquoi le menu est-il figé ?">
                       À 3 jours de la prestation, le menu est figé : vos plats ne changent
@@ -524,21 +353,24 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   </span>
                 )}
                 <AllergyBadge check={b.allergyCheck} reasons={b.allergyCheckReasons} />
-              </span>
-            </div>
+                </>
+              }
+            >
+              Plats prévus
+            </TitreCarte>
             {(b.meals?.length ?? 0) === 0 ? (
               <p className="text-sm text-ink-soft">
                 Aucun plat rattaché à cette session.
               </p>
             ) : (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {b.meals!.map((m) => (
                   <li
                     key={m.mealId}
-                    className="flex items-center gap-3 rounded-2xl border border-[rgba(31,42,55,0.04)] bg-cream-soft px-4 py-3"
+                    className="flex items-center gap-3 rounded-xl border border-[rgba(31,42,55,0.1)] bg-paper px-3 py-2.5"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-soft text-amber-deep">
-                      <UtensilsCrossed className="h-4 w-4" aria-hidden />
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#FEF6E9] text-amber-prix">
+                      <Utensils className="h-[17px] w-[17px]" aria-hidden />
                     </span>
                     <p className="min-w-0 text-sm font-semibold text-navy">
                       {m.name ?? 'Plat retiré du catalogue'}
@@ -556,16 +388,17 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           {(b.photos?.length ?? 0) > 0 && <PhotosSession photos={b.photos!} />}
 
           {/* ── Liste de courses ───────────────────────────────────────── */}
-          <div className="rounded-2xl card-shell p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-navy">
-                <ShoppingBasket className="h-4 w-4 text-amber" aria-hidden /> Liste de
-                courses
-              </h3>
-              <span className="rounded-lg bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
-                {b.shoppingByClient ? 'À votre charge' : 'Faites par le batch cooker'}
-              </span>
-            </div>
+          <div className={CARTE}>
+            <TitreCarte
+              Icon={ShoppingBasket}
+              extra={
+                <span className="whitespace-nowrap rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
+                  {b.shoppingByClient ? 'À votre charge' : 'Faites par le batch cooker'}
+                </span>
+              }
+            >
+              Liste de courses
+            </TitreCarte>
 
             {courses.isPending ? (
               <div className="space-y-2">
@@ -584,7 +417,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                 {groupes.map((g, gi) => (
                   <div key={g.aisle || gi}>
                     {g.aisle && (
-                      <p className="mb-2 text-sm font-semibold text-navy">
+                      <p className="mb-2 text-xs font-semibold text-ink-soft">
                         {aisleLabel(g.aisle, aisles)}
                       </p>
                     )}
@@ -592,7 +425,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                       {g.lines.map((l, li) => (
                         <li
                           key={`${l.name}-${li}`}
-                          className="flex items-center justify-between gap-2 rounded-xl bg-cream-soft px-3 py-2 text-sm"
+                          className="flex items-center justify-between gap-2.5 rounded-[10px] bg-cream-soft px-3 py-[9px] text-[13px] font-medium"
                         >
                           <span className="min-w-0 text-navy">
                             {l.name}
@@ -630,10 +463,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
 
         {/* ── Colonne de droite ─────────────────────────────────────────── */}
         <aside className="space-y-4">
-          <div className="rounded-2xl card-shell p-5">
-            <h4 className="mb-3 flex items-center gap-2 font-display text-base font-bold text-navy">
-              <Receipt className="h-4 w-4 text-amber" aria-hidden /> Récapitulatif
-            </h4>
+          <div className={CARTE}>
+            <TitreCarte Icon={Receipt} as="h4">
+              Récapitulatif
+            </TitreCarte>
             {ttc ? (
               <>
               <ul className="space-y-2 text-sm text-ink-mid">
@@ -671,25 +504,31 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                 {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={paye} />}
                 {creditImmediat
                   ? reste && <Row label="Reste à charge" value={reste} bold />
-                  : resteAPayer && <Row label="Reste à payer" value={resteAPayer} bold />}
+                  : resteAPayer && (
+                      <Row
+                        label={apresSession ? 'À payer après la session' : 'Reste à payer'}
+                        value={resteAPayer}
+                        bold
+                      />
+                    )}
               </ul>
               {/* HT, TVA et TTC (règle de MajorD) : le régime vient de l'identité légale du
                   batch cooker, jamais d'un taux codé ici. */}
               {ttc && b.chef?.legalIdentity?.vat && (
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
+                <p className="mt-2 text-xs leading-relaxed text-ink-soft">
                   {b.chef.legalIdentity.vat.startsWith('TVA non applicable')
                     ? `Dont ${ttc} HT et 0,00 € de TVA (TVA non applicable, article 293 B du CGI).`
                     : `${b.chef.legalIdentity.vat} : le détail HT, taux de TVA et TTC figure sur la facture.`}
                 </p>
               )}
               {!creditImmediat && credit && (
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
+                <p className="mt-2 text-xs leading-relaxed text-ink-soft">
                   Votre attestation fiscale annuelle vous ouvrira {credit} de crédit
                   d’impôt sur cette prestation.
                 </p>
               )}
               {b.shoppingByClient && (
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
+                <p className="mt-2 text-xs leading-relaxed text-ink-soft">
                   Vous faites les courses vous-même : aucun forfait n’est facturé.
                 </p>
               )}
@@ -708,48 +547,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             )}
           </div>
 
-          {b.addressLine && (
-            <div className="rounded-2xl card-shell p-5">
-              <h4 className="mb-2 flex items-center gap-2 font-display text-base font-bold text-navy">
-                <MapPin className="h-4 w-4 text-amber" aria-hidden /> Où
-              </h4>
-              <p className="text-[13px] leading-relaxed text-ink-mid">
-                {b.addressLine}
-                {b.city ? `, ${b.city}` : ''}
-              </p>
-            </div>
-          )}
-
-          {!aRegler && b.status !== 'cancelled' && (
-            <div className="rounded-2xl card-shell p-5">
-              <h4 className="flex items-center gap-2 font-display text-base font-bold text-navy">
-                <BadgeEuro className="h-4 w-4 text-amber" aria-hidden /> Règlement
-              </h4>
-              <p className="mt-2 text-[13px] leading-relaxed text-ink-mid">
-                <EtatReglement
-                  bookingId={b.id}
-                  reglee={!!b.paidCents && !!b.amountTtc && b.paidCents >= b.amountTtc}
-                />
-              </p>
-              <Link
-                href={`/espace-client/commandes/${b.id}/paiement`}
-                className="btn btn-outline mt-3 w-full justify-center text-xs"
-              >
-                Voir le règlement
-                <ArrowRight className="icon-arrow h-3.5 w-3.5" aria-hidden />
-              </Link>
-            </div>
-          )}
-
           {/* Les documents de la réservation : la facture de chaque paiement par
               carte, demain le mandat de débours. Hors de « Règlement » : une
               commande partagée CESU + carte reste `pending`, et sa part carte a
               déjà sa facture. */}
-          <div className="rounded-2xl card-shell p-5">
-            <h4 className="mb-3 flex items-center gap-2 font-display text-base font-bold text-navy">
-              <FileText className="h-4 w-4 text-amber" aria-hidden /> Documents
-              <PaymentInvoicesInfo side="client" />
-            </h4>
+          <div className={CARTE}>
+            <TitreCarte Icon={FileText} as="h4" extra={<PaymentInvoicesInfo side="client" />}>
+              Documents
+            </TitreCarte>
             {documents.length > 0 && (
               <ul className="mb-3 space-y-1.5">
                 {documents.map((d) =>
@@ -793,10 +598,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
 
           <Link
             href={`/espace-client/messages?booking=${b.id}`}
-            className="flex items-center gap-3 rounded-2xl border border-mint-deep/40 bg-mint/40 p-4 transition-colors hover:bg-mint/60"
+            className="flex items-center gap-3 rounded-2xl border border-mint-ink/15 bg-mint px-4 py-3.5 transition-colors hover:border-mint-ink/40"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint-deep/20 text-mint-ink">
-              <MessageCircle className="h-4 w-4" aria-hidden />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-paper text-mint-ink">
+              <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
             </span>
             <div className="text-sm">
               <p className="font-semibold text-navy">Une question ?</p>
@@ -807,14 +612,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           {annulable ? (
             <button
               onClick={() => setAAnnuler(true)}
-              className="w-full text-center text-xs text-ink-soft transition-colors hover:text-red-700"
+              className="min-h-10 w-full text-center text-xs font-medium text-ink-soft underline underline-offset-2 transition-colors hover:text-[var(--bad-ink)]"
             >
               Annuler cette prestation
             </button>
           ) : (
             !arretee &&
             b.status !== 'completed' && (
-              <p className="flex items-start gap-1.5 px-1 text-[11px] leading-relaxed text-ink-soft">
+              <p className="flex items-start gap-1.5 px-1 text-xs leading-relaxed text-ink-soft">
                 <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
                 Une prestation déjà réglée ne s’annule plus depuis cet écran, et
                 plus du tout une fois commencée. Passez par la messagerie.
@@ -895,89 +700,6 @@ function CardReturn({ bookingId }: { bookingId: string }) {
     )
   }
   return null
-}
-
-/**
- * La demande de réservation (CGV V1, décision du 19/11) : le moyen choisi, la
- * carte enregistrée, et la réponse du batch cooker sous 48 h. Rien n'est
- * prélevé avant la fin de la session.
- */
-function Demande({ booking: b }: { booking: Booking }) {
-  const r = b.request!
-  const carte = useStartBookingCard()
-  const chef = b.chef?.displayName ?? 'Votre batch cooker'
-  const quand = (iso: string | null) => (iso ? `${longDate(iso)} à ${hour(iso)}` : '')
-  const moyen = PAYMENT_METHOD_LABEL[r.paymentMethod]
-  const ligneCarte = r.card ? ` · carte ${r.card.brand ?? ''} •••• ${r.card.last4}` : ''
-
-  let titre: string
-  let texte: string
-  if (r.state === 'awaiting_card') {
-    titre = 'Enregistrez votre carte pour envoyer la demande'
-    /* Une carte est demandée même quand le moyen choisi n'en est pas une. Sans
-       un mot là-dessus, choisir les titres CESU puis se retrouver sur Stripe
-       donne l'impression qu'on va les prélever. */
-    texte =
-      r.paymentMethod === 'cesu'
-        ? 'Une carte est demandée même en réglant en titres CESU : rien n’est prélevé dessus, elle couvre un éventuel solde et sert de secours. Sans carte dans l’heure, la demande est abandonnée.'
-        : r.paymentMethod === 'avance_immediate'
-          ? 'Une carte est demandée même avec l’avance immédiate : rien n’est prélevé dessus, elle sert de secours si la prise en charge URSSAF n’aboutit pas. Sans carte dans l’heure, la demande est abandonnée.'
-          : 'Rien n’est prélevé maintenant : la carte sert au paiement après la session. Sans carte dans l’heure, la demande est abandonnée.'
-  } else if (r.state === 'awaiting_chef') {
-    titre = `En attente de la réponse de ${chef}`
-    texte = `${chef} a jusqu’au ${quand(r.acceptBy)} pour accepter. Sans réponse, la demande est annulée et rien n’est prélevé.`
-  } else if (r.state === 'refused') {
-    titre = `${chef} ne peut pas assurer cette session`
-    texte = `Rien n’a été prélevé.${r.refusalReason ? ` Son message : « ${r.refusalReason} »` : ''}`
-  } else if (r.state === 'expired') {
-    titre = 'Demande restée sans réponse'
-    texte = 'Le délai de 48 heures est passé : la demande est annulée et rien n’a été prélevé.'
-  } else {
-    titre = 'Session confirmée'
-    texte = r.chargedAt
-      ? 'Le paiement a été lancé avec le moyen choisi.'
-      : `Paiement prévu ${r.chargeAt ? `le ${quand(r.chargeAt)}` : 'après la session'}, avec le moyen choisi.`
-  }
-
-  // La couleur dit l'état : à faire ou en attente (ambre), confirmée (vert), refusée ou expirée (rouge).
-  const ton =
-    r.state === 'accepted'
-      ? 'border-[var(--ok-ink)]/25 bg-[var(--ok-soft)]'
-      : r.state === 'refused' || r.state === 'expired'
-        ? 'border-[var(--bad-ink)]/25 bg-[var(--bad-soft)]'
-        : 'border-amber/50 bg-[var(--warn-soft)]'
-
-  return (
-    <section className={`rounded-2xl border p-5 lg:p-6 ${ton}`}>
-      <h2 className="font-display text-lg font-bold text-navy">{titre}</h2>
-      <p className="mt-1 max-w-prose text-sm leading-relaxed text-ink-mid">{texte}</p>
-      <p className="mt-2 text-xs tabular-nums text-ink-soft">
-        Moyen choisi : {moyen}
-        {ligneCarte}
-      </p>
-      {r.state === 'awaiting_card' && (
-        <button
-          type="button"
-          onClick={() =>
-            carte.mutate(
-              { id: b.id, ...bookingCardUrls(b.id) },
-              { onSuccess: ({ url }) => (window.location.href = url) },
-            )
-          }
-          disabled={carte.isPending}
-          className="btn btn-amber mt-4"
-        >
-          {carte.isPending ? 'Ouverture…' : 'Enregistrer ma carte'}
-          <ArrowRight className="icon-arrow h-4 w-4" aria-hidden />
-        </button>
-      )}
-      {carte.isError && (
-        <p role="alert" className="mt-2 text-sm text-[var(--bad-ink)]">
-          {apiMessage(carte.error, 'La page carte n’a pas pu s’ouvrir.')}
-        </p>
-      )}
-    </section>
-  )
 }
 
 /**
@@ -1137,17 +859,4 @@ function ClientConflicts({ booking }: { booking: Booking }) {
   return (
     <AllergyConflicts booking={booking} side="client" candidates={chef.data?.dishes ?? []} />
   )
-}
-
-/**
- * Où en est le règlement, comme la page de règlement le dit : une demande qui attend
- * le batch cooker (CESU) ou l'URSSAF (avance immédiate) n'est pas « une part à régler ».
- */
-function EtatReglement({ bookingId, reglee }: { bookingId: string; reglee: boolean }) {
-  const options = usePaymentOptions(bookingId)
-  const etat = options.data?.status
-  if (reglee || etat === 'paid') return <>Réglée.</>
-  if (etat === 'processing')
-    return <>Règlement en cours : votre demande est enregistrée, rien d’autre à faire.</>
-  return <>Il reste une part à régler sur cette prestation.</>
 }
