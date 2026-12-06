@@ -374,6 +374,12 @@ function ReservationFlow() {
         .filter(Boolean)
         .join(', ')
     : null
+  /** La barre du total sur téléphone, aux deux dernières étapes. */
+  const total = {
+    apresCredit: prix ? offerEuros(prix.amountAfterTax) : null,
+    avant: prix ? offerEuros(prix.amountTtc) : offre ? offerEuros(offre.priceCents) : null,
+    quand: quandCourt,
+  }
   /* Ce que coûte une personne de plus : la règle de l'API, jamais devinée. */
   const personnesDetail = [
     supplements
@@ -560,11 +566,7 @@ function ReservationFlow() {
                   address={adresseComplete ? `${address.trim()}, ${postcode} ${city}` : undefined}
                 />
               }
-              total={{
-                apresCredit: prix ? offerEuros(prix.amountAfterTax) : null,
-                avant: prix ? offerEuros(prix.amountTtc) : offre ? offerEuros(offre.priceCents) : null,
-                quand: quandCourt,
-              }}
+              total={total}
             />
           </StepCard>
         )}
@@ -572,6 +574,7 @@ function ReservationFlow() {
         {step === 'paiement' && (
           <StepCard
             key="paiement"
+            nu
             fil={fil}
             title="Vérifiez, puis réservez"
             subtitle="Rien n’est prélevé aujourd’hui : la réservation est posée d’abord, le paiement vient après la session."
@@ -657,6 +660,7 @@ function ReservationFlow() {
                   address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
                 />
               }
+              total={total}
             />
           </StepCard>
         )}

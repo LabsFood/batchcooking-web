@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, CreditCard, Landmark, Lock, Ticket, type LucideIcon } from 'lucide-react'
+import { CreditCard, Landmark, Lock, Ticket, type LucideIcon } from 'lucide-react'
 import { PAYMENT_METHOD_LABEL, type RequestPaymentMethod } from '@/lib/api/bookings'
 
 /** Le pictogramme de chaque moyen : la carte, l'URSSAF, le titre CESU. */
@@ -20,9 +20,9 @@ const DETAIL: Record<RequestPaymentMethod, string> = {
 
 /**
  * Le choix du moyen de paiement (CGV V1 5.1) : une tuile par moyen, avec son
- * pictogramme. Le moyen retenu se reconnaît à son cadre marine et à son
- * pictogramme plein ; le bouton radio natif reste dessous, pour le clavier et
- * les lecteurs d'écran.
+ * pictogramme, une par ligne. Le moyen retenu prend le fond ambré et le point
+ * orange de l'option de courses, à l'étape d'avant ; le bouton radio natif
+ * reste dessous, pour le clavier et les lecteurs d'écran.
  */
 export function MoyensPaiement({
   chargement,
@@ -41,13 +41,13 @@ export function MoyensPaiement({
 }) {
   if (chargement) {
     return (
-      <div role="status" aria-busy="true" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div role="status" aria-busy="true" className="grid grid-cols-1 gap-2">
         <span className="sr-only">Chargement des moyens de paiement</span>
         {[0, 1].map((i) => (
           <div
             key={i}
             aria-hidden
-            className="h-24 animate-pulse rounded-xl bg-cream-deep motion-reduce:animate-none"
+            className="h-20 animate-pulse rounded-xl bg-cream-deep motion-reduce:animate-none"
           />
         ))}
       </div>
@@ -66,17 +66,17 @@ export function MoyensPaiement({
   return (
     <fieldset>
       <legend className="sr-only">Comment paierez-vous ?</legend>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2">
         {offerts.map((m) => {
           const choisi = moyen === m
           const Icone = ICONE[m]
           return (
             <label
               key={m}
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] bg-paper p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-deep has-[:focus-visible]:ring-offset-2 ${
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] px-4 py-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-deep has-[:focus-visible]:ring-offset-2 ${
                 choisi
-                  ? 'border-navy shadow-[inset_0_0_0_1px_var(--navy)]'
-                  : 'border-[var(--line-strong)] hover:border-[rgba(31,42,55,0.32)]'
+                  ? 'border-navy bg-[#FEF6E9] shadow-[inset_0_0_0_1px_var(--navy)]'
+                  : 'border-[var(--line-strong)] bg-paper hover:border-[rgba(31,42,55,0.32)]'
               }`}
             >
               <input
@@ -96,17 +96,21 @@ export function MoyensPaiement({
                 <Icone className="h-5 w-5" strokeWidth={1.8} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-navy">{PAYMENT_METHOD_LABEL[m]}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-mid">{DETAIL[m]}</span>
+                <span className="block text-sm font-semibold text-navy">
+                  {PAYMENT_METHOD_LABEL[m]}
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink-mid">
+                  {DETAIL[m]}
+                </span>
               </span>
               <span
                 aria-hidden
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                  choisi ? 'border-navy bg-navy text-white' : 'border-[var(--line-strong)]'
+                className={`mt-px h-[18px] w-[18px] shrink-0 rounded-full transition-colors ${
+                  choisi
+                    ? 'border-[5px] border-amber'
+                    : 'border-[1.5px] border-[rgba(31,42,55,0.3)]'
                 }`}
-              >
-                {choisi && <Check className="h-3 w-3" strokeWidth={3} />}
-              </span>
+              />
             </label>
           )
         })}

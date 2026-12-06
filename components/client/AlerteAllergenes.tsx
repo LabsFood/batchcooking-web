@@ -11,7 +11,8 @@ import type { Alerte } from '@/lib/reservation/alertes'
    la date de son accord sur ce plat, et le batch cooker voit l'alerte.
 
    Depuis le 06/12, elle passe en tête de la dernière étape, plat par plat, les
-   allergènes en pastilles : on lit d'un coup d'œil ce qui pose question.
+   allergènes en pastilles : on lit d'un coup d'œil ce qui pose question. Elle
+   reprend la pastille orange et le fond ambré du rappel de formule.
    ───────────────────────────────────────────────────────────────────────────── */
 
 export function AlerteAllergenes({
@@ -36,19 +37,19 @@ export function AlerteAllergenes({
     <section
       // Une nouvelle alerte (le refus de l'API) s'annonce : elle arrive après un clic.
       role="alert"
-      className="rounded-2xl border-[1.5px] border-amber/50 bg-paper p-4 sm:p-5"
+      className="rounded-[14px] border border-amber/35 bg-[#FEF6E9] p-4 sm:px-[18px]"
     >
-      <h3 className="flex items-center gap-2.5 font-display text-lg font-bold leading-snug text-navy">
+      <h3 className="flex items-center gap-3 font-display text-[17px] font-bold leading-snug text-navy">
         <span
           aria-hidden
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber text-navy"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber text-navy"
         >
-          <AlertTriangle className="h-4 w-4" />
+          <AlertTriangle className="h-5 w-5" strokeWidth={1.8} />
         </span>
         {plusieurs ? `Allergènes : ${alertes.length} plats à vérifier` : 'Allergènes : un plat à vérifier'}
       </h3>
 
-      <ul className="mt-3">
+      <ul className="mt-3.5 rounded-xl border border-amber/25 bg-paper px-3.5">
         {alertes.map((a) => (
           <li
             key={a.mealId}
@@ -80,13 +81,13 @@ export function AlerteAllergenes({
         ))}
       </ul>
 
-      <div className="mt-2 flex flex-col gap-3 rounded-xl bg-amber-soft/50 p-3.5 sm:flex-row sm:items-center sm:gap-4">
+      <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <label className="flex min-h-10 flex-1 cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-navy">
           <input
             type="checkbox"
             checked={accepte}
             onChange={(e) => onChange(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-navy"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-navy"
           />
           <span>
             <strong className="font-semibold">J’ai compris, je réserve quand même</strong>, par
@@ -96,7 +97,7 @@ export function AlerteAllergenes({
         <button
           type="button"
           onClick={onRetirer}
-          className="btn btn-outline shrink-0 justify-center text-xs"
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(31,42,55,0.16)] bg-paper px-3.5 text-[13px] font-semibold text-navy transition-colors hover:border-navy"
         >
           Retirer {plusieurs ? 'ces plats' : 'ce plat'}
         </button>
