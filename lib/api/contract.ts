@@ -82,23 +82,6 @@ export interface ChefLegalIdentity {
   contact: string
 }
 
-/** Les lignes affichables, dans l'ordre de l'art. 3.2. */
-export function legalIdentityLines(id: ChefLegalIdentity | null | undefined) {
-  if (!id) return []
-  const lines: [string, string | null][] = [
-      ['Dénomination', id.name],
-      ['Statut', id.legalStatus],
-      ['SIREN', id.siren],
-      ['Adresse professionnelle', id.businessAddress],
-      ['TVA', id.vat],
-      ['Déclaration SAP', id.sapNumber],
-      ['Assurance', id.insurance],
-      ['Médiateur', id.mediator],
-      ['Contact', id.contact],
-  ]
-  return lines.filter((l): l is [string, string] => !!l[1])
-}
-
 /**
  * Quelles cases montrer. Le mandat : le batch cooker fait les courses (règle
  * `chefShops` de l'API). L'exécution anticipée : la séance tombe dans le délai
