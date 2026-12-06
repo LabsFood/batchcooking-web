@@ -1,3 +1,17 @@
+## [1.11.0](https://github.com/LabsFood/batchcooking-web/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+### Features
+
+* **espaces:** déroulé de prestation, signalement, agenda cliquable ([d0a9899](https://github.com/LabsFood/batchcooking-web/commit/d0a9899fd1c1105ced31ebbb459a8ed9d2900870))
+* **prestations:** proposer aussi aux clients d'une demande sur-mesure ([1c137fb](https://github.com/LabsFood/batchcooking-web/commit/1c137fb38079bdb5c507c76643ccdd3b6597684c))
+* **prestations:** retours utilisateurs du 06/12 ([adbf75a](https://github.com/LabsFood/batchcooking-web/commit/adbf75ae95c251c8a661c0fc75ed881f54da4aba))
+* **site:** retours du client du 03/12 ([0b374df](https://github.com/LabsFood/batchcooking-web/commit/0b374df47edfa69756ba9265a4b7d24834c60368))
+
+### Bug Fixes
+
+* **dashboards:** ne plus parler d'API ni d'endpoint à l'utilisateur ([65ce67b](https://github.com/LabsFood/batchcooking-web/commit/65ce67b5af84474b11bd720579681cc08a6a74c9))
+* **prestations:** les créneaux s'affichent pour proposer une prestation ([80bcf15](https://github.com/LabsFood/batchcooking-web/commit/80bcf15e29c245b5518028a57b21d8dc51bcead2))
+
 ## [1.10.0](https://github.com/LabsFood/batchcooking-web/compare/v1.9.0...v1.10.0) (2026-12-03)
 
 ### Features
