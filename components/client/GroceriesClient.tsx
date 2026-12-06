@@ -66,7 +66,14 @@ function useCountdown(iso: string | null | undefined) {
   return h >= 48 ? `dans ${Math.floor(h / 24)} jours` : h > 0 ? `dans ${h} h ${m} min` : `dans ${m} min`
 }
 
-export default function GroceriesClient({ bookingId }: { bookingId: string }) {
+export default function GroceriesClient({
+  bookingId,
+  forfaitPaid = false,
+}: {
+  bookingId: string
+  /** La prestation est réglée : le forfait courses déjà payé n'est pas remboursé après le Verrouillage. */
+  forfaitPaid?: boolean
+}) {
   const query = useGroceries(bookingId, 'client')
   const start = useStartGroceriesCard()
   const confirmCard = useConfirmGroceriesCard()
@@ -120,6 +127,7 @@ export default function GroceriesClient({ bookingId }: { bookingId: string }) {
           {g.cancelled?.by === 'system' ? ' : la carte n’a pas pu être utilisée à temps' : ''}. Vous
           achetez vous-même les ingrédients de votre liste finale.
           {g.forfaitWaivedCents > 0 && ` Le forfait courses (${euros(g.forfaitWaivedCents)}) a été retiré de la prestation.`}
+          <span className="mt-1 block">Mandat de débours révoqué : aucune course ne vous sera débitée.</span>
         </p>
       ) : (
         <>
@@ -227,9 +235,16 @@ export default function GroceriesClient({ bookingId }: { bookingId: string }) {
         title="Annuler les courses ?"
         lead="Vous achèterez vous-même les ingrédients de votre liste finale."
         detail={
-          new Date(g.opensAt) > new Date()
-            ? 'Avant le Verrouillage, le mandat est révoqué sans frais. L’empreinte n’est pas posée.'
-            : 'La prestation est maintenue. L’empreinte est libérée ; rien n’est remboursé.'
+          // Des mots simples (06/12) : ni « empreinte » ni « Verrouillage » ici.
+          new Date(g.opensAt) > new Date() ? (
+            'Votre session est maintenue. Rien ne vous sera débité pour les courses.'
+          ) : (
+            <>
+              Votre session est maintenue. Le budget courses bloqué sur votre carte est débloqué :
+              vous ne serez pas débité.
+              {forfaitPaid && <span className="mt-1 block">Le forfait courses déjà réglé n’est pas remboursé.</span>}
+            </>
+          )
         }
         confirmLabel="Annuler les courses"
       />

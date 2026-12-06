@@ -162,7 +162,22 @@ export interface Booking {
   /** Liste : la date d'envoi de la rétractation. */
   withdrawnAt?: string | null
   /** CGV V1, vue client : les documents du contrat. */
-  documents?: { kind: import('./contract').BookingDocumentKind; filename: string }[]
+  documents?: {
+    kind: import('./contract').BookingDocumentKind
+    filename: string
+    /** Courses annulées (06/12) : le mandat de débours est révoqué. */
+    revokedAt?: string
+  }[]
+  /** Recettes lot 6 : où en sont les courses payées à part ; `null` sans mandat. */
+  groceries?: {
+    status: string
+    budgetCents: number
+    guaranteed: boolean
+    receiptsSubmittedAt: string | null
+    capturedCents: number | null
+    /** Courses annulées (06/12) : le bandeau rouge de la prestation. */
+    cancelledAt?: string | null
+  } | null
   /**
    * CGV V1 (décision du 19/11) : la demande de réservation. Le moyen choisi à la
    * réservation, la carte enregistrée, et la réponse du batch cooker (48 h).
@@ -1236,6 +1251,25 @@ export function useConservationPdf() {
   })
 }
 
+/**
+ * `GET /chef-missions/{id}/shopping-list.pdf` (06/12) : la liste mise en page par
+ * l'API, à imprimer et cocher en magasin. Remplace l'ancien export `.txt`.
+ */
+export function useShoppingListPdf() {
+  const apiBlob = useApiBlob()
+  return useMutation({
+    mutationFn: async ({ missionId, reference }: { missionId: string; reference?: string | null }) => {
+      const pdf = await apiBlob(`/chef-missions/${missionId}/shopping-list.pdf`)
+      const url = URL.createObjectURL(pdf)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `liste-de-courses${reference ? `-${reference}` : ''}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    },
+  })
+}
+
 /** `POST /chef-missions/{id}/recipes/repin` — refusé dès que la prestation a commencé. */
 export const useRepinMissionRecipes = () =>
   useMissionMutation<string>((f, id) =>
@@ -1298,23 +1332,38 @@ const ARRIVEE: { status: ChefTransition; label: string; hint: string } = {
   hint: "L'heure est enregistrée par l'API et fait foi. Possible à partir de deux heures avant le début.",
 }
 
+/**
+ * La date est passée (06/12, même règle que l'API, `SESSION_DATE_PASSED`) : plus de
+ * courses une fois la session commencée, plus d'arrivée une fois la session finie.
+ * Le batch cooker signale alors ce qui s'est passé à Lab's Food.
+ */
+export function sessionStepsClosed(b: Pick<Booking, 'status' | 'endsAt'>, now = new Date()) {
+  return (
+    (b.status === 'confirmed' || b.status === 'shopping') &&
+    now.getTime() >= new Date(b.endsAt).getTime()
+  )
+}
+
 /** La transition suivante que le batch cooker peut poser, s'il y en a une. */
-export function nextTransition(b: Booking): {
+export function nextTransition(b: Booking, now = new Date()): {
   status: ChefTransition
   label: string
   hint: string
 } | null {
+  const commencee = now.getTime() >= new Date(b.startsAt).getTime()
+  const arrivee = sessionStepsClosed(b, now) ? null : ARRIVEE
   switch (b.status) {
     case 'confirmed':
       // Le client fait ses courses : il n'y a pas d'étape courses à annoncer (29/11).
-      if (b.shoppingByClient) return ARRIVEE
+      // La session a commencé : trop tard pour les courses, reste l'arrivée (06/12).
+      if (b.shoppingByClient || commencee) return arrivee
       return {
         status: 'shopping',
         label: 'Je commence les courses',
         hint: 'Le client voit que sa prestation est lancée.',
       }
     case 'shopping':
-      return ARRIVEE
+      return arrivee
     case 'cooking':
       return {
         status: 'delivered',

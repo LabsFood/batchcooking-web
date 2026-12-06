@@ -32,6 +32,7 @@ import {
   hour,
   longDate,
   nextTransition,
+  sessionStepsClosed,
   slot,
   useAdvanceBooking,
   useAnswerReschedule,
@@ -51,6 +52,7 @@ import { ShoppingCard } from './ShoppingCard'
 import { PhotosCard } from './PhotosCard'
 import { RecipeSheetDialog } from './RecipeSheetDialog'
 import { ShoppingEditor } from './ShoppingEditor'
+import { quandCourt } from './outils'
 
 // ── Le détail ───────────────────────────────────────────────────────────────
 
@@ -185,6 +187,21 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
               </button>
             </div>
           </Card>
+        )}
+
+        {/* Courses annulées (06/12) : l'alerte qu'on ne peut pas manquer, en tête. */}
+        {m.groceries?.cancelledAt && m.status !== 'cancelled' && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[13px] text-red-900"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <p>
+              <span className="font-semibold">Courses annulées le {quandCourt(m.groceries.cancelledAt)}.</span>{' '}
+              Ne faites pas ces courses : le client achète lui-même les ingrédients de la liste
+              finale. La prestation est maintenue.
+            </p>
+          </div>
         )}
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -394,6 +411,24 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
 
           {/* ── Colonne latérale ─────────────────────────────────────── */}
           <aside className="space-y-5">
+            {/* La date est passée (06/12) : les étapes se ferment, l'équipe tranche. */}
+            {!suite && sessionStepsClosed(m) && (
+              <Card>
+                <p className="text-sm font-semibold text-navy">La date est passée</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
+                  Les étapes de cette prestation ne se pointent plus. Prestation faite mais pas
+                  pointée, client absent, empêchement : dites-le à Lab’s Food, l’équipe s’en
+                  occupe.
+                </p>
+                <Link
+                  href="/espace-chef/messagerie"
+                  className="btn btn-outline mt-3 w-full justify-center text-xs"
+                >
+                  Écrire à Lab’s Food
+                </Link>
+              </Card>
+            )}
+
             {/* L'étape suivante, un seul geste à la fois. */}
             {suite && (
               <Card>

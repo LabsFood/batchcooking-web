@@ -2,7 +2,7 @@
 
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import { useState } from 'react'
-import { Check, Download, Info, Loader2, Minus, Pencil, Plus, RotateCcw } from 'lucide-react'
+import { Check, ClipboardCopy, Info, Loader2, Minus, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
@@ -21,7 +21,8 @@ import { apiMessage } from '@/lib/api/messages'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
 import { InfoPopover } from '@/components/shared/InfoPopover'
-import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
+import { listeEnTexte } from '@/lib/courses/export'
+import { ShoppingListPdfButton } from '@/components/shared/ShoppingListPdfButton'
 import { estComplete, type LigneCourses, LigneOuverte } from './LigneCourses'
 
 /**
@@ -86,25 +87,36 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
   const parRayon = lignes
     .map((l, i) => ({ l, i }))
     .sort((a, b) => rang(a.l.aisle) - rang(b.l.aisle))
-  const exporter = () => {
+  // Copier le texte (pour un SMS, une appli de courses) ou télécharger le PDF (06/12).
+  const copier = () => {
     const texte = listeEnTexte(query.data?.groups ?? [], {
       libelles: aisles,
       titre: `Liste de courses${query.data?.persons ? ` · ${personnesLabel(query.data.persons)}` : ''}`,
     })
-    navigator.clipboard?.writeText(texte).catch(() => {})
-    telechargerTexte('liste-de-courses.txt', texte)
-    toast.success('Liste exportée', 'Le fichier est téléchargé et le texte copié.')
+    navigator.clipboard
+      ?.writeText(texte)
+      .then(() => toast.success('Liste copiée', 'Collez-la où vous voulez.'))
+      .catch(() => toast.error('La liste n’a pas pu être copiée', 'Utilisez plutôt le PDF.'))
   }
+  const attente = modifie ? 'Enregistrez d’abord vos corrections' : undefined
   const boutonExport = (
-    <button
-      type="button"
-      onClick={exporter}
-      disabled={modifie}
-      title={modifie ? 'Enregistrez d’abord vos corrections' : undefined}
-      className="btn btn-outline shrink-0 px-3 py-1.5 text-xs disabled:opacity-55"
-    >
-      <Download className="h-3.5 w-3.5" aria-hidden /> Exporter
-    </button>
+    <span className="flex shrink-0 gap-1.5">
+      <button
+        type="button"
+        onClick={copier}
+        disabled={modifie}
+        title={attente}
+        className="btn btn-outline shrink-0 px-3 py-1.5 text-xs disabled:opacity-55"
+      >
+        <ClipboardCopy className="h-3.5 w-3.5" aria-hidden /> Copier
+      </button>
+      <ShoppingListPdfButton
+        missionId={missionId}
+        disabled={modifie}
+        title={attente}
+        className="btn btn-outline shrink-0 px-3 py-1.5 text-xs disabled:opacity-55"
+      />
+    </span>
   )
 
   if (fige) {
