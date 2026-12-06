@@ -6,13 +6,10 @@ import Link from 'next/link'
 import {
   AlertTriangle,
   CalendarOff,
-  CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Eye,
-  Link2,
   Loader2,
   Lock,
   MapPin,
@@ -22,7 +19,9 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import AgendaTimeGrid, { thingsOn } from '@/components/chef/AgendaTimeGrid'
+import AgendaTimeGrid, { thingsOn, type GridPick } from '@/components/chef/AgendaTimeGrid'
+import { CalendarFeedCard } from '@/components/chef/agenda/CalendarFeedCard'
+import { CreneauDialog } from '@/components/chef/agenda/CreneauDialog'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
@@ -43,9 +42,6 @@ import {
   useAgenda,
   useAgendaSummary,
   useAvailability,
-  useCalendarFeed,
-  useCreateCalendarFeed,
-  useDeleteCalendarFeed,
   useOwnSlots,
   useRemoveBlock,
   useSaveAvailability,
@@ -124,6 +120,8 @@ export default function ChefAgendaPage() {
   const [view, setView] = useState<View>('week')
   const [cursor, setCursor] = useState(() => new Date())
   const [selected, setSelected] = useState<Date | null>(null)
+  /** Le clic sur la grille (06/12, N° 18) : bloquer, modifier, ouvrir. */
+  const [pick, setPick] = useState<GridPick | null>(null)
 
   const { from, to } = windowOf(view === 'year' ? 'month' : view, cursor)
   const agenda = useAgenda(
@@ -283,6 +281,10 @@ export default function ChefAgendaPage() {
                 agenda={agenda.data}
                 selected={jour}
                 onSelect={setSelected}
+                onPick={(p) => {
+                  setSelected(p.date)
+                  setPick(p)
+                }}
               />
             )}
           </div>
@@ -318,6 +320,10 @@ export default function ChefAgendaPage() {
           </aside>
         </div>
       </div>
+
+      {agenda.data && (
+        <CreneauDialog pick={pick} agenda={agenda.data} onClose={() => setPick(null)} />
+      )}
     </ChefPage>
   )
 }
@@ -1062,131 +1068,6 @@ function HoursEditor() {
           </button>
         </div>
       )}
-    </Card>
-  )
-}
-
-/* ── Le flux de calendrier ─────────────────────────────────────────────────── */
-
-function CalendarFeedCard() {
-  const toast = useToast()
-  const query = useCalendarFeed()
-  const creer = useCreateCalendarFeed()
-  const supprimer = useDeleteCalendarFeed()
-  /** L'API ne remontre jamais le lien : on le garde le temps de la visite. */
-  const [lien, setLien] = useState<string | null>(null)
-  const [aRevoquer, setARevoquer] = useState(false)
-
-  const f = query.data
-
-  return (
-    <Card title="Dans mon calendrier">
-      <p className="text-[13px] leading-relaxed text-ink-mid">
-        Vos prestations dans votre application de calendrier, en lecture seule.
-      </p>
-
-      {query.isPending ? (
-        <SkeletonGroup className="mt-3">
-          <Skeleton className="h-10 rounded-xl" />
-        </SkeletonGroup>
-      ) : f?.enabled ? (
-        <>
-          <p className="mt-3 flex items-center gap-2 text-[13px] text-mint-ink">
-            <Check className="h-3.5 w-3.5" aria-hidden />
-            Flux actif
-            {f.synced === false && (
-              <span className="text-ink-soft">— pas encore récupéré</span>
-            )}
-          </p>
-          {lien && (
-            <div className="mt-2 flex items-center gap-2 rounded-xl bg-cream-soft p-2">
-              <Link2 className="h-3.5 w-3.5 shrink-0 text-ink-soft" aria-hidden />
-              <code className="min-w-0 flex-1 truncate text-xs text-ink-mid">{lien}</code>
-              <button
-                onClick={() => {
-                  void navigator.clipboard.writeText(lien)
-                  toast.success('Lien copié')
-                }}
-                aria-label="Copier le lien"
-                className="shrink-0 text-ink-soft hover:text-navy"
-              >
-                <Copy className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-          <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
-            {lien
-              ? 'Collez-le dans votre calendrier. Ce lien ne sera plus affiché : gardez-le maintenant.'
-              : 'Le lien n’est montré qu’à sa création. Pour le revoir, il faut en créer un nouveau — l’ancien cesse alors de fonctionner.'}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              onClick={() =>
-                creer.mutate(undefined, {
-                  onSuccess: (r) => {
-                    setLien(r.url ?? null)
-                    toast.success('Nouveau lien créé', 'L’ancien ne fonctionne plus.')
-                  },
-                  onError: () => toast.error('Le lien n’a pas été créé'),
-                })
-              }
-              disabled={creer.isPending}
-              className="btn btn-outline text-xs"
-            >
-              {creer.isPending && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
-              Nouveau lien
-            </button>
-            <button
-              onClick={() => setARevoquer(true)}
-              className="btn text-xs text-ink-mid hover:text-red-700"
-            >
-              Désactiver
-            </button>
-          </div>
-        </>
-      ) : (
-        <button
-          onClick={() =>
-            creer.mutate(undefined, {
-              onSuccess: (r) => {
-                setLien(r.url ?? null)
-                toast.success('Flux activé')
-              },
-              onError: () => toast.error('Le flux n’a pas été activé'),
-            })
-          }
-          disabled={creer.isPending}
-          className="btn btn-outline mt-3 w-full justify-center text-xs"
-        >
-          {creer.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-          ) : (
-            <CalendarPlus className="h-3.5 w-3.5" aria-hidden />
-          )}
-          Activer le flux
-        </button>
-      )}
-
-      <ConfirmDialog
-        open={aRevoquer}
-        onClose={() => setARevoquer(false)}
-        onConfirm={() =>
-          supprimer.mutate(undefined, {
-            onSuccess: () => {
-              setARevoquer(false)
-              setLien(null)
-              toast.success('Flux désactivé')
-            },
-            onError: () => toast.error('Le flux n’a pas été désactivé'),
-          })
-        }
-        pending={supprimer.isPending}
-        tone="danger"
-        title="Désactiver le flux ?"
-        lead="Votre calendrier cessera de recevoir vos prestations, et le lien actuel ne fonctionnera plus."
-        detail="Vous pourrez en créer un nouveau à tout moment — ce sera un autre lien."
-        confirmLabel="Désactiver"
-      />
     </Card>
   )
 }
