@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { CalendarCheck, CheckCircle2, Info } from 'lucide-react'
+import { CalendarCheck, Info } from 'lucide-react'
 import { useServiceOffers } from '@/lib/api/service-offers'
 import { useOwnSlots } from '@/lib/api/agenda'
 import { semaineCourte, semainesAVenir } from '@/lib/api/menus'
@@ -96,45 +96,4 @@ function finDeSemaine(lundi: string): string {
   const mois = String(d.getMonth() + 1).padStart(2, '0')
   const jour = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${mois}-${jour}`
-}
-
-/* ── Le pendant positif, pour l'écran des formules ─────────────────────────── */
-
-/**
- * Sur l'écran des tarifs, la question se pose dans l'autre sens : « qu'est-ce
- * que ça change de créer une formule ? ». Elle change deux choses à la fois,
- * et la seconde surprend.
- */
-export function CeQueChangeUneFormule({ aUneOffre }: { aUneOffre: boolean }) {
-  return (
-    <div className="flex items-start gap-3 rounded-2xl bg-cream-soft p-4">
-      <CheckCircle2
-        className="mt-0.5 h-4 w-4 shrink-0 text-mint-ink"
-        aria-hidden
-      />
-      <div className="min-w-0 text-[13px] leading-relaxed text-ink-mid">
-        {aUneOffre ? (
-          <>
-            <span className="font-semibold text-navy">
-              Vos clients peuvent vous réserver en ligne.
-            </span>{' '}
-            En contrepartie, la carte de la semaine ne vous montre que lorsqu’il
-            vous reste un créneau entier à la durée de votre formule la plus
-            courte. Une semaine complète vous retire de la carte — c’est bon
-            signe, et vous revenez la semaine suivante.
-          </>
-        ) : (
-          <>
-            <span className="font-semibold text-navy">
-              Sans formule, vous êtes affiché « sur demande ».
-            </span>{' '}
-            Visible en permanence, mais personne ne peut réserver sans vous
-            écrire. Créez-en une et vous devenez réservable en ligne — la carte
-            ne vous montrera alors que les semaines où il vous reste de la
-            place.
-          </>
-        )}
-      </div>
-    </div>
-  )
 }

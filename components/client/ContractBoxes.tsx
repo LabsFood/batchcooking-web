@@ -27,12 +27,20 @@ export function consentsOf(terms: ContractTerms, ticks: Ticks): ContractConsents
   }
 }
 
+/** Le titre court qui précède chaque accord en présentation `liste`. */
+const TITRES: Record<ContractGap, string> = {
+  CGV: 'Conditions générales de vente.',
+  DEBOURS_MANDATE: 'Mandat de débours.',
+  EARLY_EXECUTION: 'Début avant la fin du délai de rétractation.',
+}
+
 export function ContractBoxes({
   terms,
   gaps,
   ticks,
   onChange,
   missing = [],
+  presentation = 'cases',
 }: {
   terms: ContractTerms
   gaps: ContractGap[]
@@ -40,34 +48,51 @@ export function ContractBoxes({
   onChange: (ticks: Ticks) => void
   /** Les cases qu'un refus de l'API a nommées : mises en évidence. */
   missing?: ContractGap[]
+  /**
+   * `cases` : une case encadrée par accord. `liste` (réservation, 06/12) : des
+   * lignes sans cadre, chacune précédée d'un titre court. Le texte légal, lui,
+   * reste tel que l'API le sert, dans les deux cas.
+   */
+  presentation?: 'cases' | 'liste'
 }) {
   // Le mandat dit « dans la limite de mon budget » : le client voit lequel en cochant.
   const budgetCents = usePricingRules().data?.groceries?.budgetMaxCents
-  const box = (gap: ContractGap, text: React.ReactNode, extra?: React.ReactNode) => (
-    <label
-      key={gap}
-      className={`flex cursor-pointer gap-3 rounded-xl border-[1.5px] p-3 text-[13px] leading-relaxed text-ink-mid ${
-        missing.includes(gap) && !ticks[gap]
-          ? 'border-red-600'
-          : ticks[gap]
-            ? 'border-navy bg-cream-soft'
-            : 'border-[rgba(31,42,55,0.1)]'
-      }`}
-    >
-      <input
-        type="checkbox"
-        className="mt-0.5 h-4 w-4 shrink-0 accent-navy"
-        checked={!!ticks[gap]}
-        onChange={(e) => onChange({ ...ticks, [gap]: e.target.checked })}
-      />
-      <span>
-        {text} {extra}
-      </span>
-    </label>
-  )
+  const liste = presentation === 'liste'
+  const box = (gap: ContractGap, text: React.ReactNode, extra?: React.ReactNode) => {
+    const manque = missing.includes(gap) && !ticks[gap]
+    return (
+      <label
+        key={gap}
+        className={
+          liste
+            ? `flex cursor-pointer gap-3 rounded-xl px-3 py-3 text-[13px] leading-relaxed text-ink-mid transition-colors hover:bg-cream-soft ${
+                manque ? 'ring-[1.5px] ring-inset ring-red-600' : ''
+              }`
+            : `flex cursor-pointer gap-3 rounded-xl border-[1.5px] p-3 text-[13px] leading-relaxed text-ink-mid ${
+                manque
+                  ? 'border-red-600'
+                  : ticks[gap]
+                    ? 'border-navy bg-cream-soft'
+                    : 'border-[rgba(31,42,55,0.1)]'
+              }`
+        }
+      >
+        <input
+          type="checkbox"
+          className={`shrink-0 accent-navy ${liste ? 'mt-0.5 h-[18px] w-[18px]' : 'mt-0.5 h-4 w-4'}`}
+          checked={!!ticks[gap]}
+          onChange={(e) => onChange({ ...ticks, [gap]: e.target.checked })}
+        />
+        <span>
+          {liste && <strong className="font-semibold text-navy">{TITRES[gap]} </strong>}
+          {text} {extra}
+        </span>
+      </label>
+    )
+  }
 
   return (
-    <div className="space-y-2">
+    <div className={liste ? 'space-y-1' : 'space-y-2'}>
       {gaps.includes('CGV') &&
         box(
           'CGV',

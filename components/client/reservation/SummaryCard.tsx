@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  CalendarRange,
-  ChefHat,
-  Clock,
-  MapPin,
-  ShoppingBasket,
-  Sparkles,
-  Users,
-} from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { WeekCard, PublicServiceOffer } from '@/lib/api/menus'
 import { Prix } from '@/components/shared/Prix'
 import { lieuDuChef } from '@/lib/menu/lieu'
@@ -22,6 +14,9 @@ import { offerEuros, offerSummary, platsLabel, type OfferPrice } from '@/lib/api
  * compris les suppléments par personne et par plat, et le montant après
  * crédit d'impôt. C'est le même calcul que celui qui s'appliquera à la
  * réservation : ce que le client lit ici est ce qu'il paiera.
+ *
+ * Le batch cooker n'y figure que par son nom (MajorD, 06/12) : ni dénomination,
+ * ni statut, ni contact à l'écran. On le joint par la messagerie.
  */
 export function SummaryCard({
   chef,
@@ -49,132 +44,128 @@ export function SummaryCard({
 }) {
   const dateLabel = date
     ? new Date(date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-    : '—'
+    : null
+  const nom = chef?.chef.displayName ?? null
+  // Sans menu publié cette semaine, pas de titre : jamais « null · Nice ».
+  const sousNom = chef ? [chef.title, lieuDuChef(chef.chef)].filter(Boolean).join(' · ') : ''
 
   return (
-    <aside className="bg-navy text-white rounded-3xl p-5 lg:p-6 relative overflow-hidden">
-      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber/25 blur-3xl pointer-events-none" />
-      <div className="relative">
-        <p className="text-[10px] uppercase tracking-[0.2em] font-mono text-amber mb-3 inline-flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" /> Récap
-        </p>
+    <aside className="rounded-3xl bg-navy p-5 text-white lg:p-6">
+      {nom && (
+        <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+          <span
+            aria-hidden
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber font-display text-lg font-bold text-navy"
+          >
+            {nom.trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg font-bold leading-tight">{nom}</p>
+            <p className="mt-0.5 truncate text-xs text-white/65">
+              Votre batch cooker{sousNom ? ` · ${sousNom}` : ''}
+            </p>
+          </div>
+        </div>
+      )}
 
-        <ul className="space-y-2 text-sm">
-          {chef && (
-            <Line
-              Icon={ChefHat}
-              label={chef.chef.displayName}
-              // Sans menu publié cette semaine, pas de titre : jamais « null · Nice ».
-              sub={[chef.title, lieuDuChef(chef.chef)].filter(Boolean).join(' · ')}
-            />
-          )}
-          {offre && (
-            <Line
-              Icon={Clock}
-              label={offre.name}
-              // Les plats et les courses ont leur ligne plus bas : ne pas les redire ici.
-              sub={offre.supplements ? comprisLabel(offre.supplements) : offerSummary(offre)}
-            />
-          )}
-          <Line
-            Icon={Sparkles}
-            label={platsDuRecap(meals.length, offre?.mealsIncluded ?? null)}
-            sub={
-              meals.length > 0
-                ? meals.map((m) => m.name).join(', ')
-                : 'Au choix avec votre batch cooker'
-            }
-          />
-          <Line Icon={CalendarRange} label={dateLabel} sub={slot || 'Créneau à choisir'} />
-          <Line
-            Icon={Users}
-            label={personnesLabel(persons)}
-            sub={
-              prix && persons > prix.rules.includedPersons
-                ? `${prix.rules.includedPersons} comprise${prix.rules.includedPersons > 1 ? 's' : ''}, ${persons - prix.rules.includedPersons} en supplément`
-                : 'Comprises dans la formule'
-            }
-          />
-          {extraMeals > 0 && (
-            <Line
-              Icon={ChefHat}
-              label={`${extraMeals} plat${extraMeals > 1 ? 's' : ''} en plus`}
-              sub="Au-delà de ce que comprend la formule"
-            />
-          )}
-          {address && <Line Icon={MapPin} label="Adresse" sub={address} />}
-          <Line
-            Icon={ShoppingBasket}
-            label="Courses"
-            sub={
-              !offre?.shoppingIncluded
-                ? 'À votre charge'
-                : coursesParMoi
-                  ? 'Vous les faites vous-même'
-                  : `Faites par ${chef ? chef.chef.displayName.split(' ')[0] : 'le chef'}`
-            }
-          />
-        </ul>
-
-        <div className="mt-5 pt-5 border-t border-white/10 space-y-1.5">
-          {prix ? (
+      <dl className={`grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2.5 text-[13px] leading-snug ${nom ? 'mt-4' : ''}`}>
+        <Ligne label="Quand">
+          {dateLabel ? (
             <>
-              <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/50">
-                Prestation
-              </p>
-              <Row label="Formule" value={offerEuros(prix.priceCents)} />
-              {prix.extraPersonsCents > 0 && (
-                <Row
-                  label={`+ ${persons - prix.rules.includedPersons} personne${persons - prix.rules.includedPersons > 1 ? 's' : ''}`}
-                  value={offerEuros(prix.extraPersonsCents)}
-                />
-              )}
-              {prix.extraMealsCents > 0 && (
-                <Row
-                  label={`+ ${extraMeals} plat${extraMeals > 1 ? 's' : ''}`}
-                  value={offerEuros(prix.extraMealsCents)}
-                />
-              )}
-              {prix.shoppingFeeCents > 0 && (
-                <>
-                  {/* CGV 10 : le forfait est le temps du batch cooker, il ouvre droit
-                      au crédit d'impôt ; les ingrédients sont des débours, à part. */}
-                  <p className="pt-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/50">
-                    Courses
-                  </p>
-                  <Row label="Forfait courses" value={offerEuros(prix.shoppingFeeCents)} />
-                  <p className="text-[11px] leading-relaxed text-white/55">
-                    Courses (ingrédients) : payées à part par carte, au montant exact, sans
-                    marge. Elles n’ouvrent pas droit au crédit d’impôt.
-                  </p>
-                </>
-              )}
-              <div className="pt-3 border-t border-white/10">
-                <Prix
-                  apresCredit={offerEuros(prix.amountAfterTax)}
-                  total={offerEuros(prix.amountTtc)}
-                  lead="Ce que vous payez"
-                  tone="dark"
-                  taille="lg"
-                  align="right"
-                />
-              </div>
-            </>
-          ) : offre ? (
-            /* En attendant la réponse de l'API : le prix de l'offre seule,
-               annoncé comme tel plutôt que pris pour un total. */
-            <>
-              <Row label="À partir de" value={offerEuros(offre.priceCents)} />
-              <p className="text-[11px] leading-relaxed text-white/55">
-                Calcul du total en cours…
-              </p>
+              <span className="first-letter:uppercase">{dateLabel}</span>
+              <Sous>{slot || 'Créneau à choisir'}</Sous>
             </>
           ) : (
-            <p className="text-[12px] leading-relaxed text-white/60">
-              Choisissez une formule : son prix s&apos;affichera ici.
-            </p>
+            <span className="text-white/65">Date à choisir</span>
           )}
-        </div>
+        </Ligne>
+        {address && <Ligne label="Où">{address}</Ligne>}
+        {offre && (
+          <Ligne label="Formule">
+            {offre.name}
+            {/* Les plats et les courses ont leur ligne plus bas : ne pas les redire ici. */}
+            <Sous>{offre.supplements ? comprisLabel(offre.supplements) : offerSummary(offre)}</Sous>
+          </Ligne>
+        )}
+        <Ligne label="Plats">
+          {platsDuRecap(meals.length, offre?.mealsIncluded ?? null)}
+          <Sous>
+            {meals.length > 0 ? meals.map((m) => m.name).join(', ') : 'Au choix avec votre batch cooker'}
+          </Sous>
+        </Ligne>
+        <Ligne label="Personnes">
+          {personnesLabel(persons)}
+          <Sous>
+            {prix && persons > prix.rules.includedPersons
+              ? `${prix.rules.includedPersons} comprise${prix.rules.includedPersons > 1 ? 's' : ''}, ${persons - prix.rules.includedPersons} en supplément`
+              : 'Comprises dans la formule'}
+          </Sous>
+        </Ligne>
+        {extraMeals > 0 && (
+          <Ligne label="En plus">
+            {`${extraMeals} plat${extraMeals > 1 ? 's' : ''}`}
+            <Sous>Au-delà de ce que comprend la formule</Sous>
+          </Ligne>
+        )}
+        <Ligne label="Courses">
+          {!offre?.shoppingIncluded
+            ? 'À votre charge'
+            : coursesParMoi
+              ? 'Vous les faites vous-même'
+              : `Faites par ${nom ? nom.split(' ')[0] : 'votre batch cooker'}`}
+        </Ligne>
+      </dl>
+
+      <div className="mt-5 space-y-1.5 border-t border-white/10 pt-5">
+        {prix ? (
+          <>
+            <Row label="Formule" value={offerEuros(prix.priceCents)} />
+            {prix.extraPersonsCents > 0 && (
+              <Row
+                label={`+ ${persons - prix.rules.includedPersons} personne${persons - prix.rules.includedPersons > 1 ? 's' : ''}`}
+                value={offerEuros(prix.extraPersonsCents)}
+              />
+            )}
+            {prix.extraMealsCents > 0 && (
+              <Row
+                label={`+ ${extraMeals} plat${extraMeals > 1 ? 's' : ''}`}
+                value={offerEuros(prix.extraMealsCents)}
+              />
+            )}
+            {prix.shoppingFeeCents > 0 && (
+              <>
+                {/* CGV 10 : le forfait est le temps du batch cooker, il ouvre droit
+                    au crédit d'impôt ; les ingrédients sont des débours, à part. */}
+                <Row label="Forfait courses" value={offerEuros(prix.shoppingFeeCents)} />
+                <p className="text-xs leading-relaxed text-white/60">
+                  Les ingrédients sont payés à part, au montant exact des tickets, sans marge.
+                  Ils n’ouvrent pas droit au crédit d’impôt.
+                </p>
+              </>
+            )}
+            <div className="border-t border-white/10 pt-3">
+              <Prix
+                apresCredit={offerEuros(prix.amountAfterTax)}
+                total={offerEuros(prix.amountTtc)}
+                lead="Ce que vous payez"
+                tone="dark"
+                taille="lg"
+                align="right"
+              />
+            </div>
+          </>
+        ) : offre ? (
+          /* En attendant la réponse de l'API : le prix de l'offre seule,
+             annoncé comme tel plutôt que pris pour un total. */
+          <>
+            <Row label="À partir de" value={offerEuros(offre.priceCents)} />
+            <p className="text-xs leading-relaxed text-white/60">Calcul du total en cours…</p>
+          </>
+        ) : (
+          <p className="text-xs leading-relaxed text-white/65">
+            Choisissez une formule : son prix s’affichera ici.
+          </p>
+        )}
       </div>
     </aside>
   )
@@ -187,25 +178,24 @@ function platsDuRecap(choisis: number, compris: number | null): string {
   return `${platsLabel(choisis)} choisi${choisis > 1 ? 's' : ''} sur ${compris}`
 }
 
-function Line({ Icon, label, sub }: { Icon: any; label: string; sub: string }) {
+function Ligne({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-2.5">
-      <span className="w-7 h-7 rounded-lg bg-white/5 text-amber flex items-center justify-center flex-shrink-0 mt-0.5">
-        <Icon className="w-3.5 h-3.5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold leading-tight">{label}</p>
-        <p className="text-[11px] text-white/55 leading-snug truncate">{sub}</p>
-      </div>
-    </li>
+    <>
+      <dt className="text-white/60">{label}</dt>
+      <dd className="min-w-0 font-semibold">{children}</dd>
+    </>
   )
+}
+
+function Sous({ children }: { children: ReactNode }) {
+  return <span className="mt-0.5 block text-xs font-normal text-white/65">{children}</span>
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between text-xs text-white/65">
+    <div className="flex items-center justify-between text-[13px] text-white/70">
       <span>{label}</span>
-      <span className="text-white font-semibold">{value}</span>
+      <span className="font-semibold tabular-nums text-white">{value}</span>
     </div>
   )
 }

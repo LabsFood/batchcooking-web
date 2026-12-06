@@ -9,12 +9,9 @@ import {
   ArrowRight,
   Check,
   ChefHat,
-  CreditCard,
-  Lock,
   ShoppingBasket,
   Users,
   UtensilsCrossed,
-  Wallet,
 } from 'lucide-react'
 import {
   MenuCard,
@@ -29,7 +26,6 @@ import { useChefPublic, weekLabel, type WeekCard, type PublicServiceOffer } from
 import { useAllergens, useDiets } from '@/lib/api/referentials'
 import {
   bookingCardUrls,
-  PAYMENT_METHOD_LABEL,
   useChefPaymentMethods,
   useCreateBooking,
   useStartBookingCard,
@@ -48,13 +44,13 @@ import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reserv
 import { comprisLabel, personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
 import { offerEuros, offerSummary, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
 import { track } from '@/lib/analytics'
-import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
-import { ChefLegalBlock } from '@/components/client/ChefLegalBlock'
+import { allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
 import { MAX_DISHES, SLOTS, type StepId, STEPS } from '@/components/client/reservation/constantes'
 import { Field, StepCard, Stepper } from '@/components/client/reservation/Etapes'
 import { WhenField } from '@/components/client/reservation/WhenField'
 import { SummaryCard } from '@/components/client/reservation/SummaryCard'
+import { EtapePaiement } from '@/components/client/reservation/EtapePaiement'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
 
 function ReservationFlow() {
@@ -249,6 +245,7 @@ function ReservationFlow() {
     ]),
   )
   const casesOk = !terms || allTicked(cases, ticks)
+  const accordsRestants = cases.filter((g) => !ticks[g]).length
 
   /** Ouvrir une carte. Changer de chef repart de zéro : les plats cochés
       appartiennent à la carte précédente, pas à celle-ci. */
@@ -738,159 +735,25 @@ function ReservationFlow() {
           <StepCard
             key="paiement"
             title="Vérifiez, puis réservez"
-            subtitle="La réservation est posée d’abord ; le paiement la confirme juste après."
+            subtitle="Rien n’est prélevé aujourd’hui : la réservation est posée d’abord, le paiement vient après la session."
           >
-            <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-6">
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper p-4">
-                  <p className="font-display text-base font-bold text-navy">
-                    Ce qui va se passer
-                  </p>
-                  <ol className="mt-2 space-y-2 text-[13px] leading-relaxed text-ink-mid">
-                    <li>
-                      <strong className="font-semibold text-navy">1.</strong> Vous
-                      choisissez ci-dessous comment vous paierez, puis vous
-                      enregistrez votre carte à l’écran suivant.{' '}
-                      <strong>Rien n’est prélevé.</strong>
-                    </li>
-                    <li>
-                      <strong className="font-semibold text-navy">2.</strong>{' '}
-                      {chef?.chef.displayName ?? 'Votre batch cooker'} a{' '}
-                      <strong>48 heures</strong> pour accepter votre demande. Sans
-                      réponse ou en cas de refus, elle est annulée sans frais.
-                    </li>
-                    <li>
-                      <strong className="font-semibold text-navy">3.</strong> C’est
-                      son acceptation qui confirme la session. Vous avez alors{' '}
-                      <strong>14 jours</strong> pour vous rétracter, depuis « Mes
-                      sessions ».
-                    </li>
-                    <li>
-                      <strong className="font-semibold text-navy">4.</strong> Le
-                      paiement se fait <strong>après la session</strong>, avec le
-                      moyen choisi. Annulation gratuite jusqu’à 48 heures avant.
-                    </li>
-                  </ol>
-                </div>
-
-                {/*
-                  Le même choix que la formule : une ligne par moyen, le moyen retenu
-                  se reconnaît à son cadre marine et à sa pastille pleine. Le bouton
-                  radio natif reste dessous, pour le clavier et les lecteurs d'écran.
-                */}
-                <fieldset className="panel p-4 sm:p-5">
-                  <legend className="sr-only">Comment paierez-vous ?</legend>
-                  <p aria-hidden className="font-display text-base font-bold text-navy">
-                    Comment paierez-vous ?
-                  </p>
-                  {moyens.isPending && chef ? (
-                    <div role="status" aria-busy="true" className="mt-3 space-y-2">
-                      <span className="sr-only">Chargement des moyens de paiement</span>
-                      {[0, 1].map((i) => (
-                        <div
-                          key={i}
-                          aria-hidden
-                          className="h-16 animate-pulse rounded-xl bg-cream-deep motion-reduce:animate-none"
-                        />
-                      ))}
-                    </div>
-                  ) : !reservable ? (
-                    <p className="mt-2 text-sm leading-relaxed text-ink-mid">
-                      Ce batch cooker ne peut pas encore recevoir de paiement :
-                      réservation impossible pour le moment.
-                    </p>
-                  ) : (
-                    <div className="mt-3 space-y-2">
-                      {offerts.map((m) => {
-                        const choisi = moyen === m
-                        return (
-                          <label
-                            key={m}
-                            className={`flex cursor-pointer items-start gap-3 rounded-xl border bg-paper px-4 py-3 transition-colors ${
-                              choisi
-                                ? 'border-navy shadow-[inset_0_0_0_1px_var(--navy)]'
-                                : 'border-[var(--line-strong)] hover:border-[rgba(31,42,55,0.32)]'
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="moyen"
-                              value={m}
-                              checked={choisi}
-                              onChange={() => setMoyen(m)}
-                              className="peer sr-only"
-                            />
-                            <span
-                              aria-hidden
-                              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-amber-deep peer-focus-visible:ring-offset-2 ${
-                                choisi ? 'border-navy bg-navy text-white' : 'border-[var(--line-strong)]'
-                              }`}
-                            >
-                              {choisi && <Check className="h-3 w-3" strokeWidth={3} />}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-                                {m === 'cb' ? (
-                                  <CreditCard className="h-4 w-4 text-ink-soft" aria-hidden />
-                                ) : (
-                                  <Wallet className="h-4 w-4 text-ink-soft" aria-hidden />
-                                )}
-                                {PAYMENT_METHOD_LABEL[m]}
-                              </span>
-                              <span className="mt-0.5 block text-xs leading-relaxed text-ink-mid">
-                                {m === 'cb'
-                                  ? // CGV 7.3 : une session à moins de 48 h est prélevée dès l'acceptation.
-                                    'Prélevée à la fin de la session, ou dès que le batch cooker accepte si la session a lieu dans moins de 48 heures.'
-                                  : m === 'avance_immediate'
-                                    ? 'Vous ne payez que 50 % : l’URSSAF prélève votre part après la session. Un rattachement à ce batch cooker est demandé s’il n’existe pas.'
-                                    : 'Vous déclarez vos titres après la session ; sans déclaration sous 48 h, le reste est prélevé sur votre carte.'}
-                              </span>
-                            </span>
-                          </label>
-                        )
-                      })}
-                      {aMonaco && (
-                        <p className="pt-1 text-sm leading-relaxed text-ink-mid">
-                          À Monaco, le paiement se fait par carte bancaire uniquement,
-                          sauf si vous êtes fiscalement rattaché à la France : cochez la
-                          case sous votre adresse.
-                        </p>
-                      )}
-                      <p className="flex items-start gap-2 pt-1 text-xs leading-relaxed text-ink-soft">
-                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                        Une carte est enregistrée dans tous les cas (CGV, article 7.2) :
-                        elle sert aux courses, aux éventuels frais d’annulation, et de
-                        secours si l’URSSAF ou le CESU ne couvrent pas la session.
-                      </p>
-                    </div>
-                  )}
-                </fieldset>
-
-                {erreur && (
-                  <p
-                    role="alert"
-                    className="flex items-start gap-2 rounded-2xl bg-amber-soft/70 px-4 py-3 text-[13px] leading-relaxed text-navy"
-                  >
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-deep" aria-hidden />
-                    {erreur}
-                  </p>
-                )}
-
+            <EtapePaiement
+              chefName={chef?.chef.displayName ?? null}
+              alerte={
                 <AlerteAllergenes
                   alertes={alertes}
                   accepte={!alerteALire}
                   libelle={(code) => allergenes.find((a) => a.code === code)?.label ?? code}
-                  onChange={(oui) =>
-                    setPlatsAcceptes(oui ? alertes.map((a) => a.mealId) : [])
-                  }
+                  onChange={(oui) => setPlatsAcceptes(oui ? alertes.map((a) => a.mealId) : [])}
                   onRetirer={() => {
                     const signales = alertes.map((a) => a.mealId)
                     setSelectedMeals((ids) => ids.filter((id) => !signales.includes(id)))
                     setRefusAllergenes(null)
                   }}
                 />
-
-                {selectedMeals.length > 0 && allergiesADeclarer && (
+              }
+              declaration={
+                selectedMeals.length > 0 && allergiesADeclarer ? (
                   <div className="rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper p-4">
                     <p className="mb-3 text-sm font-semibold text-navy">
                       Vos allergies, avant de valider ce menu
@@ -901,71 +764,61 @@ function ReservationFlow() {
                       consent={profil.data?.healthConsent}
                     />
                   </div>
-                )}
-
-                <ChefLegalBlock
-                  identity={fiche.data?.legalIdentity}
-                  displayName={chef?.chef.displayName}
+                ) : null
+              }
+              paiement={{
+                chargement: moyens.isPending && !!chef,
+                reservable,
+                offerts,
+                moyen,
+                onChange: setMoyen,
+                aMonaco,
+              }}
+              accords={
+                terms
+                  ? { terms, cases, ticks, onChange: setTicks, manquantes }
+                  : null
+              }
+              erreur={erreur}
+              bouton={{
+                desactive:
+                  !casesOk ||
+                  !reservable ||
+                  carte.isPending ||
+                  creer.isPending ||
+                  !offre ||
+                  platsHorsFormule ||
+                  !creneauIso ||
+                  (selectedMeals.length > 0 && allergiesADeclarer) ||
+                  alerteALire,
+                enCours: creer.isPending || carte.isPending,
+                manque: alerteALire
+                  ? 'Lisez l’alerte allergènes ci-dessus'
+                  : selectedMeals.length > 0 && allergiesADeclarer
+                    ? 'Déclarez vos allergies ci-dessus'
+                    : !casesOk
+                      ? accordsRestants === 1
+                        ? 'Cochez le dernier accord pour commander'
+                        : `Cochez les ${accordsRestants} accords pour commander`
+                      : null,
+              }}
+              onReserver={() => reserver()}
+              onRetour={prev}
+              recap={
+                <SummaryCard
+                  chef={chef}
+                  meals={meals}
+                  date={date}
+                  slot={slot}
+                  persons={persons}
+                  extraMeals={extraMeals}
+                  offre={offre}
+                  coursesParMoi={coursesParMoi}
+                  prix={prix}
+                  address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
                 />
-
-                {terms && (
-                  <ContractBoxes
-                    terms={terms}
-                    gaps={cases}
-                    ticks={ticks}
-                    onChange={setTicks}
-                    missing={manquantes}
-                  />
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => reserver()}
-                  disabled={
-                    !casesOk ||
-                    !reservable ||
-                    carte.isPending ||
-                    creer.isPending ||
-                    !offre ||
-                    platsHorsFormule ||
-                    !creneauIso ||
-                    (selectedMeals.length > 0 && allergiesADeclarer) ||
-                    alerteALire
-                  }
-                  className="btn btn-primary w-full justify-center disabled:opacity-60"
-                >
-                  {creer.isPending || carte.isPending
-                    ? 'Enregistrement…'
-                    : // Un bouton gris sans raison est une impasse : il dit ce qui manque.
-                      alerteALire
-                      ? 'Lisez l’alerte allergènes ci-dessus'
-                      : 'Commander avec obligation de paiement'}
-                  {!creer.isPending && !carte.isPending && (
-                    <ArrowRight className="h-4 w-4 icon-arrow" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={prev}
-                  className="w-full text-xs text-ink-soft hover:text-navy"
-                >
-                  ← Modifier les infos
-                </button>
-              </div>
-
-              <SummaryCard
-                chef={chef}
-                meals={meals}
-                date={date}
-                slot={slot}
-                persons={persons}
-                extraMeals={extraMeals}
-                offre={offre}
-                coursesParMoi={coursesParMoi}
-                prix={prix}
-                address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
-              />
-            </div>
+              }
+            />
           </StepCard>
         )}
 
