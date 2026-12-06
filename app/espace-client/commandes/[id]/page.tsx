@@ -615,7 +615,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           {/* ── Les courses payées à part (lot 6) ──────────────────────── */}
           {!b.shoppingByClient && (
             <Suspense fallback={null}>
-              <GroceriesClient bookingId={b.id} />
+              <GroceriesClient bookingId={b.id} forfaitPaid={(b.paidCents ?? 0) > 0} />
             </Suspense>
           )}
 
@@ -667,11 +667,21 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     info="Avec l’avance immédiate, l’URSSAF retire les 50 % au moment du paiement : vous ne réglez que le reste."
                   />
                 )}
-                {paye && <Row label="Déjà réglé" value={paye} />}
+                {/* Rien de réglé : pas de « Déjà réglé 0,00 € », le client croirait avoir payé (06/12). */}
+                {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={paye} />}
                 {creditImmediat
                   ? reste && <Row label="Reste à charge" value={reste} bold />
                   : resteAPayer && <Row label="Reste à payer" value={resteAPayer} bold />}
               </ul>
+              {/* HT, TVA et TTC (règle de MajorD) : le régime vient de l'identité légale du
+                  batch cooker, jamais d'un taux codé ici. */}
+              {ttc && b.chef?.legalIdentity?.vat && (
+                <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
+                  {b.chef.legalIdentity.vat.startsWith('TVA non applicable')
+                    ? `Dont ${ttc} HT et 0,00 € de TVA (TVA non applicable, article 293 B du CGI).`
+                    : `${b.chef.legalIdentity.vat} : le détail HT, taux de TVA et TTC figure sur la facture.`}
+                </p>
+              )}
               {!creditImmediat && credit && (
                 <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
                   Votre attestation fiscale annuelle vous ouvrira {credit} de crédit
@@ -742,7 +752,15 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             </h4>
             {documents.length > 0 && (
               <ul className="mb-3 space-y-1.5">
-                {documents.map((d) => (
+                {documents.map((d) =>
+                  d.revokedAt ? (
+                    // Courses annulées (06/12) : plus de mandat à télécharger, il est révoqué.
+                    <li key={d.kind} className="text-[13px] text-ink-mid">
+                      <span className="font-semibold text-navy">Mandat de débours révoqué</span> le{' '}
+                      {new Date(d.revokedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} :
+                      aucune course ne vous sera débitée.
+                    </li>
+                  ) : (
                   <li key={d.kind}>
                     <button
                       onClick={() =>
@@ -762,7 +780,8 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                       {DOCUMENT_LABEL[d.kind]}
                     </button>
                   </li>
-                ))}
+                  ),
+                )}
               </ul>
             )}
             <PaymentInvoiceList

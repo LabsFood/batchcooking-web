@@ -3,19 +3,15 @@
 import { Suspense, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarRange,
   Check,
   ChefHat,
-  Clock,
   CreditCard,
   Lock,
-  MapPin,
   ShoppingBasket,
-  Sparkles,
   Users,
   UtensilsCrossed,
   Wallet,
@@ -29,71 +25,36 @@ import {
   NoMenus,
   useMenuFilters,
 } from '@/components/menu/ChefMenuBrowser'
-import { useChefPublic, weekLabel, type WeekCard } from '@/lib/api/menus'
+import { useChefPublic, weekLabel, type WeekCard, type PublicServiceOffer } from '@/lib/api/menus'
 import { useAllergens, useDiets } from '@/lib/api/referentials'
 import {
   bookingCardUrls,
   PAYMENT_METHOD_LABEL,
-  useChefSlots,
   useChefPaymentMethods,
   useCreateBooking,
   useStartBookingCard,
   type RequestPaymentMethod,
 } from '@/lib/api/bookings'
-import { useApiFetch } from '@/lib/api/client'
-import { Prix } from '@/components/shared/Prix'
+import { useApiFetch, ApiError } from '@/lib/api/client'
 import { FormulePicker } from '@/components/menu/FormulePicker'
 import { useMeProfile } from '@/lib/api/me-profile'
 import type { ClientProfile } from '@/lib/api/types'
 import CityField from '@/components/chef/application/CityField'
-import DatePicker from '@/components/shared/DatePicker'
-import { SlotPicker } from '@/components/shared/TimeField'
-import { dayKey } from '@/lib/time'
 import { apiMessage } from '@/lib/api/messages'
-import { ApiError } from '@/lib/api/client'
 import { reasonText } from '@/lib/reason-codes'
 import { AllergyDeclaration } from '@/components/client/AllergyDeclaration'
 import { AlerteAllergenes } from '@/components/client/AlerteAllergenes'
-import { lieuDuChef } from '@/lib/menu/lieu'
 import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reservation/alertes'
 import { comprisLabel, personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
-import {
-  offerEuros,
-  offerSummary,
-  platsLabel,
-  useOfferPrice,
-  type OfferPrice,
-} from '@/lib/api/service-offers'
-import type { PublicServiceOffer } from '@/lib/api/menus'
+import { offerEuros, offerSummary, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
 import { track } from '@/lib/analytics'
 import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
 import { ChefLegalBlock } from '@/components/client/ChefLegalBlock'
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
-
-/*
- * Trois étapes, plus quatre : la confirmation n'appartient plus à ce tunnel.
- * Le paiement se fait sur l'écran de la commande, qui connaît la carte, le
- * CESU et l'URSSAF — et c'est lui qui annonce le succès.
- */
-const STEPS = [
-  { id: 'chef', label: 'Chef', Icon: ChefHat },
-  { id: 'infos', label: 'Infos', Icon: CalendarRange },
-  { id: 'paiement', label: 'Réserver', Icon: CreditCard },
-] as const
-type StepId = typeof STEPS[number]['id']
-
-/*
- * Le minimum de trois plats a été retiré par Lab's Food le 17/10, et l'API
- * n'en a jamais imposé : `meals` est facultatif, 20 au plus.
- *
- * Le prix ne se calcule plus ici non plus. Il vient de l'offre choisie, et les
- * montants définitifs sont ceux que l'API rend à la création : la commission,
- * le crédit d'impôt et le frais de courses sont son affaire, pas la nôtre.
- */
-const MAX_DISHES = 20
-
-/** Repli quand le batch cooker n'a publié aucun horaire : voir `WhenField`. */
-const SLOTS = ['9h00 – 11h00', '10h30 – 12h30', '14h00 – 16h00', '17h00 – 19h00']
+import { MAX_DISHES, SLOTS, type StepId, STEPS } from '@/components/client/reservation/constantes'
+import { Field, StepCard, Stepper } from '@/components/client/reservation/Etapes'
+import { WhenField } from '@/components/client/reservation/WhenField'
+import { SummaryCard } from '@/components/client/reservation/SummaryCard'
 
 function ReservationFlow() {
   const router = useRouter()
@@ -1042,450 +1003,6 @@ function ReservationFlow() {
           )
         }}
       />
-    </div>
-  )
-}
-
-function StepCard({
-  children,
-  title,
-  subtitle,
-}: {
-  children: React.ReactNode
-  title: string
-  subtitle?: string
-}) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="col-start-1 row-start-1 card-shell rounded-2xl p-6 lg:p-8"
-    >
-      <h2 className="font-display text-2xl lg:text-3xl font-bold text-navy leading-tight">
-        {title}
-      </h2>
-      {subtitle && <p className="text-ink-mid text-sm mt-1.5">{subtitle}</p>}
-      <div className="mt-6">{children}</div>
-    </motion.section>
-  )
-}
-
-/**
- * Quand : la date, puis le créneau — et seulement ceux qui existent.
- *
- * `GET /chefs/{id}/availability` rend les créneaux réellement réservables chez
- * ce batch cooker (horaires déclarés, moins ses prestations, moins ses blocs).
- * On s'en sert deux fois : pour **éteindre les jours sans créneau** dans le
- * calendrier, et pour lister les heures du jour choisi. Un client ne demande
- * plus un horaire qui sera refusé après coup.
- *
- * Deux replis, parce que l'API a deux façons de ne rien dire :
- *
- * - `scheduled: false` — ce batch cooker n'a posé aucun horaire. Tout reste
- *   possible « sur demande » : on retombe sur les créneaux indicatifs ;
- * - la route échoue (aucune offre de service configurée, par exemple). Même
- *   repli, et on le dit.
- */
-/**
- * Un créneau indicatif (« 9h00 – 11h00 ») ramené à un instant.
- *
- * Il ne sert que lorsque le batch cooker n'a publié aucun horaire : l'API
- * accepte alors n'importe quelle heure, et c'est elle qui tranchera.
- */
-function isoIndicatif(jour: string, libelleSlot: string): string {
-  const m = libelleSlot.match(/(\d{1,2})\s*h\s*(\d{2})?/)
-  const h = m ? Number(m[1]) : 9
-  const min = m && m[2] ? Number(m[2]) : 0
-  const d = new Date(`${jour}T00:00:00`)
-  d.setHours(h, min, 0, 0)
-  return d.toISOString()
-}
-
-function WhenField({
-  chefId,
-  chefName,
-  offerId,
-  date,
-  slot,
-  onPick,
-}: {
-  chefId: string | undefined
-  chefName: string | null
-  /** La durée de cette offre découpe les créneaux rendus par l'API. */
-  offerId: string | undefined
-  date: string
-  slot: string
-  onPick: (next: { date: string; slot: string; startsAt: string }) => void
-}) {
-  const [mois, setMois] = useState(() => new Date())
-
-  /* La fenêtre lue suit le mois affiché, bornée à 31 jours comme l'API
-     l'exige, et jamais avant aujourd'hui. */
-  const aujourdhui = new Date()
-  aujourdhui.setHours(0, 0, 0, 0)
-  const premier = new Date(mois.getFullYear(), mois.getMonth(), 1)
-  const debut = premier < aujourdhui ? aujourdhui : premier
-  const fin = new Date(debut)
-  fin.setDate(debut.getDate() + 31)
-
-  const dispos = useChefSlots(chefId, { from: dayKey(debut), to: dayKey(fin), offerId })
-
-  const parJour = useMemo(() => {
-    const map = new Map<string, string[]>()
-    for (const iso of dispos.data?.slots ?? []) {
-      const cle = dayKey(new Date(iso))
-      map.set(cle, [...(map.get(cle) ?? []), iso])
-    }
-    return map
-  }, [dispos.data])
-
-  /** L'API connaît la durée d'une session : elle fait l'heure de fin. */
-  const duree = dispos.data?.durationMinutes ?? null
-  const indicatif = dispos.isError || dispos.data?.scheduled === false
-  const choisi = date ? new Date(`${date}T12:00:00`) : undefined
-  const creneaux = date ? (parJour.get(date) ?? []) : []
-
-  const libelle = (iso: string) => {
-    const d = new Date(iso)
-    const debutH = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    if (!duree) return debutH
-    const f = new Date(d.getTime() + duree * 60_000)
-    return `${debutH} – ${f.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
-  }
-
-  return (
-    <div className="space-y-3">
-      <Field label="Date">
-        <DatePicker
-          mode="single"
-          selected={choisi}
-          month={mois}
-          onMonthChange={setMois}
-          onSelect={(d) => {
-            if (!d) return
-            const cle = dayKey(d)
-            const premierCreneau = parJour.get(cle)?.[0]
-            onPick({
-              date: cle,
-              slot: premierCreneau ? libelle(premierCreneau) : indicatif ? slot : '',
-              startsAt: premierCreneau ?? (indicatif ? isoIndicatif(cle, slot) : ''),
-            })
-          }}
-          disabled={
-            indicatif
-              ? { before: aujourdhui }
-              : [{ before: aujourdhui }, (d: Date) => !parJour.has(dayKey(d))]
-          }
-          startMonth={aujourdhui}
-          modifiers={
-            indicatif
-              ? undefined
-              : { free: [...parJour.keys()].map((k) => new Date(`${k}T12:00:00`)) }
-          }
-          className="mx-auto w-fit rounded-2xl bg-paper p-2"
-        />
-        {!indicatif && !dispos.isPending && parJour.size === 0 && (
-          <p className="mt-2 text-[12px] text-ink-soft">
-            Aucun créneau libre dans les prochaines semaines
-            {chefName ? ` chez ${chefName}` : ''}. Essayez le mois suivant.
-          </p>
-        )}
-      </Field>
-
-      <Field label="Créneau">
-        {dispos.isPending && chefId ? (
-          <div className="h-8 animate-pulse rounded-full bg-cream-soft" />
-        ) : indicatif ? (
-          <>
-            <select
-              value={slot}
-              onChange={(e) =>
-                onPick({
-                  date,
-                  slot: e.target.value,
-                  startsAt: date ? isoIndicatif(date, e.target.value) : '',
-                })
-              }
-              className="input-base"
-            >
-              {SLOTS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ink-soft">
-              {chefName ?? 'Ce batch cooker'} n’a pas publié ses horaires : ces
-              créneaux sont indicatifs, et l’heure sera confirmée avec vous.
-            </p>
-          </>
-        ) : !date ? (
-          <p className="text-[12px] text-ink-soft">Choisissez d’abord une date.</p>
-        ) : (
-          <SlotPicker
-            slots={creneaux}
-            value={creneaux.find((iso) => libelle(iso) === slot) ?? null}
-            onSelect={(iso) => onPick({ date, slot: libelle(iso), startsAt: iso })}
-            empty="Plus aucun créneau ce jour-là."
-          />
-        )}
-      </Field>
-    </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-soft mb-2">{label}</p>
-      {children}
-    </div>
-  )
-}
-
-function Stepper({
-  label,
-  Icon,
-  value,
-  setValue,
-  min,
-  max,
-  hint,
-}: {
-  label: string
-  Icon: any
-  value: number
-  setValue: (n: number) => void
-  min: number
-  max: number
-  /** Ce que la formule comprend : au-delà, c'est un supplément. */
-  hint?: string
-}) {
-  return (
-    <div className="bg-paper border border-[rgba(31,42,55,0.08)] rounded-2xl p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="w-7 h-7 rounded-lg bg-mint/40 text-mint-ink flex items-center justify-center">
-          <Icon className="w-3.5 h-3.5" />
-        </span>
-        <p className="text-xs font-semibold text-navy">{label}</p>
-      </div>
-      {hint && <p className="-mt-1 mb-2 text-[11px] text-ink-soft">{hint}</p>}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-label={`${label} : une de moins`}
-          onClick={() => setValue(Math.max(min, value - 1))}
-          className="w-8 h-8 rounded-full bg-cream-soft hover:bg-amber text-navy font-bold"
-        >
-          –
-        </button>
-        <span className="font-display text-xl font-bold text-navy">{value}</span>
-        <button
-          type="button"
-          aria-label={`${label} : une de plus`}
-          onClick={() => setValue(Math.min(max, value + 1))}
-          className="w-8 h-8 rounded-full bg-cream-soft hover:bg-amber text-navy font-bold"
-        >
-          +
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Le récapitulatif.
- *
- * Il ne calcule rien : `GET /service-offers/{id}/price` rend chaque ligne, y
- * compris les suppléments par personne et par plat, et le montant après
- * crédit d'impôt. C'est le même calcul que celui qui s'appliquera à la
- * réservation : ce que le client lit ici est ce qu'il paiera.
- */
-function SummaryCard({
-  chef,
-  meals,
-  date,
-  slot,
-  persons,
-  extraMeals,
-  offre,
-  coursesParMoi,
-  prix,
-  address,
-}: {
-  chef: WeekCard | null
-  meals: { id: string; name: string }[]
-  date: string
-  slot: string
-  persons: number
-  extraMeals: number
-  offre: PublicServiceOffer | null
-  coursesParMoi: boolean
-  /** `null` tant que l'API n'a pas répondu. */
-  prix: OfferPrice | null
-  address?: string
-}) {
-  const dateLabel = date
-    ? new Date(date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-    : '—'
-
-  return (
-    <aside className="bg-navy text-white rounded-3xl p-5 lg:p-6 relative overflow-hidden">
-      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber/25 blur-3xl pointer-events-none" />
-      <div className="relative">
-        <p className="text-[10px] uppercase tracking-[0.2em] font-mono text-amber mb-3 inline-flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" /> Récap
-        </p>
-
-        <ul className="space-y-2 text-sm">
-          {chef && (
-            <Line
-              Icon={ChefHat}
-              label={chef.chef.displayName}
-              // Sans menu publié cette semaine, pas de titre : jamais « null · Nice ».
-              sub={[chef.title, lieuDuChef(chef.chef)].filter(Boolean).join(' · ')}
-            />
-          )}
-          {offre && (
-            <Line
-              Icon={Clock}
-              label={offre.name}
-              // Les plats et les courses ont leur ligne plus bas : ne pas les redire ici.
-              sub={offre.supplements ? comprisLabel(offre.supplements) : offerSummary(offre)}
-            />
-          )}
-          <Line
-            Icon={Sparkles}
-            label={platsDuRecap(meals.length, offre?.mealsIncluded ?? null)}
-            sub={
-              meals.length > 0
-                ? meals.map((m) => m.name).join(', ')
-                : 'Au choix avec votre batch cooker'
-            }
-          />
-          <Line Icon={CalendarRange} label={dateLabel} sub={slot || 'Créneau à choisir'} />
-          <Line
-            Icon={Users}
-            label={personnesLabel(persons)}
-            sub={
-              prix && persons > prix.rules.includedPersons
-                ? `${prix.rules.includedPersons} comprise${prix.rules.includedPersons > 1 ? 's' : ''}, ${persons - prix.rules.includedPersons} en supplément`
-                : 'Comprises dans la formule'
-            }
-          />
-          {extraMeals > 0 && (
-            <Line
-              Icon={ChefHat}
-              label={`${extraMeals} plat${extraMeals > 1 ? 's' : ''} en plus`}
-              sub="Au-delà de ce que comprend la formule"
-            />
-          )}
-          {address && <Line Icon={MapPin} label="Adresse" sub={address} />}
-          <Line
-            Icon={ShoppingBasket}
-            label="Courses"
-            sub={
-              !offre?.shoppingIncluded
-                ? 'À votre charge'
-                : coursesParMoi
-                  ? 'Vous les faites vous-même'
-                  : `Faites par ${chef ? chef.chef.displayName.split(' ')[0] : 'le chef'}`
-            }
-          />
-        </ul>
-
-        <div className="mt-5 pt-5 border-t border-white/10 space-y-1.5">
-          {prix ? (
-            <>
-              <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/50">
-                Prestation
-              </p>
-              <Row label="Formule" value={offerEuros(prix.priceCents)} />
-              {prix.extraPersonsCents > 0 && (
-                <Row
-                  label={`+ ${persons - prix.rules.includedPersons} personne${persons - prix.rules.includedPersons > 1 ? 's' : ''}`}
-                  value={offerEuros(prix.extraPersonsCents)}
-                />
-              )}
-              {prix.extraMealsCents > 0 && (
-                <Row
-                  label={`+ ${extraMeals} plat${extraMeals > 1 ? 's' : ''}`}
-                  value={offerEuros(prix.extraMealsCents)}
-                />
-              )}
-              {prix.shoppingFeeCents > 0 && (
-                <>
-                  {/* CGV 10 : le forfait est le temps du batch cooker, il ouvre droit
-                      au crédit d'impôt ; les ingrédients sont des débours, à part. */}
-                  <p className="pt-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/50">
-                    Courses
-                  </p>
-                  <Row label="Forfait courses" value={offerEuros(prix.shoppingFeeCents)} />
-                  <p className="text-[11px] leading-relaxed text-white/55">
-                    Courses (ingrédients) : payées à part par carte, au montant exact, sans
-                    marge. Elles n’ouvrent pas droit au crédit d’impôt.
-                  </p>
-                </>
-              )}
-              <div className="pt-3 border-t border-white/10">
-                <Prix
-                  apresCredit={offerEuros(prix.amountAfterTax)}
-                  total={offerEuros(prix.amountTtc)}
-                  lead="Ce que vous payez"
-                  tone="dark"
-                  taille="lg"
-                  align="right"
-                />
-              </div>
-            </>
-          ) : offre ? (
-            /* En attendant la réponse de l'API : le prix de l'offre seule,
-               annoncé comme tel plutôt que pris pour un total. */
-            <>
-              <Row label="À partir de" value={offerEuros(offre.priceCents)} />
-              <p className="text-[11px] leading-relaxed text-white/55">
-                Calcul du total en cours…
-              </p>
-            </>
-          ) : (
-            <p className="text-[12px] leading-relaxed text-white/60">
-              Choisissez une formule : son prix s&apos;affichera ici.
-            </p>
-          )}
-        </div>
-      </div>
-    </aside>
-  )
-}
-
-/** « 3 plats », et « 2 plats choisis sur 3 » tant qu'il en manque : jamais « 3 sur 3 ». */
-function platsDuRecap(choisis: number, compris: number | null): string {
-  if (compris == null || choisis === compris) return platsLabel(choisis)
-  if (choisis === 0) return `${platsLabel(compris)} à choisir`
-  return `${platsLabel(choisis)} choisi${choisis > 1 ? 's' : ''} sur ${compris}`
-}
-
-function Line({ Icon, label, sub }: { Icon: any; label: string; sub: string }) {
-  return (
-    <li className="flex items-start gap-2.5">
-      <span className="w-7 h-7 rounded-lg bg-white/5 text-amber flex items-center justify-center flex-shrink-0 mt-0.5">
-        <Icon className="w-3.5 h-3.5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold leading-tight">{label}</p>
-        <p className="text-[11px] text-white/55 leading-snug truncate">{sub}</p>
-      </div>
-    </li>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between text-xs text-white/65">
-      <span>{label}</span>
-      <span className="text-white font-semibold">{value}</span>
     </div>
   )
 }

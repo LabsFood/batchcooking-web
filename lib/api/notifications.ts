@@ -62,13 +62,13 @@ const TITRES: Record<string, string> = {
   'groceries.chef_account_needed':
     'Un client attend son Budget Courses : finalisez votre compte de paiement Stripe.',
   'groceries.hold_placed': 'Votre Budget Courses est réservé sur votre carte (empreinte).',
-  'groceries.budget_guaranteed': 'Budget garanti : le client a réservé son Budget Courses.',
+  'groceries.budget_guaranteed': 'Le client a réservé son Budget Courses sur sa carte.',
   'groceries.hold_failed': 'Votre carte a refusé l’empreinte : authentifiez-vous ou changez de carte.',
   'groceries.notice': 'Vos courses vont être faites : confirmez-les ou annulez-les avant l’heure limite.',
   'groceries.confirm_needed': 'Votre batch cooker attend votre réponse pour faire les courses.',
   'groceries.confirmed': 'Le client a confirmé les courses : vous pouvez les faire.',
   'groceries.awaiting_client': 'En attente du client : ne faites pas encore les courses.',
-  'groceries.cancelled': 'Les courses sont annulées : le client les fait lui-même.',
+  'groceries.cancelled': 'Les courses sont annulées : la session est maintenue.',
   'groceries.receipts_submitted': 'Les tickets de vos courses sont déposés : 48 h pour contester une ligne.',
   'groceries.line_contested': 'Le client conteste une ligne de vos tickets.',
   'groceries.contest_decided': 'Lab’s Food a tranché une contestation de courses.',
@@ -81,6 +81,10 @@ const TITRES: Record<string, string> = {
   'review.last_day': 'Dernier jour pour noter votre session.',
   'review.received': 'Un client a laissé un avis sur votre prestation.',
   'review.decision': 'Lab’s Food a examiné un avis signalé.',
+  // Les alertes critiques (06/12) : elles partent aussi par e-mail.
+  'booking.cancelled': 'Une session est annulée.',
+  'booking.withdrawn': 'Votre client s’est rétracté : la prestation est annulée.',
+  'booking.meal_replaced': 'Votre client a remplacé un plat (allergie) : revoyez la liste de courses.',
 }
 
 export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle notification'
@@ -120,13 +124,20 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'review.invite': (id) => `/espace-client/commandes/${id}#avis`,
   'review.last_day': (id) => `/espace-client/commandes/${id}#avis`,
   'review.received': () => '/espace-chef/avis',
+  'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
+  'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
 }
 
 /**
  * Lot 6 : le client et le batch cooker reçoivent ces types-là ; chacun va à sa page,
  * selon l'espace où il lit la cloche.
  */
-const PARTAGES = new Set(['groceries.cancelled', 'groceries.contest_decided', 'groceries.captured'])
+const PARTAGES = new Set([
+  'groceries.cancelled',
+  'groceries.contest_decided',
+  'groceries.captured',
+  'booking.cancelled',
+])
 
 export const notificationHref = (
   type: string,
@@ -135,7 +146,7 @@ export const notificationHref = (
 ): string | undefined =>
   PARTAGES.has(type)
     ? pathname.startsWith('/espace-chef')
-      ? '/espace-chef/prestations'
+      ? `/espace-chef/prestations${subjectId ? `?prestation=${subjectId}` : ''}`
       : `/espace-client/commandes/${subjectId}`
     : type === 'review.decision'
       ? // Le sujet est l'avis : chacun le retrouve dans son espace.

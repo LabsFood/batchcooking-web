@@ -5,7 +5,6 @@ import Link from 'next/link'
 import {
   Check,
   ClipboardCopy,
-  Download,
   Loader2,
   MessageSquare,
   Pencil,
@@ -28,7 +27,8 @@ import {
 } from '@/lib/api/bookings'
 import { ApiError } from '@/lib/api/client'
 import { aisleLabel, displayQuantity } from '@/lib/recipe-fields'
-import { listeEnTexte, telechargerTexte } from '@/lib/courses/export'
+import { listeEnTexte } from '@/lib/courses/export'
+import { ShoppingListPdfButton } from '@/components/shared/ShoppingListPdfButton'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import { reasonText } from '@/lib/reason-codes'
 import { STORES } from '@/lib/client/mock'
@@ -261,13 +261,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
               {copie ? <Check className="h-4 w-4" /> : <ClipboardCopy className="h-4 w-4" />}
               {copie ? 'Liste copiée' : 'Faire mes courses'}
             </button>
-            <button
-              onClick={() => telechargerTexte('liste-de-courses.txt', enTexte())}
-              disabled={total === 0}
-              className="btn btn-outline text-sm disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" /> Exporter
-            </button>
+            <ShoppingListPdfButton missionId={booking.id} reference={booking.reference} disabled={total === 0} />
           </div>
         </div>
 
@@ -582,19 +576,24 @@ function Reponse({
               </button>
             )}
             {status !== 'preparing' && lignes.length > 0 && (
-              <button
-                onClick={() =>
-                  telechargerTexte(
-                    'liste-de-courses.txt',
-                    listeEnTexte(groupes, {
-                      ecarter: (_a, l) => !!marques[cle(l as MissionLine)]?.alreadyHave,
-                    }),
-                  )
-                }
-                className="btn btn-outline text-sm"
-              >
-                <Download className="h-4 w-4" aria-hidden /> Exporter
-              </button>
+              <>
+                <button
+                  onClick={() =>
+                    navigator.clipboard
+                      ?.writeText(
+                        listeEnTexte(groupes, {
+                          ecarter: (_a, l) => !!marques[cle(l as MissionLine)]?.alreadyHave,
+                        }),
+                      )
+                      .then(() => toast.success('Liste copiée', 'Collez-la où vous voulez.'))
+                      .catch(() => toast.error('La liste n’a pas pu être copiée', 'Utilisez plutôt le PDF.'))
+                  }
+                  className="btn btn-outline text-sm"
+                >
+                  <ClipboardCopy className="h-4 w-4" aria-hidden /> Copier la liste
+                </button>
+                <ShoppingListPdfButton missionId={booking.id} reference={booking.reference} />
+              </>
             )}
           </div>
         </div>

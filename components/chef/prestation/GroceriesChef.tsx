@@ -57,8 +57,8 @@ export default function GroceriesChef({ missionId }: { missionId: string }) {
     <div className="mb-4 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-cream-soft/60 p-4">
       <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy">
         <Wallet className="h-4 w-4 text-amber" aria-hidden />
-        {g.guaranteed ? `Budget garanti : ${euros(g.budgetCents)}` : `Budget Courses : ${euros(g.budgetCents)}`}
-        <InfoPopover label="Qu’est-ce que le Budget garanti ?">
+        Budget Courses : {euros(g.budgetCents)}
+        <InfoPopover label="Qu’est-ce que le Budget Courses ?">
           Le client a réservé ce montant sur sa carte. Vos tickets vous sont remboursés dans cette
           limite ; au-delà, l’écart reste à votre charge. Aucune commission sur les courses.
         </InfoPopover>

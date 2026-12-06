@@ -12,9 +12,10 @@ import ReserveButton from '@/components/shared/ReserveButton'
 import { useAuth } from '@/lib/auth-context'
 
 const NAV_LINKS = [
-  // L'accueil passe par le logo (retour du 02/12). À propos et Contact, partis
-  // ce jour-là dans le pied de page, reviennent ici le 03/12. Les guides du
-  // blog, eux, n'ont plus leur lien que dans le pied de page (« Nos guides »).
+  // L'accueil passait par le logo seul (02/12) ; il revient en lien le 06/12. À
+  // propos et Contact, partis ce jour-là dans le pied de page, reviennent ici le
+  // 03/12. Les guides du blog n'ont plus leur lien que dans le pied de page.
+  { label: 'Accueil', href: '/' },
   { label: 'Menu et Tarifs', href: '/menu' },
   { label: 'À propos', href: '/a-propos' },
   { label: 'FAQ', href: '/faq' },
