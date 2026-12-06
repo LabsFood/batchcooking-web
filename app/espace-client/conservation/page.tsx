@@ -14,7 +14,6 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react'
-import { InfoPopover } from '@/components/shared/InfoPopover'
 import {
   longDate,
   useConservation,
@@ -30,9 +29,10 @@ import { REHEAT_MODES, reheatingLine, storageLine } from '@/lib/recipe-fields'
  * Réchauffage & conservation (CL-09), prestation par prestation.
  *
  * Recettes lot 3 (LF-0275) : la fiche vient de `GET /chef-missions/{id}/conservation`.
- * Pour chaque plat, la date « à manger avant » (celle du batch cooker, sinon
- * celle proposée), comment le conserver, le congeler et le réchauffer, et le mot
- * du batch cooker. Jamais la recette elle-même : ni quantités ni étapes.
+ * Pour chaque plat, la date « à manger avant », comment le conserver, le congeler
+ * et le réchauffer, et le mot du batch cooker. Jamais la recette elle-même : ni
+ * quantités ni étapes. Depuis le 06/12, la date est toujours calculée (jour de la
+ * session + jours au réfrigérateur de la recette) : on dit comment, sans popover.
  *
  * La fiche est remise une fois les plats livrés (décision du 13/11) : on liste les
  * prestations `delivered` et `completed`.
@@ -133,13 +133,21 @@ function Prestation({ booking }: { booking: Booking }) {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {(sheet.data.dishes ?? []).map((dish) => (
-            <DishCare key={dish.mealId} dish={dish} />
+            <DishCare key={dish.mealId} dish={dish} day={day} />
           ))}
         </div>
       )}
     </section>
   )
 }
+
+/** « mar. 8 déc. », le jour de la session dans la phrase du calcul. */
+const shortDayLabel = (ymd: string) =>
+  new Date(`${ymd}T12:00:00Z`).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
 
 /** « lundi 23 novembre », lu comme un jour de calendrier (pas d'heure, pas de fuseau). */
 const dayLabel = (ymd: string) =>
@@ -149,7 +157,7 @@ const dayLabel = (ymd: string) =>
     month: 'long',
   })
 
-function DishCare({ dish }: { dish: ConservationDish }) {
+function DishCare({ dish, day }: { dish: ConservationDish; day: string }) {
   const modes = useReheatModes(REHEAT_MODES)
   const rechauffage = reheatingLine(dish.reheating ?? undefined, modes)
   const conservation = storageLine(
@@ -180,16 +188,16 @@ function DishCare({ dish }: { dish: ConservationDish }) {
         <div className="flex items-start gap-3 rounded-2xl bg-amber-soft/50 p-3.5">
           <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-deep" aria-hidden />
           <div className="min-w-0">
-            <p className="flex items-center gap-1 text-xs uppercase tracking-wide text-ink-soft">
-              À manger avant
-              <InfoPopover label="Comment cette date est-elle fixée ?">
-                Date calculée par la plateforme à partir du jour de la prestation et de
-                la durée de conservation de la recette. Votre batch cooker peut l’ajuster
-                selon ce qu’il a cuisiné.
-              </InfoPopover>
-            </p>
+            <p className="text-xs uppercase tracking-wide text-ink-soft">À manger avant</p>
             <p className="text-sm font-semibold text-navy first-letter:uppercase">
-              {eatBefore.date ? dayLabel(eatBefore.date) : 'Demandez-la à votre batch cooker'}
+              {eatBefore.date ? dayLabel(eatBefore.date) : 'Non précisée'}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-mid">
+              {eatBefore.date && eatBefore.fridgeDays !== null
+                ? `Calculée automatiquement : jour de la session (${shortDayLabel(day)}) + ${
+                    eatBefore.fridgeDays
+                  } jour${eatBefore.fridgeDays > 1 ? 's' : ''} au réfrigérateur, d’après la fiche de la recette.`
+                : 'La fiche de la recette ne donne pas de durée au réfrigérateur : demandez-la à votre batch cooker.'}
             </p>
             {eatBefore.fridgeAlert && (
               <p className="mt-1 flex items-start gap-1 text-xs text-[#8B6200]">

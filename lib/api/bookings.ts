@@ -184,6 +184,8 @@ export interface Booking {
    * `null` pour une réservation de l'ancien modèle (« le paiement confirme »).
    */
   request?: BookingRequest | null
+  /** Vue batch cooker (06/12) : son dernier « Signaler un problème », `null` sans. */
+  issue?: import('./signalements').BookingIssue | null
 }
 
 export type RequestPaymentMethod = 'cb' | 'avance_immediate' | 'cesu'
@@ -1211,29 +1213,8 @@ export function useConservation(missionId: string | undefined, enabled = true) {
   })
 }
 
-/** `PUT /chef-missions/{id}/dishes/{dishId}/eat-before` — `null` revient à la date proposée. */
-export function useSetEatBefore() {
-  const apiFetch = useApiFetch()
-  const qc = useQueryClient()
-  const meKey = useMeKey()
-  return useMutation({
-    mutationFn: ({
-      missionId,
-      dishId,
-      date,
-    }: {
-      missionId: string
-      dishId: string
-      date: string | null
-    }) =>
-      apiFetch<ConservationDish>(`/chef-missions/${missionId}/dishes/${dishId}/eat-before`, {
-        method: 'PUT',
-        body: { date },
-      }),
-    onSuccess: (_saved, { missionId }) =>
-      qc.invalidateQueries({ queryKey: [...meKey, 'mission', missionId, 'conservation'] }),
-  })
-}
+/* La date « à manger avant » n'est plus choisie par le batch cooker (06/12) : l'API
+   la calcule depuis la recette et refuse `PUT …/eat-before` (`EAT_BEFORE_COMPUTED`). */
 
 /** `GET /chef-missions/{id}/conservation.pdf` — même accès que la fiche. */
 export function useConservationPdf() {
@@ -1328,8 +1309,8 @@ export const isBookingOpen = (b: Booking) => BOOKING_OPEN.includes(b.status)
 
 const ARRIVEE: { status: ChefTransition; label: string; hint: string } = {
   status: 'cooking',
-  label: 'Je suis arrivé(e)',
-  hint: "L'heure est enregistrée par l'API et fait foi. Possible à partir de deux heures avant le début.",
+  label: 'Je suis arrivé·e',
+  hint: "L'heure est enregistrée et fait foi. Possible à partir de deux heures avant le début.",
 }
 
 /**

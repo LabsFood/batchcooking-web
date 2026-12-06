@@ -10,7 +10,6 @@ import {
   Clock,
   FileText,
   Info,
-  Loader2,
   MapPin,
   RotateCw,
   UserRound,
@@ -20,46 +19,42 @@ import {
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import DocDialog from '@/components/chef/documents/DocDialog'
-import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { useToast } from '@/components/shared/Toaster'
 import { refLabel, useAllergens, useDiets } from '@/lib/api/referentials'
 import {
   bookingPortions,
   bookingLabel,
-  bookingStatusText,
   bookingStatusTone,
   euros,
   hour,
   longDate,
-  nextTransition,
-  sessionStepsClosed,
   slot,
-  useAdvanceBooking,
   useAnswerReschedule,
   useChefBooking,
   useProposeReschedule,
   type Booking,
 } from '@/lib/api/bookings'
 import { personnesLabel } from '@/lib/offres/supplements'
-import { apiMessage } from '@/lib/api/messages'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { PaymentInvoiceList } from '@/components/shared/PaymentInvoiceList'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { useDishes } from '@/lib/api/chef-catalog'
-import EatBeforeCard from '@/components/chef/prestation/EatBeforeCard'
 import { RequestAnswer, RescheduleCard } from './Echanges'
 import { ShoppingCard } from './ShoppingCard'
 import { PhotosCard } from './PhotosCard'
 import { RecipeSheetDialog } from './RecipeSheetDialog'
 import { ShoppingEditor } from './ShoppingEditor'
 import { quandCourt } from './outils'
+import { ConservationCard } from './ConservationCard'
+import { EtapeSuivante } from './EtapeSuivante'
+import { Timeline } from './Timeline'
+import { deroule } from './deroule'
 
 // ── Le détail ───────────────────────────────────────────────────────────────
 
 export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const toast = useToast()
   const query = useChefBooking(id)
-  const avancer = useAdvanceBooking()
   const proposer = useProposeReschedule('chef')
   const repondre = useAnswerReschedule('chef')
   const diets = useDiets()
@@ -67,7 +62,6 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
 
   const [fiche, setFiche] = useState<{ dishId: string; nom: string } | null>(null)
   const [courses, setCourses] = useState(false)
-  const [aAvancer, setAAvancer] = useState<ReturnType<typeof nextTransition>>(null)
 
   if (query.isPending) {
     return (
@@ -111,7 +105,7 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
   const net = euros(m.netCents)
   const commission = euros(m.commissionCents)
   const ttc = euros(m.amountTtc ?? m.priceCents)
-  const suite = nextTransition(m)
+  const etapes = deroule(m)
 
   /** Un report proposé par le client attend notre réponse. */
   const report =
@@ -232,6 +226,13 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
                   </div>
                 )}
               </div>
+
+              {/* Le déroulé en cinq étapes (06/12, N° 2b). */}
+              {etapes && (
+                <div className="mt-5 border-t border-[rgba(31,42,55,0.08)] pt-5">
+                  <Timeline etapes={etapes} />
+                </div>
+              )}
 
               <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-[rgba(31,42,55,0.08)] pt-4 sm:grid-cols-2">
                 <Info2
@@ -390,8 +391,8 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
               )}
             </Card>
 
-            {/* ── Les dates « à manger avant » (lot 3) ─────────────────── */}
-            {(m.meals?.length ?? 0) > 0 && <EatBeforeCard booking={m} />}
+            {/* ── Conservation et réchauffage, lus dans les recettes (06/12) ── */}
+            {(m.meals?.length ?? 0) > 0 && <ConservationCard booking={m} onFiche={setFiche} />}
 
             {/* ── La liste de courses ─────────────────────────────────── */}
             <ShoppingCard
@@ -411,41 +412,8 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
 
           {/* ── Colonne latérale ─────────────────────────────────────── */}
           <aside className="space-y-5">
-            {/* La date est passée (06/12) : les étapes se ferment, l'équipe tranche. */}
-            {!suite && sessionStepsClosed(m) && (
-              <Card>
-                <p className="text-sm font-semibold text-navy">La date est passée</p>
-                <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
-                  Les étapes de cette prestation ne se pointent plus. Prestation faite mais pas
-                  pointée, client absent, empêchement : dites-le à Lab’s Food, l’équipe s’en
-                  occupe.
-                </p>
-                <Link
-                  href="/espace-chef/messagerie"
-                  className="btn btn-outline mt-3 w-full justify-center text-xs"
-                >
-                  Écrire à Lab’s Food
-                </Link>
-              </Card>
-            )}
-
-            {/* L'étape suivante, un seul geste à la fois. */}
-            {suite && (
-              <Card>
-                <p className="text-sm font-semibold text-navy">Faire avancer</p>
-                <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">{suite.hint}</p>
-                <button
-                  onClick={() => setAAvancer(suite)}
-                  disabled={avancer.isPending}
-                  className="btn btn-primary mt-3 w-full justify-center text-sm"
-                >
-                  {avancer.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  )}
-                  {suite.label}
-                </button>
-              </Card>
-            )}
+            {/* L'étape suivante, la date passée, « Signaler un problème » (06/12). */}
+            <EtapeSuivante booking={m} />
 
             <Card title="Documents">
               <ul className="space-y-2">
@@ -527,44 +495,6 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
         </div>
       </DocDialog>
 
-      <ConfirmDialog
-        open={aAvancer !== null}
-        onClose={() => setAAvancer(null)}
-        onConfirm={() =>
-          aAvancer &&
-          avancer.mutate(
-            { id: m.id, status: aAvancer.status },
-            {
-              onSuccess: (b) => {
-                setAAvancer(null)
-                toast.success(
-                  aAvancer.status === 'cooking'
-                    ? `Arrivée pointée à ${hour(b.arrivedAt) ?? 'maintenant'}`
-                    : `Prestation passée en « ${bookingStatusText(b.status).toLowerCase()} »`,
-                )
-              },
-              onError: (e) =>
-                toast.error(
-                  'La prestation n’a pas avancé',
-                  apiMessage(e),
-                ),
-            },
-          )
-        }
-        pending={avancer.isPending}
-        title={aAvancer ? `${aAvancer.label} ?` : ''}
-        lead={
-          aAvancer?.status === 'cooking'
-            ? 'L’heure est enregistrée et fait foi en cas de litige. Elle n’est pas modifiable ensuite.'
-            : (aAvancer?.hint ?? '')
-        }
-        detail={
-          aAvancer?.status === 'cooking'
-            ? 'Possible à partir de deux heures avant le début de la session.'
-            : undefined
-        }
-        confirmLabel={aAvancer?.label ?? 'Continuer'}
-      />
     </ChefPage>
   )
 }

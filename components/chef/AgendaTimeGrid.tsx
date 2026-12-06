@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarOff, Lock } from 'lucide-react'
+import { CalendarOff, Info, Lock } from 'lucide-react'
 import { Card } from '@/components/chef/ChefPage'
 import {
   closedReason,
@@ -13,6 +13,7 @@ import {
   workingRanges,
   WEEKDAYS,
   type Agenda,
+  type TimeBlock,
 } from '@/lib/api/agenda'
 
 /* ──────────────────────────────────────────────────────────────────────────────
@@ -26,9 +27,28 @@ import {
    La grille s'ajuste à ce qu'elle contient plutôt que de figer 7 h – 22 h :
    une prestation à 6 h du matin reste visible, et une journée qui s'arrête à
    16 h ne laisse pas six heures de vide en bas.
+
+   Depuis le 06/12 (N° 18), la grille se modifie au clic : une case libre de
+   vos horaires se bloque, un créneau bloqué se modifie ou se débloque, une
+   heure hors horaires s’ouvre pour ce jour seulement. La page décide quoi
+   faire de `onPick` ; la grille dit seulement où l’on a cliqué.
    ───────────────────────────────────────────────────────────────────────────── */
 
 const sameDay = (a: Date, b: Date) => dayKey(a) === dayKey(b)
+
+/** Ce qu’un clic sur la grille désigne. `minute` est arrondie à la demi-heure. */
+export type GridPick =
+  | { kind: 'free'; date: Date; minute: number; extra: boolean }
+  | { kind: 'off'; date: Date; minute: number }
+  | { kind: 'block'; date: Date; block: TimeBlock }
+
+/** Les ouvertures exceptionnelles d’une journée (`extra`), pour les montrer à part. */
+export function extrasOn(date: Date, a: Agenda) {
+  const cle = dayKey(date)
+  return a.schedule.exceptions.filter(
+    (e) => e.date === cle && e.kind === 'extra' && e.startMinute != null && e.endMinute != null,
+  )
+}
 
 /* ── Ce qui se passe un jour donné ─────────────────────────────────────────── */
 
@@ -129,7 +149,7 @@ function place(items: GridItem[]): Array<GridItem & { lane: number; lanes: numbe
 const TON: Record<GridItem['kind'], string> = {
   prestation: 'bg-navy text-white hover:bg-navy-mid',
   request: 'border-[1.5px] border-dashed border-amber bg-amber-soft/80 text-navy hover:bg-amber-soft',
-  block: 'bg-[rgba(31,42,55,0.08)] text-ink-mid hover:bg-[rgba(31,42,55,0.12)]',
+  block: 'bg-[#64748B] text-white hover:bg-[#566173]',
 }
 
 export default function AgendaTimeGrid({
@@ -137,11 +157,14 @@ export default function AgendaTimeGrid({
   agenda,
   selected,
   onSelect,
+  onPick,
 }: {
   days: Date[]
   agenda: Agenda
   selected: Date | null
   onSelect: (d: Date) => void
+  /** La grille se modifie au clic quand la page le permet. */
+  onPick?: (pick: GridPick) => void
 }) {
   /** L'heure courante, pour le trait de « maintenant ». Relue chaque minute. */
   const [maintenant, setMaintenant] = useState(() => new Date())
@@ -176,8 +199,29 @@ export default function AgendaTimeGrid({
   const hauteur = ((fin - debut) / 60) * HAUTEUR_HEURE
   const y = (minute: number) => ((Math.min(Math.max(minute, debut), fin) - debut) / 60) * HAUTEUR_HEURE
 
+  /** Le clic sur le fond d’une colonne : quelle demi-heure, dans les horaires ou non. */
+  const choisir = (date: Date, offsetY: number) => {
+    if (!onPick) return onSelect(date)
+    const brute = debut + (offsetY / HAUTEUR_HEURE) * 60
+    const minute = Math.min(fin - 30, Math.max(debut, Math.floor(brute / 30) * 30))
+    const dedans = workingRanges(date, agenda.schedule).find(
+      (r) => minute >= r.startMinute && minute < r.endMinute,
+    )
+    if (!dedans) return onPick({ kind: 'off', date, minute })
+    const extra = extrasOn(date, agenda).some(
+      (e) => minute >= e.startMinute! && minute < e.endMinute!,
+    )
+    onPick({ kind: 'free', date, minute, extra })
+  }
+
   return (
     <Card className="!p-0 overflow-hidden">
+      {onPick && (
+        <p className="flex items-center gap-1.5 border-b border-[rgba(31,42,55,0.07)] px-3 py-2.5 text-xs font-medium text-ink-mid">
+          <Info className="h-3.5 w-3.5 shrink-0 text-amber-ink" aria-hidden />
+          Cliquez sur la grille pour bloquer ou ouvrir un créneau.
+        </p>
+      )}
       {/* Sept colonnes ne tiennent pas sur un téléphone : plutôt que de les
           réduire à des traits illisibles, la semaine se fait glisser. */}
       <div className="overflow-x-auto">
@@ -248,11 +292,28 @@ export default function AgendaTimeGrid({
         {parJour.map(({ date, items }) => {
           const ranges = workingRanges(date, agenda.schedule)
           const ferme = closedReason(date, agenda.schedule)
+          const extras = extrasOn(date, agenda)
           return (
             <div
               key={dayKey(date)}
               className="relative border-l border-[rgba(31,42,55,0.07)] bg-cream-soft"
             >
+              {/* Le fond cliquable : une case libre, ou une heure hors horaires. */}
+              {onPick && (
+                <button
+                  type="button"
+                  aria-label={`Modifier le ${date.toLocaleDateString('fr-FR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}`}
+                  onClick={(e) =>
+                    choisir(date, e.clientY - e.currentTarget.getBoundingClientRect().top)
+                  }
+                  className="absolute inset-0 z-[5] cursor-pointer hover:bg-amber/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber"
+                />
+              )}
+
               {/* Les heures travaillées, en clair sur le fond fermé. */}
               {ranges.map((r, i) => (
                 <div
@@ -260,6 +321,16 @@ export default function AgendaTimeGrid({
                   aria-hidden
                   className="absolute inset-x-0 bg-paper"
                   style={{ top: y(r.startMinute), height: y(r.endMinute) - y(r.startMinute) }}
+                />
+              ))}
+
+              {/* Les ouvertures exceptionnelles, en vert pointillé. */}
+              {extras.map((e, i) => (
+                <div
+                  key={`extra-${i}`}
+                  aria-hidden
+                  className="absolute inset-x-0.5 rounded-md border-2 border-dashed border-mint-ink/60 bg-mint/45"
+                  style={{ top: y(e.startMinute!), height: y(e.endMinute!) - y(e.startMinute!) }}
                 />
               ))}
 
@@ -332,7 +403,11 @@ export default function AgendaTimeGrid({
                 ) : (
                   <button
                     key={it.id}
-                    onClick={() => onSelect(date)}
+                    onClick={() => {
+                      const block = agenda.blocks.find((b) => b.id === it.id)
+                      if (onPick && block) onPick({ kind: 'block', date, block })
+                      else onSelect(date)
+                    }}
                     className={classe}
                     style={style}
                   >
@@ -355,7 +430,11 @@ export default function AgendaTimeGrid({
           <span aria-hidden className="h-2 w-2 rounded-full bg-amber" /> Demande sur-mesure
         </span>
         <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <span aria-hidden className="h-2 w-2 rounded-full bg-ink-soft" /> Créneau bloqué
+          <span aria-hidden className="h-2 w-2 rounded-full bg-[#64748B]" /> Créneau bloqué
+        </span>
+        <span className="flex items-center gap-1.5 text-xs text-ink-soft">
+          <span aria-hidden className="h-2 w-2 rounded-full border border-dashed border-mint-ink bg-mint" />{' '}
+          Ouverture exceptionnelle
         </span>
         <span className="flex items-center gap-1.5 text-xs text-ink-soft">
           <span aria-hidden className="h-2 w-2 rounded-full bg-cream-deep" /> Hors horaires
