@@ -2,11 +2,25 @@
 
 import { useMemo, useState } from 'react'
 import { useChefSlots } from '@/lib/api/bookings'
-import DatePicker from '@/components/shared/DatePicker'
+import DatePicker, { DayLegend } from '@/components/shared/DatePicker'
 import { SlotPicker } from '@/components/shared/TimeField'
 import { dayKey } from '@/lib/time'
-import { Field } from './Etapes'
 import { SLOTS } from './constantes'
+
+/** « 9 h », « 9 h 30 » : l'heure comme on l'écrit en français. */
+function heureFr(d: Date): string {
+  const m = d.getMinutes()
+  return `${d.getHours()} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`
+}
+
+/** « 3 heures », « 2 h 30 », « 45 minutes ». */
+function dureeFr(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m} minutes`
+  if (m === 0) return `${h} heure${h > 1 ? 's' : ''}`
+  return `${h} h ${String(m).padStart(2, '0')}`
+}
 
 /**
  * Quand : la date, puis le créneau — et seulement ceux qui existent.
@@ -82,18 +96,19 @@ export function WhenField({
   const indicatif = dispos.isError || dispos.data?.scheduled === false
   const choisi = date ? new Date(`${date}T12:00:00`) : undefined
   const creneaux = date ? (parJour.get(date) ?? []) : []
+  const jourLong = choisi
+    ? choisi.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    : null
 
   const libelle = (iso: string) => {
     const d = new Date(iso)
-    const debutH = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    if (!duree) return debutH
-    const f = new Date(d.getTime() + duree * 60_000)
-    return `${debutH} – ${f.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+    if (!duree) return heureFr(d)
+    return `${heureFr(d)} – ${heureFr(new Date(d.getTime() + duree * 60_000))}`
   }
 
   return (
-    <div className="space-y-3">
-      <Field label="Date">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-7 lg:grid-cols-1 xl:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="min-w-0">
         <DatePicker
           mode="single"
           selected={choisi}
@@ -120,22 +135,34 @@ export function WhenField({
               ? undefined
               : { free: [...parJour.keys()].map((k) => new Date(`${k}T12:00:00`)) }
           }
-          className="mx-auto w-fit rounded-2xl bg-paper p-2"
+          className="lf-rdp-resa"
         />
-        {!indicatif && !dispos.isPending && parJour.size === 0 && (
-          <p className="mt-2 text-[12px] text-ink-soft">
+        {!indicatif && !dispos.isPending && parJour.size === 0 ? (
+          <p className="mt-2 text-xs leading-relaxed text-ink-soft">
             Aucun créneau libre dans les prochaines semaines
             {chefName ? ` chez ${chefName}` : ''}. Essayez le mois suivant.
           </p>
+        ) : (
+          !indicatif && (
+            <DayLegend className="mt-2" items={[{ tone: 'free', label: 'Jour avec des créneaux libres' }]} />
+          )
         )}
-      </Field>
+      </div>
 
-      <Field label="Créneau">
+      <div className="min-w-0">
         {dispos.isPending && chefId ? (
-          <div className="h-8 animate-pulse rounded-full bg-cream-soft" />
+          <div className="grid grid-cols-2 gap-2" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-11 animate-pulse rounded-xl bg-cream-soft" />
+            ))}
+          </div>
         ) : indicatif ? (
           <>
+            <label htmlFor="reservation-creneau" className="mb-2 block text-[13px] font-semibold text-navy">
+              À quelle heure ?
+            </label>
             <select
+              id="reservation-creneau"
               value={slot}
               onChange={(e) =>
                 onPick({
@@ -152,22 +179,35 @@ export function WhenField({
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ink-soft">
+            <p className="mt-2 text-xs leading-relaxed text-ink-soft">
               {chefName ?? 'Ce batch cooker'} n’a pas publié ses horaires : ces
               créneaux sont indicatifs, et l’heure sera confirmée avec vous.
             </p>
           </>
         ) : !date ? (
-          <p className="text-[12px] text-ink-soft">Choisissez d’abord une date.</p>
+          <p className="text-[13px] leading-relaxed text-ink-soft">
+            Choisissez un jour marqué d’un point : ses créneaux libres s’afficheront ici.
+          </p>
         ) : (
-          <SlotPicker
-            slots={creneaux}
-            value={creneaux.find((iso) => libelle(iso) === slot) ?? null}
-            onSelect={(iso) => onPick({ date, slot: libelle(iso), startsAt: iso })}
-            empty="Plus aucun créneau ce jour-là."
-          />
+          <>
+            <p className="mb-2.5 text-[13px] font-semibold text-navy">Créneaux libres le {jourLong}</p>
+            <SlotPicker
+              variante="tuiles"
+              slots={creneaux}
+              libelle={libelle}
+              value={creneaux.find((iso) => libelle(iso) === slot) ?? null}
+              onSelect={(iso) => onPick({ date, slot: libelle(iso), startsAt: iso })}
+              empty="Plus aucun créneau ce jour-là."
+            />
+            {duree && (
+              <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+                La session dure {dureeFr(duree)}, le temps que demande la formule. Le batch
+                cooker arrive à l’heure de début et repart à l’heure de fin.
+              </p>
+            )}
+          </>
         )}
-      </Field>
+      </div>
     </div>
   )
 }

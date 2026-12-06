@@ -6,9 +6,9 @@ import { CalendarRange, ChefHat, CreditCard } from 'lucide-react'
  * CESU et l'URSSAF — et c'est lui qui annonce le succès.
  */
 export const STEPS = [
-  { id: 'chef', label: 'Chef', Icon: ChefHat },
-  { id: 'infos', label: 'Infos', Icon: CalendarRange },
-  { id: 'paiement', label: 'Réserver', Icon: CreditCard },
+  { id: 'chef', label: 'Batch cooker', Icon: ChefHat },
+  { id: 'infos', label: 'Quand et où', Icon: CalendarRange },
+  { id: 'paiement', label: 'Vérifier et réserver', Icon: CreditCard },
 ] as const
 
 export type StepId = typeof STEPS[number]['id']

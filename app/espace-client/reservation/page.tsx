@@ -4,15 +4,7 @@ import { Suspense, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { AnimatePresence } from 'framer-motion'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ChefHat,
-  ShoppingBasket,
-  Users,
-  UtensilsCrossed,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import {
   MenuCard,
   MenuDialog,
@@ -41,13 +33,15 @@ import { reasonText } from '@/lib/reason-codes'
 import { AllergyDeclaration } from '@/components/client/AllergyDeclaration'
 import { AlerteAllergenes } from '@/components/client/AlerteAllergenes'
 import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reservation/alertes'
-import { comprisLabel, personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
-import { offerEuros, offerSummary, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
+import { personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
+import { offerEuros, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
 import { track } from '@/lib/analytics'
 import { allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
 import { MAX_DISHES, SLOTS, type StepId, STEPS } from '@/components/client/reservation/constantes'
-import { Field, StepCard, Stepper } from '@/components/client/reservation/Etapes'
+import { StepCard } from '@/components/client/reservation/Etapes'
+import { EtapeQuandOu } from '@/components/client/reservation/EtapeQuandOu'
+import { FilEtapes } from '@/components/client/reservation/FilEtapes'
 import { WhenField } from '@/components/client/reservation/WhenField'
 import { SummaryCard } from '@/components/client/reservation/SummaryCard'
 import { EtapePaiement } from '@/components/client/reservation/EtapePaiement'
@@ -129,8 +123,6 @@ function ReservationFlow() {
   const clientProfile = surFiche
   const allergiesADeclarer =
     !!profil.data && profil.data.profileType !== 'chef' && !clientProfile?.allergiesDeclaredAt
-
-  const stepIndex = STEPS.findIndex((s) => s.id === step)
 
   /* Les plats peuvent venir de n'importe quel menu publié du batch cooker,
      pas seulement de celui de la semaine : on les retrouve dans sa fiche. */
@@ -368,49 +360,40 @@ function ReservationFlow() {
     )
   }
 
+  const fil = <FilEtapes step={step} onGo={setStep} />
+  const jour = date ? new Date(`${date}T12:00:00`) : null
+  /** « mercredi 9 décembre, 9 h – 12 h » : la précision de la partie 1. */
+  const quandLabel = jour
+    ? [jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), slot]
+        .filter(Boolean)
+        .join(', ')
+    : null
+  /** « mer. 9 déc., 9 h – 12 h » : la barre du total, sur téléphone. */
+  const quandCourt = jour
+    ? [jour.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), slot]
+        .filter(Boolean)
+        .join(', ')
+    : null
+  /** La barre du total sur téléphone, aux deux dernières étapes. */
+  const total = {
+    apresCredit: prix ? offerEuros(prix.amountAfterTax) : null,
+    avant: prix ? offerEuros(prix.amountTtc) : offre ? offerEuros(offre.priceCents) : null,
+    quand: quandCourt,
+  }
+  /* Ce que coûte une personne de plus : la règle de l'API, jamais devinée. */
+  const personnesDetail = [
+    supplements
+      ? `${personnesLabel(supplements.includedPersons)} comprise${supplements.includedPersons > 1 ? 's' : ''} dans la formule, puis ${supplementsLabel(supplements)}.`
+      : prix
+        ? `${personnesLabel(prix.rules.includedPersons)} comprise${prix.rules.includedPersons > 1 ? 's' : ''} dans la formule, puis ${offerEuros(prix.rules.extraPersonCents)} par personne en plus.`
+        : null,
+    'Chaque plat et la liste de courses suivent ce nombre.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <div className="space-y-6">
-      {/* Stepper */}
-      <div className="card-shell rounded-2xl p-5">
-        <div className="relative grid grid-cols-4 gap-2">
-          <div className="absolute left-0 right-0 top-4 h-px bg-[rgba(31,42,55,0.08)]" />
-          <div
-            className="absolute left-0 top-4 h-px bg-amber transition-all"
-            style={{ width: `${(stepIndex / (STEPS.length - 1)) * 100}%` }}
-          />
-          {STEPS.map((s, i) => {
-            const reached = i <= stepIndex
-            const current = i === stepIndex
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => i < stepIndex && setStep(s.id)}
-                className="relative flex flex-col items-center text-center group disabled:cursor-not-allowed"
-                disabled={i > stepIndex}
-              >
-                <span
-                  className={`relative z-10 w-9 h-9 rounded-full flex items-center justify-center transition-all ${reached
-                    ? current
-                      ? 'bg-amber text-navy ring-4 ring-amber/20'
-                      : 'bg-amber text-navy'
-                    : 'bg-cream-deep text-ink-soft'
-                    }`}
-                >
-                  <s.Icon className="w-4 h-4" />
-                </span>
-                <p
-                  className={`mt-2 text-xs font-semibold ${reached ? 'text-navy' : 'text-ink-soft'
-                    }`}
-                >
-                  {s.label}
-                </p>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
       {/* Une seule cellule de grille : l'étape qui part et celle qui arrive se
           superposent le temps du fondu, sans s'empiler ni laisser de vide. */}
       {/*
@@ -424,6 +407,7 @@ function ReservationFlow() {
         {step === 'chef' && (
           <StepCard
             key="chef"
+            fil={fil}
             title="Avec quel batch cooker ?"
             subtitle={`Semaine ${weekLabel(filters.week)} — chaque chef compose sa carte. Ouvrez celle qui vous parle, puis choisissez vos plats dedans.`}
           >
@@ -486,254 +470,112 @@ function ReservationFlow() {
         {step === 'infos' && (
           <StepCard
             key="infos"
-            title="Quand et où on cuisine ?"
+            nu
+            fil={fil}
+            title="Quand et où ?"
             subtitle={
               chef
-                ? `Date, créneau, adresse — ${chef.chef.displayName} s'occupe du reste.`
-                : 'Date, créneau, adresse — votre chef s\u2019occupe du reste.'
+                ? `Le jour, l’heure et l’adresse : ${chef.chef.displayName} s’occupe du reste.`
+                : 'Le jour, l’heure et l’adresse : votre batch cooker s’occupe du reste.'
             }
           >
-            <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-6">
-              <div className="space-y-4">
-                {/* L'offre d'abord : sa durée décide des créneaux montrés. */}
-                <Field label="Formule">
-                  {fiche.isPending ? (
-                    <div className="h-16 animate-pulse rounded-2xl bg-cream-soft" />
-                  ) : offre ? (
-                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber/40 bg-amber-soft p-3.5">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-navy">{offre.name}</span>
-                        <span className="mt-0.5 block text-[11px] text-ink-soft">
-                          {offerSummary(offre)}
-                        </span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => chef && openCarte(chef)}
-                        className="btn btn-outline shrink-0 text-xs"
-                      >
-                        Changer
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => (chef ? openCarte(chef) : setStep('chef'))}
-                      className="btn btn-outline text-xs"
-                    >
-                      Choisir une formule
-                    </button>
-                  )}
-                  {platsHorsFormule && platsFixes != null && (
-                    <p className="mt-2 flex items-start gap-2 rounded-2xl border border-amber/40 bg-amber-soft/50 px-3.5 py-2.5 text-[12px] leading-relaxed text-navy">
-                      <UtensilsCrossed className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-ink" aria-hidden />
-                      <span>
-                        « {offre?.name} » comprend {platsLabel(platsFixes)} : vous en avez
-                        choisi {selectedMeals.length}. « Modifier les plats » rouvre la carte
-                        du chef.
-                      </span>
-                    </p>
-                  )}
-                </Field>
-
-                <WhenField
-                  chefId={chef?.chef.id}
-                  chefName={chef?.chef.displayName ?? null}
-                  offerId={offre?.id}
-                  date={date}
-                  slot={slot}
-                  onPick={(next) => {
-                    setDate(next.date)
-                    setSlot(next.slot)
-                    setCreneauIso(next.startsAt)
-                  }}
-                />
-
-                <Field label="Adresse">
-                  <input
-                    value={address}
-                    onChange={(e) => setRue(e.target.value)}
-                    autoComplete="street-address"
-                    placeholder="15 rue de la Paix"
-                    className="input-base"
+            <EtapeQuandOu
+              chefName={chef?.chef.displayName ?? null}
+              formule={{
+                chargement: fiche.isPending && !!chef,
+                offre,
+                plats: meals,
+                horsFormule:
+                  platsHorsFormule && platsFixes != null
+                    ? `« ${offre?.name} » comprend ${platsLabel(platsFixes)} : vous en avez choisi ${selectedMeals.length}. « Changer la formule ou les plats » rouvre la carte du batch cooker.`
+                    : null,
+                onChanger: () => (chef ? openCarte(chef) : setStep('chef')),
+              }}
+              quand={{
+                precision: quandLabel ?? undefined,
+                contenu: (
+                  <WhenField
+                    chefId={chef?.chef.id}
+                    chefName={chef?.chef.displayName ?? null}
+                    offerId={offre?.id}
+                    date={date}
+                    slot={slot}
+                    onPick={(choix) => {
+                      setDate(choix.date)
+                      setSlot(choix.slot)
+                      setCreneauIso(choix.startsAt)
+                    }}
                   />
-                </Field>
-                <div className="grid grid-cols-[120px_1fr] gap-3">
-                  <Field label="Code postal">
-                    <input
-                      value={postcode}
-                      onChange={(e) => setCp(e.target.value.replace(/\D/g, '').slice(0, 5))}
-                      inputMode="numeric"
-                      autoComplete="postal-code"
-                      placeholder="06000"
-                      className="input-base"
-                    />
-                  </Field>
-                  <Field label="Ville">
-                    <CityField bare id="booking-city" postcode={postcode} value={city} onChange={setVille} />
-                  </Field>
-                </div>
-                {/* Monaco (06/12) : la déclaration va sur le compte, une fois pour toutes. */}
-                {isMonaco(postcode) && (
+                ),
+              }}
+              adresse={{
+                rue: address,
+                cp: postcode,
+                onRue: setRue,
+                onCp: setCp,
+                ville: <CityField bare id="booking-city" postcode={postcode} value={city} onChange={setVille} />,
+                // Monaco (06/12) : la déclaration va sur le compte, une fois pour toutes.
+                monaco: isMonaco(postcode) ? (
                   <RattachementFiscal
                     id="reservation-rattachement-fiscal"
                     checked={rattache}
                     disabled={majProfil.isPending}
                     onChange={(checked) => majProfil.mutate({ frenchTaxResident: checked })}
                   />
-                )}
-
-                {/*
-                  * Les deux compteurs qui font bouger le prix. Combien ils le
-                  * font bouger, c'est l'API qui le dit : on affiche sa règle
-                  * plutôt que de la deviner — elle se règle en console.
-                  */}
-                <div className="grid grid-cols-2 gap-3">
-                  <Stepper
-                    label="Personnes"
-                    Icon={Users}
-                    value={persons}
-                    setValue={setPersonnesChoisies}
-                    min={1}
-                    max={20}
-                    hint={
-                      supplements
-                        ? `${personnesLabel(supplements.includedPersons)} comprise${supplements.includedPersons > 1 ? 's' : ''}`
-                        : undefined
-                    }
-                  />
-                  {platsFixes == null && (
-                    <Stepper
-                      label="Plats en plus"
-                      Icon={ChefHat}
-                      value={extraMeals}
-                      setValue={setExtraMeals}
-                      min={0}
-                      max={10}
-                    />
-                  )}
-                </div>
-
-                {prix && (
-                  <p className="rounded-2xl bg-cream-soft px-4 py-3 text-[12px] leading-relaxed text-ink-mid">
-                    {supplements
-                      ? `Compris dans la formule : ${comprisLabel(supplements)}, puis ${supplementsLabel(supplements)}. `
-                      : `${personnesLabel(prix.rules.includedPersons)} comprises dans la formule, puis ${offerEuros(prix.rules.extraPersonCents)} par personne. `}
-                    {platsFixes == null &&
-                      `Chaque plat en plus : ${offerEuros(prix.rules.extraMealCents)}. `}
-                    {`Chaque plat est préparé pour ${personnesLabel(persons)}, et la liste de courses aussi.`}
-                  </p>
-                )}
-
-                {/*
-                  * Les courses suivent l'offre, et le client garde le dernier
-                  * mot : s'il les fait lui-même, le forfait n'est pas facturé.
-                  * C'est le `shoppingByClient` de l'API, dit à l'endroit.
-                  */}
-                {offre?.shoppingIncluded ? (
-                  <button
-                    type="button"
-                    onClick={() => setCoursesParMoi((v) => !v)}
-                    className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl transition-colors text-left ${coursesParMoi
-                      ? 'bg-paper border border-[rgba(31,42,55,0.08)]'
-                      : 'bg-amber-soft border border-amber/40'
-                      }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center ${coursesParMoi ? 'bg-cream-deep text-ink-mid' : 'bg-amber text-navy'
-                          }`}
-                      >
-                        <ShoppingBasket className="w-4 h-4" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold text-navy">
-                          {coursesParMoi
-                            ? 'Je fais les courses moi-même'
-                            : `${chef ? chef.chef.displayName.split(' ')[0] : 'Votre chef'} fait les courses`}
-                        </p>
-                        <p className="text-[11px] text-ink-soft">
-                          {coursesParMoi
-                            ? 'Le forfait courses n’est pas facturé.'
-                            : offre.shoppingFeeCents > 0
-                              ? `${offerEuros(offre.shoppingFeeCents)} — les ingrédients sont là avant la session`
-                              : 'Offertes avec cette formule'}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${coursesParMoi ? 'border-[rgba(31,42,55,0.2)]' : 'bg-amber border-amber text-navy'
-                        }`}
-                    >
-                      {!coursesParMoi && <Check className="w-3 h-3" strokeWidth={3} />}
-                    </span>
-                  </button>
-                ) : (
-                  offre && (
-                    <p className="flex items-center gap-3 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper p-3.5 text-[13px] text-ink-mid">
-                      <ShoppingBasket className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
-                      Les courses restent à votre charge : cette formule ne les
-                      comprend pas.
-                    </p>
-                  )
-                )}
-
-                <Field label="Notes pour le chef (optionnel)">
-                  <textarea
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Allergies, goûts, codes d’entrée…"
-                    className="input-base resize-none"
-                  />
-                </Field>
-              </div>
-
-              <SummaryCard
-                chef={chef}
-                meals={meals}
-                date={date}
-                slot={slot}
-                persons={persons}
-                extraMeals={extraMeals}
-                offre={offre}
-                coursesParMoi={coursesParMoi}
-                prix={prix}
-              />
-            </div>
-
-            <div className="mt-6 flex items-center justify-between">
-              <button
-                onClick={() => (chef ? openCarte(chef) : setStep('chef'))}
-                className="text-sm text-ink-mid hover:text-navy inline-flex items-center gap-1.5"
-              >
-                <ArrowLeft className="w-4 h-4" /> Modifier les plats
-              </button>
-              <button
-                onClick={next}
-                disabled={!offre || platsHorsFormule || !creneauIso || !adresseComplete}
-                className="btn btn-primary disabled:opacity-50"
-              >
-                {/* Un bouton gris sans raison est une impasse : il dit ce qui
-                    manque, et « Modifier les plats » rouvre la carte du chef. */}
-                {!offre
+                ) : null,
+              }}
+              personnes={{
+                valeur: persons,
+                onChange: setPersonnesChoisies,
+                detail: personnesDetail,
+                plats:
+                  platsFixes == null
+                    ? {
+                        valeur: extraMeals,
+                        onChange: setExtraMeals,
+                        detail: prix ? `${offerEuros(prix.rules.extraMealCents)} par plat en plus.` : undefined,
+                      }
+                    : null,
+              }}
+              courses={{ parMoi: coursesParMoi, onChange: setCoursesParMoi }}
+              notes={{ valeur: notes, onChange: setNotes }}
+              bouton={{
+                desactive: !offre || platsHorsFormule || !creneauIso || !adresseComplete,
+                libelle: !offre
                   ? 'Choisissez une formule'
                   : platsHorsFormule && platsFixes != null
                     ? `Choisissez ${platsLabel(platsFixes)}`
                     : !creneauIso
-                    ? 'Choisissez un créneau'
-                    : !adresseComplete
-                      ? 'Indiquez l’adresse complète'
-                      : 'Vérifier et réserver'}
-                <ArrowRight className="w-4 h-4 icon-arrow" />
-              </button>
-            </div>
+                      ? 'Choisissez un créneau'
+                      : !adresseComplete
+                        ? 'Indiquez l’adresse complète'
+                        : 'Continuer : vérifier et réserver',
+              }}
+              onContinuer={next}
+              recap={
+                <SummaryCard
+                  chef={chef}
+                  meals={meals}
+                  date={date}
+                  slot={slot}
+                  persons={persons}
+                  extraMeals={extraMeals}
+                  offre={offre}
+                  coursesParMoi={coursesParMoi}
+                  prix={prix}
+                  address={adresseComplete ? `${address.trim()}, ${postcode} ${city}` : undefined}
+                />
+              }
+              total={total}
+            />
           </StepCard>
         )}
 
         {step === 'paiement' && (
           <StepCard
             key="paiement"
+            nu
+            fil={fil}
             title="Vérifiez, puis réservez"
             subtitle="Rien n’est prélevé aujourd’hui : la réservation est posée d’abord, le paiement vient après la session."
           >
@@ -818,6 +660,7 @@ function ReservationFlow() {
                   address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
                 />
               }
+              total={total}
             />
           </StepCard>
         )}

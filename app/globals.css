@@ -1003,6 +1003,58 @@ body {
   fill: currentColor;
 }
 
+/* Le calendrier de la réservation (étape « Quand et où ») : des jours de
+   40 px en carrés arrondis, le mois à gauche, les flèches à droite sur fond
+   doux. Sur téléphone, il prend toute la largeur de la carte. */
+.rdp-root.lf-rdp-resa {
+  --rdp-day-height: 2.625rem;
+  --rdp-day-width: 2.75rem;
+  --rdp-day_button-height: 2.5rem;
+  --rdp-day_button-width: 2.5rem;
+  --rdp-day_button-border-radius: 0.625rem;
+  --rdp-nav_button-height: 2.5rem;
+  --rdp-nav_button-width: 2.5rem;
+  --rdp-nav-height: 2.5rem;
+  --rdp-weekday-text-transform: none;
+}
+
+.lf-rdp-resa .rdp-month_caption {
+  justify-content: flex-start;
+  height: 2.5rem;
+  padding-left: 0.25rem;
+}
+
+.lf-rdp-resa .rdp-weekday {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.lf-rdp-resa .rdp-day_button {
+  font-size: 0.8125rem;
+}
+
+.lf-rdp-resa .rdp-button_previous,
+.lf-rdp-resa .rdp-button_next {
+  background: var(--cream-soft);
+  color: var(--navy);
+}
+
+@media (max-width: 639px) {
+  .lf-rdp-resa,
+  .lf-rdp-resa .rdp-months,
+  .lf-rdp-resa .rdp-month,
+  .lf-rdp-resa .rdp-month_grid {
+    width: 100%;
+    max-width: none;
+  }
+
+  .lf-rdp-resa .rdp-day,
+  .lf-rdp-resa .rdp-weekday {
+    width: auto;
+  }
+}
+
 /* ── Les pastilles d'état ── Une journée peut en porter plusieurs : elles se
    posent côte à côte sous le chiffre, et la cellule garde sa taille. */
 .lf-rdp .rdp-day {
