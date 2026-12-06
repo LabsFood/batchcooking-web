@@ -37,7 +37,7 @@ import {
 } from '@/lib/api/bookings'
 import { useApiFetch, ApiError } from '@/lib/api/client'
 import { FormulePicker } from '@/components/menu/FormulePicker'
-import { useMeProfile } from '@/lib/api/me-profile'
+import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
 import type { ClientProfile } from '@/lib/api/types'
 import CityField from '@/components/chef/application/CityField'
 import { apiMessage } from '@/lib/api/messages'
@@ -55,6 +55,7 @@ import { MAX_DISHES, SLOTS, type StepId, STEPS } from '@/components/client/reser
 import { Field, StepCard, Stepper } from '@/components/client/reservation/Etapes'
 import { WhenField } from '@/components/client/reservation/WhenField'
 import { SummaryCard } from '@/components/client/reservation/SummaryCard'
+import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
 
 function ReservationFlow() {
   const router = useRouter()
@@ -112,6 +113,7 @@ function ReservationFlow() {
   const [extraMeals, setExtraMeals] = useState(0)
   // Préremplie depuis le profil tant que le client n'y touche pas.
   const profil = useMeProfile()
+  const majProfil = useUpdateMeProfile()
 
   const surFiche = profil.data?.profileType === 'client' ? (profil.data.profile as ClientProfile | null) : null
   const [rue, setRue] = useState<string | null>(null)
@@ -215,7 +217,9 @@ function ReservationFlow() {
    * le CESU sont des dispositifs français, pour un domicile en France. L'API
    * refuse aussi ces moyens pour une adresse à Monaco.
    */
-  const aMonaco = postcode.trim() === '98000'
+  // Sauf pour un client fiscalement rattaché à la France (06/12), déclaré sur son compte.
+  const rattache = !!clientProfile?.frenchTaxResidentAt
+  const aMonaco = isMonaco(postcode) && !rattache
   const offerts: RequestPaymentMethod[] = moyens.data
     ? [
         ...(moyens.data.card ? (['cb'] as const) : []),
@@ -572,6 +576,15 @@ function ReservationFlow() {
                     <CityField bare id="booking-city" postcode={postcode} value={city} onChange={setVille} />
                   </Field>
                 </div>
+                {/* Monaco (06/12) : la déclaration va sur le compte, une fois pour toutes. */}
+                {isMonaco(postcode) && (
+                  <RattachementFiscal
+                    id="reservation-rattachement-fiscal"
+                    checked={rattache}
+                    disabled={majProfil.isPending}
+                    onChange={(checked) => majProfil.mutate({ frenchTaxResident: checked })}
+                  />
+                )}
 
                 {/*
                   * Les deux compteurs qui font bouger le prix. Combien ils le
@@ -838,9 +851,9 @@ function ReservationFlow() {
                       })}
                       {aMonaco && (
                         <p className="pt-1 text-sm leading-relaxed text-ink-mid">
-                          À Monaco, le paiement se fait par carte bancaire uniquement :
-                          l’avance immédiate et les titres CESU sont réservés à une
-                          adresse en France.
+                          À Monaco, le paiement se fait par carte bancaire uniquement,
+                          sauf si vous êtes fiscalement rattaché à la France : cochez la
+                          case sous votre adresse.
                         </p>
                       )}
                       <p className="flex items-start gap-2 pt-1 text-xs leading-relaxed text-ink-soft">

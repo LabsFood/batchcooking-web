@@ -16,6 +16,7 @@ import type { ClientProfile, ClientProfilePatch, MeProfile } from '@/lib/api/typ
 import DeleteMyAccount from '@/components/client/DeleteMyAccount'
 import ChangePassword from '@/components/shared/ChangePassword'
 import WithdrawalSettings from '@/components/client/WithdrawalSettings'
+import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
 
 export default function ParametresPage() {
   const { signOut } = useAuth()
@@ -106,6 +107,9 @@ function Compte({ me, firstName, lastName }: { me: MeProfile; firstName: string;
     addressCity: profile?.addressCity ?? '',
   }))
   const [form, setForm] = useState(base)
+  // Monaco (06/12) : la date de la déclaration, et la case du formulaire.
+  const [declareLe, setDeclareLe] = useState<string | null>(profile?.frenchTaxResidentAt ?? null)
+  const [rattache, setRattache] = useState(!!declareLe)
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -114,12 +118,14 @@ function Compte({ me, firstName, lastName }: { me: MeProfile; firstName: string;
 
   function edit() {
     setForm(base)
+    setRattache(!!declareLe)
     setError(null)
     setEditing(true)
   }
 
   function cancel() {
     setForm(base)
+    setRattache(!!declareLe)
     setError(null)
     setEditing(false)
   }
@@ -131,12 +137,16 @@ function Compte({ me, firstName, lastName }: { me: MeProfile; firstName: string;
         .map((k) => [k, form[k].trim()] as const)
         .filter(([k, v]) => v !== '' && v !== base[k]),
     ) as Partial<CompteFields>
-    if (Object.keys(patch).length === 0) {
+    const rattachementChange = rattache !== !!declareLe
+    if (Object.keys(patch).length === 0 && !rattachementChange) {
       setEditing(false)
       return
     }
-    update.mutate(patch, {
-      onSuccess: () => {
+    update.mutate(rattachementChange ? { ...patch, frenchTaxResident: rattache } : patch, {
+      onSuccess: (saved) => {
+        if (rattachementChange) {
+          setDeclareLe(rattache ? (saved?.frenchTaxResidentAt ?? new Date().toISOString()) : null)
+        }
         // L'API a renommé le compte chez Clerk : l'en-tête relit le nom.
         if (patch.firstName || patch.lastName) clerkUser?.reload()
         setBase((b) => ({ ...b, ...patch }))
@@ -174,6 +184,13 @@ function Compte({ me, firstName, lastName }: { me: MeProfile; firstName: string;
               </>
             )}
           </Lecture>
+          {(declareLe || isMonaco(base.addressPostalCode)) && (
+            <Lecture label="Rattachement fiscal">
+              {declareLe
+                ? `Fiscalement rattaché à la France, déclaré le ${dateLongue(declareLe)}`
+                : 'Non déclaré : à Monaco, le paiement se fait par carte'}
+            </Lecture>
+          )}
         </dl>
       ) : (
         <>
@@ -208,6 +225,9 @@ function Compte({ me, firstName, lastName }: { me: MeProfile; firstName: string;
               />
             </Field>
           </div>
+          {isMonaco(form.addressPostalCode) && (
+            <RattachementFiscal id="compte-rattachement-fiscal" checked={rattache} onChange={setRattache} />
+          )}
           {error && <p className="text-xs text-red-700">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={save} disabled={update.isPending} className="btn btn-primary text-xs">
@@ -433,4 +453,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       {children}
     </div>
   )
+}
+
+/** « 6 décembre 2026 ». */
+function dateLongue(iso: string) {
+  return new Date(iso).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Paris',
+  })
 }

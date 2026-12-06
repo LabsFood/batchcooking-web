@@ -101,6 +101,12 @@ function Adresse() {
               <MapPin className="w-3 h-3 text-ink-soft" />
               {ligne}
             </p>
+            {/* Monaco (06/12) : la déclaration change les moyens de paiement, elle se voit ici. */}
+            {p?.frenchTaxResidentAt && (
+              <span className="mt-2 inline-block rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-semibold text-mint-ink">
+                Rattaché fiscalement à la France : carte, avance immédiate et CESU
+              </span>
+            )}
           </div>
         </div>
       ) : (
