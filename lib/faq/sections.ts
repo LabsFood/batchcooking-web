@@ -238,7 +238,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Combien de plats, et pour combien de jours ?',
         reponse: {
           texte:
-            'Cela dépend de la formule et du nombre de personnes. Tout est indiqué avant de réserver, par exemple 4 recettes pour 4 personnes. Les plats se gardent 3 à 4 jours au frigo, les autres se congèlent. Vous recevez une fiche pour conserver et réchauffer.',
+            'Cela dépend de la formule et du nombre de personnes. Tout est indiqué avant de réserver, par exemple 4 recettes pour 4 personnes. Les plats se mangent dans les 3 jours au frigo, les autres se congèlent le jour même. Vous recevez une fiche pour conserver et réchauffer.',
         },
       },
       {
