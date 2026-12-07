@@ -84,6 +84,10 @@ const longDate = (iso: string) =>
 const MESSAGES: Record<string, string> = {
   AMOUNT_MISMATCH: 'Le montant dû a changé. La page vient d’être mise à jour : vérifiez et recommencez.',
   BOOKING_NOT_DUE: 'Cette prestation n’a pas encore eu lieu.',
+  CARD_PAYMENT_UNDER_WAY:
+    'Un paiement par carte de cette prestation est déjà en cours. Attendez sa confirmation avant de choisir un autre moyen.',
+  PAYMENT_MIX_NOT_ALLOWED:
+    'Une partie est déjà réglée par un autre moyen : l’avance immédiate ne couvre qu’une prestation entière. Réglez le solde par carte.',
   CHEF_UNAVAILABLE: 'Ce batch cooker ne peut pas recevoir de paiement pour le moment. Réessayez plus tard.',
   URSSAF_REQUEST_PENDING: 'Votre demande est déjà transmise à l’URSSAF.',
   URSSAF_DOSSIER_MISSING: 'L’avance immédiate demande d’abord votre dossier URSSAF, dans Mon compte.',

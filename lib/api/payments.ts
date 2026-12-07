@@ -34,6 +34,7 @@ export interface MethodOption {
     | 'URSSAF_LINK_REFUSED'
     | 'URSSAF_DOSSIER_MISSING'
     | 'CESU_PENDING'
+    | 'PAYMENT_MIX'
   /** À afficher tel quel. */
   reason?: string
   /** Ce que le client règle sur le site, maintenant, avec ce moyen. */
