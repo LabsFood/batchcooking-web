@@ -450,7 +450,7 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
               </p>
               <p className="mt-2 text-[13px] leading-relaxed text-ink-mid">
                 Son foyer et ses préférences vous sont donnés dans la conversation
-                de la prestation — jamais son numéro avant les 48 h qui précèdent.
+                de la prestation.
               </p>
               <Link
                 href={`/espace-chef/messagerie?booking=${m.id}`}
