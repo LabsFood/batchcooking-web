@@ -333,8 +333,6 @@ export const FAQ_SECTIONS: FaqSection[] = [
         reponse: {
           texte:
             'Vous êtes remboursé en totalité et nous vous aidons à trouver une autre date ou un autre batch cooker.',
-          apres:
-            'S’il annule moins de 48 h avant, vous recevez en plus une indemnité : 50 % du prix de la session entre 48 h et 24 h avant, 100 % à moins de 24 h. Un retard de plus de 30 minutes sans votre accord compte comme une annulation à moins de 24 h.',
         },
       },
       {
