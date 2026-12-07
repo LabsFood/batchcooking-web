@@ -37,7 +37,9 @@ import { useUnreadCount } from '@/lib/api/messaging'
 import { openToCandidate, useChefApproved } from '@/lib/chef/approval'
 
 /**
- * Navigation en 5 groupes (cf. architecture cible § 4.1 du brief).
+ * Navigation (réorganisée le 07/12, comme la console) : l'accueil seul en tête,
+ * puis ce qui attend le batch cooker (« Pilotage »), toujours ouvert, puis des
+ * groupes repliables. Un groupe replié montre la somme de ses pastilles.
  *
  * Aucune pastille n'est écrite ici : un compteur en dur dit « 2 » quand il n'y
  * a rien, et le chef apprend à ne plus le croire. Celles qui s'affichent sont
@@ -45,25 +47,40 @@ import { openToCandidate, useChefApproved } from '@/lib/chef/approval'
  */
 export const CHEF_NAV = [
   {
+    group: undefined,
+    items: [{ href: '/espace-chef', label: 'Accueil', Icon: LayoutDashboard }],
+  },
+  {
     group: 'Pilotage',
     items: [
-      { href: '/espace-chef', label: 'Accueil', Icon: LayoutDashboard },
       { href: '/espace-chef/offres', label: 'Offres sur-mesure', Icon: FileText },
       { href: '/espace-chef/prestations', label: 'Prestations', Icon: CalendarRange },
       { href: '/espace-chef/agenda', label: 'Agenda', Icon: CalendarDays },
+      { href: '/espace-chef/messagerie', label: 'Messagerie', Icon: MessageCircle },
+      { href: '/espace-chef/litiges', label: 'Litiges et support', Icon: LifeBuoy },
     ],
   },
   {
     group: 'Mon offre',
+    collapsible: true,
+    defaultOpen: true,
     items: [
       { href: '/espace-chef/recettes', label: 'Menus et recettes', Icon: UtensilsCrossed },
       { href: '/espace-chef/ingredients', label: 'Mes ingrédients', Icon: Carrot },
       { href: '/espace-chef/tarifs', label: 'Mes tarifs', Icon: Tag },
+    ],
+  },
+  {
+    group: 'Relation',
+    collapsible: true,
+    items: [
       { href: '/espace-chef/vitrine', label: 'Ma vitrine', Icon: Store },
+      { href: '/espace-chef/avis', label: 'Avis', Icon: Star },
     ],
   },
   {
     group: 'Mon argent',
+    collapsible: true,
     items: [
       { href: '/espace-chef/revenus', label: 'Revenus et paiements', Icon: Wallet },
       { href: '/espace-chef/remuneration', label: 'Mode de rémunération', Icon: Repeat },
@@ -71,17 +88,10 @@ export const CHEF_NAV = [
   },
   {
     group: 'Mon dossier',
+    collapsible: true,
     items: [
       { href: '/espace-chef/dossier', label: 'Mon dossier', Icon: ShieldCheck },
       { href: '/espace-chef/parametres', label: 'Paramètres', Icon: Settings },
-    ],
-  },
-  {
-    group: 'Relation',
-    items: [
-      { href: '/espace-chef/messagerie', label: 'Messagerie', Icon: MessageCircle },
-      { href: '/espace-chef/avis', label: 'Avis', Icon: Star },
-      { href: '/espace-chef/litiges', label: 'Litiges et support', Icon: LifeBuoy },
     ],
   },
 ] as const
@@ -138,9 +148,11 @@ function useChefNav(): { groups: NavGroup[]; candidate: boolean } {
   const counts = useNavCounts()
   const { candidate } = useChefApproved()
 
-  const groups: NavGroup[] = CHEF_NAV.map(({ group, items }) => ({
-    label: group,
-    items: items.map((i) => ({
+  const groups: NavGroup[] = CHEF_NAV.map((g) => ({
+    label: g.group,
+    collapsible: 'collapsible' in g ? g.collapsible : undefined,
+    defaultOpen: 'defaultOpen' in g ? g.defaultOpen : undefined,
+    items: g.items.map((i) => ({
       ...i,
       count: counts[i.href] ?? 0,
       // Fermée tant que le dossier n'est pas validé.
@@ -172,6 +184,7 @@ export function ChefSidebar() {
       groups={groups}
       note={candidate ? <LockedNote /> : undefined}
       accent
+      settingsHref="/espace-chef/parametres"
     />
   )
 }

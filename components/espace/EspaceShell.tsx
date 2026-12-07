@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -52,11 +53,16 @@ export interface NavItem {
   aussi?: string[]
   /** Fermée pour l'instant : grisée, sans lien, et dite au lecteur d'écran. */
   locked?: boolean
+  /** Ne s'allume que sur sa propre adresse, pas sur ses sous-pages qui ont leur entrée. */
+  exact?: boolean
 }
 
 export interface NavGroup {
   /** Omis : le groupe n'a pas de titre (une navigation courte n'en a pas besoin). */
   label?: string
+  /** Repliable par son titre (07/12) ; `defaultOpen` dit s'il est ouvert à l'arrivée. */
+  collapsible?: boolean
+  defaultOpen?: boolean
   items: NavItem[]
 }
 
@@ -68,7 +74,7 @@ export interface AccountLink {
 
 /** L'entrée correspond-elle à l'adresse courante ? `home` ne vaut que pour elle-même. */
 function isActive(pathname: string, item: NavItem, home: string) {
-  if (item.href === home) return pathname === home
+  if (item.href === home || item.exact) return pathname === item.href
   if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true
   if ((item.aussi ?? []).some((h) => pathname.startsWith(h))) return true
   return (item.children ?? []).some((c) => pathname === c.href || pathname.startsWith(`${c.href}/`))
@@ -128,6 +134,8 @@ export function EspaceSidebar({
   note,
   footer,
   accent = false,
+  amberTitles = false,
+  settingsHref,
 }: {
   /** L'accueil de l'espace : `/espace-client` ou `/espace-chef`. */
   home: string
@@ -138,11 +146,18 @@ export function EspaceSidebar({
   footer?: (repliee: boolean) => ReactNode
   /** Titres de section (et sous-titre du logo) en ambre : l'espace chef. */
   accent?: boolean
+  /** Titres de section en ambre sans toucher au logo : l'espace client (07/12). */
+  amberTitles?: boolean
+  /** Les paramètres de l'espace : la roue dentée du pied de colonne y mène. */
+  settingsHref?: string
 }) {
   const pathname = usePathname()
   const indicateur = useId()
+  const titreAmbre = accent || amberTitles
   // Dépliage manuel : ce que l'utilisateur ouvre prime sur la section active.
   const [opened, setOpened] = useState<Record<string, boolean>>({})
+  // Les groupes repliables : ce que l'utilisateur a ouvert ou fermé.
+  const [groupes, setGroupes] = useState<Record<string, boolean>>({})
   // Le serveur ne connaît pas le choix : il rend la colonne dépliée.
   const repliee = useSyncExternalStore(sAbonnerColonne, lireRepliee, () => false)
 
@@ -192,18 +207,49 @@ export function EspaceSidebar({
         className={cn('espace-scroll min-h-0 flex-1 overflow-y-auto pb-4', repliee ? 'px-0' : 'px-3')}
       >
         {!repliee && note}
-        {groups.map((group, g) => (
+        {groups.map((group, g) => {
+          /*
+           * Un groupe repliable (07/12) s'ouvre seul quand la page affichée en
+           * fait partie. Replié, il montre la somme de ses pastilles, pour que
+           * rien de ce qui attend ne disparaisse avec lui. La colonne réduite en
+           * icônes montre tout : elle n'a pas de titres à cliquer.
+           */
+          const cle = group.label ?? String(g)
+          const contientActif = group.items.some((i) => isActive(pathname, i, home))
+          const ouvert =
+            repliee || !group.collapsible || contientActif || (groupes[cle] ?? !!group.defaultOpen)
+          const enAttente = group.items.reduce((n, i) => n + (i.locked ? 0 : (i.count ?? 0)), 0)
+          return (
           <div
-            key={group.label ?? g}
+            key={cle}
             className={cn(
               g > 0 && (repliee ? 'mt-2 border-t border-white/10 pt-2' : 'mt-5'),
             )}
           >
-            {group.label && !repliee && (
-              <p className={cn('mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.08em]', accent ? 'text-amber' : 'text-white/40')}>
+            {group.label && !repliee && !group.collapsible && (
+              <p className={cn('mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.08em]', titreAmbre ? 'text-amber' : 'text-white/40')}>
                 {group.label}
               </p>
             )}
+            {group.label && !repliee && group.collapsible && (
+              <button
+                type="button"
+                onClick={() => setGroupes((prev) => ({ ...prev, [cle]: !ouvert }))}
+                aria-expanded={ouvert}
+                className={cn(
+                  'mb-1.5 flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:text-white',
+                  titreAmbre ? 'text-amber' : 'text-white/40',
+                )}
+              >
+                <span className="flex-1">{group.label}</span>
+                {!ouvert && <Count n={enAttente} />}
+                <ChevronDown
+                  className={cn('h-3.5 w-3.5 shrink-0 transition-transform duration-200', !ouvert && '-rotate-90')}
+                  aria-hidden
+                />
+              </button>
+            )}
+            {ouvert && (
             <ul className={cn('space-y-0.5', repliee && 'flex flex-col items-center')}>
               {group.items.map((item) => {
                 const active = isActive(pathname, item, home)
@@ -365,20 +411,72 @@ export function EspaceSidebar({
                 )
               })}
             </ul>
+            )}
           </div>
-        ))}
+          )
+        })}
       </nav>
 
       {footer && (
-        <div className={cn('shrink-0 pb-4', repliee ? 'flex justify-center' : 'px-3')}>
+        <div className={cn('shrink-0 pb-3', repliee ? 'flex justify-center' : 'px-3')}>
           {footer(repliee)}
         </div>
       )}
+
+      {settingsHref && <PiedCompte repliee={repliee} settingsHref={settingsHref} />}
     </aside>
   )
 }
 
 /* ── Le compte, dans la barre haute ───────────────────────────────────────── */
+
+/* ── Pied de colonne (07/12) : le compte, ses paramètres, la déconnexion ──── */
+
+function PiedCompte({ repliee, settingsHref }: { repliee: boolean; settingsHref: string }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { user, signOut } = useAuth()
+  const me = useMe()
+  const nom = me.data?.fullName ?? user?.name ?? null
+  const reglages = pathname === settingsHref || pathname.startsWith(`${settingsHref}/`)
+  const bouton = (actif: boolean) =>
+    cn(
+      'flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.625rem] transition-colors',
+      actif ? 'bg-amber text-navy' : 'text-white/60 hover:bg-white/[0.08] hover:text-white',
+    )
+  const sortir = () => {
+    signOut()
+    router.push('/')
+  }
+
+  return (
+    <div
+      className={cn(
+        'mx-3 flex shrink-0 items-center border-t border-white/10 py-3',
+        repliee ? 'flex-col gap-2' : 'gap-2 px-1',
+      )}
+    >
+      <Avatar url={me.data?.avatarUrl} name={nom} className="h-9 w-9 bg-white/10 text-xs" />
+      {!repliee && (
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85">
+          {nom ? nom.split(' ')[0] : 'Mon compte'}
+        </span>
+      )}
+      <Link
+        href={settingsHref}
+        aria-label="Paramètres"
+        title="Paramètres"
+        aria-current={reglages ? 'page' : undefined}
+        className={bouton(reglages)}
+      >
+        <Settings className="h-4 w-4" aria-hidden />
+      </Link>
+      <button type="button" onClick={sortir} aria-label="Déconnexion" title="Déconnexion" className={bouton(false)}>
+        <LogOut className="h-4 w-4" aria-hidden />
+      </button>
+    </div>
+  )
+}
 
 function AccountMenu({ links, publicHint }: { links: AccountLink[]; publicHint?: boolean }) {
   const [open, setOpen] = useState(false)

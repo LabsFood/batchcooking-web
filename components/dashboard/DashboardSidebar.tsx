@@ -9,6 +9,11 @@ import {
   ShoppingBasket,
   Plus,
   Settings,
+  FileText,
+  CreditCard,
+  Landmark,
+  BarChart3,
+  Snowflake,
 } from 'lucide-react'
 import { EspaceSidebar, type AccountLink, type NavGroup } from '@/components/espace/EspaceShell'
 import { useUnreadCount } from '@/lib/api/messaging'
@@ -40,46 +45,55 @@ export function useClientNav(): NavGroup[] {
     (b) => b.status === 'pending' && !b.paidCents && !b.request,
   ).length
 
+  /*
+   * Réorganisée le 07/12 : en tête l'accueil et la messagerie, sans titre
+   * (on y revient de partout) ; puis « Réserver », la première chose qu'on
+   * vient faire ; puis « Mon suivi », ce qui suit une réservation ; et le
+   * compte, replié.
+   */
   return [
     {
       items: [
         { href: CLIENT_HOME, label: 'Accueil', Icon: LayoutDashboard },
+        { href: '/espace-client/messages', label: 'Messagerie', Icon: MessageCircle, count: unread },
+      ],
+    },
+    {
+      label: 'Réserver',
+      items: [
         {
           href: '/espace-client/menus',
-          label: 'Réserver',
+          label: 'Menus et plats',
           Icon: ChefHat,
           // La réservation n'a pas d'entrée propre : on y entre depuis une carte.
-          // Elle reste rattachée à cette section pour que la navigation suive.
           aussi: ['/espace-client/reservation'],
-          children: [
-            { href: '/espace-client/menus', label: 'Menus et plats' },
-            { href: '/espace-client/personnalisation', label: 'Demande sur-mesure' },
-          ],
         },
+        { href: '/espace-client/personnalisation', label: 'Demande sur-mesure', Icon: FileText },
+      ],
+    },
+    {
+      label: 'Mon suivi',
+      items: [
         {
           href: '/espace-client/commandes',
           label: 'Mes sessions',
           Icon: CalendarRange,
           count: aRegler,
-          children: [
-            { href: '/espace-client/commandes', label: 'À venir et réalisées' },
-            { href: '/espace-client/conservation', label: 'Réchauffage et conservation' },
-          ],
         },
+        { href: '/espace-client/conservation', label: 'Conservation', Icon: Snowflake },
         { href: '/espace-client/courses', label: 'Ma liste de courses', Icon: ShoppingBasket },
-        { href: '/espace-client/messages', label: 'Messagerie', Icon: MessageCircle, count: unread },
-        {
-          href: '/espace-client/compte',
-          label: 'Mon compte',
-          Icon: UserCircle2,
-          children: [
-            { href: '/espace-client/compte', label: 'Adresses et paiement' },
-            { href: '/espace-client/compte/avance-immediate', label: 'Avance immédiate' },
-            { href: '/espace-client/profil', label: 'Profil et goûts' },
-            { href: '/espace-client/statistiques', label: 'Mes statistiques' },
-            { href: '/espace-client/parametres', label: 'Paramètres' },
-          ],
-        },
+      ],
+    },
+    {
+      label: 'Mon compte',
+      collapsible: true,
+      items: [
+        // `/compte/avance-immediate` a sa propre entrée : celle-ci ne s'allume que chez elle.
+        { href: '/espace-client/compte', label: 'Adresses et paiement', Icon: CreditCard, exact: true },
+        { href: '/espace-client/compte/avance-immediate', label: 'Avance immédiate', Icon: Landmark },
+        { href: '/espace-client/profil', label: 'Profil et goûts', Icon: UserCircle2 },
+        { href: '/espace-client/statistiques', label: 'Mes statistiques', Icon: BarChart3 },
+        { href: '/espace-client/parametres', label: 'Paramètres', Icon: Settings },
       ],
     },
   ]
@@ -92,6 +106,8 @@ export default function DashboardSidebar() {
     <EspaceSidebar
       home={CLIENT_HOME}
       groups={groups}
+      amberTitles
+      settingsHref="/espace-client/parametres"
       footer={(repliee) => (
         <ReserveButton
           asChild
