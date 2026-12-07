@@ -47,7 +47,7 @@ export function VersionCard({ dish }: { dish: Dish }) {
           Télécharger la fiche (PDF)
         </button>
         <InfoPopover label="Que contient le PDF ?">
-          La fiche telle qu’enregistrée, avec un filigrane LAB’S FOOD sur chaque page :
+          La fiche telle qu’enregistrée :
           ingrédients, étapes, allergènes, matériel, conservation et réchauffage. Les
           modifications non enregistrées n’y figurent pas.
         </InfoPopover>
