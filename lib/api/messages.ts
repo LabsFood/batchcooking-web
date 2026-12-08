@@ -1,5 +1,5 @@
 import { problemText } from '@/lib/chef/readiness'
-import { reasonText } from '@/lib/reason-codes'
+import { texteStatut } from '@/lib/reason-codes'
 import { ApiError, fieldErrors, type FieldError } from './client'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -13,8 +13,9 @@ import { ApiError, fieldErrors, type FieldError } from './client'
    less than 1 » ne dit rien à personne ; « les portions du 1ᵉʳ plat doivent
    valoir au moins 1 » envoie quelqu'un au bon endroit du formulaire.
 
-   Ce qui n'est pas traduit est montré tel quel plutôt qu'avalé : un message
-   obscur reste plus utile qu'un « une erreur est survenue ».
+   Rien n'est montré en anglais ni ne parle de « l'API » (MajorD, 08/12) : ce
+   qui n'est pas traduit dit ce qui se passe et quoi faire, d'après le statut
+   (`texteStatut`).
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** Les noms de champs que l'API utilise, dits comme l'écran les appelle. */
@@ -134,14 +135,14 @@ const REGLES: Record<string, string> = {
   isUuid: 'ne désigne rien de connu',
   isUrl: 'n’est pas une adresse valide',
   isEmail: 'n’est pas une adresse email valide',
-  isEnum: 'a une valeur que l’API n’accepte pas',
+  isEnum: 'a une valeur qui n’est pas proposée : choisissez-en une dans la liste',
   isDateString: 'n’est pas une date valide',
   arrayMaxSize: 'contient trop d’éléments',
   arrayMinSize: 'n’en contient pas assez',
   arrayUnique: 'contient un doublon',
   isPositive: 'doit être au-dessus de zéro',
-  isIn: 'a une valeur que l’API n’accepte pas',
-  whitelistValidation: 'n’existe pas côté API',
+  isIn: 'a une valeur qui n’est pas proposée : choisissez-en une dans la liste',
+  whitelistValidation: 'n’est pas attendu ici : rechargez la page, puis réessayez',
 }
 
 /**
@@ -180,7 +181,7 @@ export function champMessage(e: FieldError): string {
   const regle = REGLES[e.code]
   const nom = champLabel(e.field)
   if (regle) return `${nom.charAt(0).toUpperCase()}${nom.slice(1)} ${regle}.`
-  return `${nom.charAt(0).toUpperCase()}${nom.slice(1)} n’a pas été accepté : ${e.message}`
+  return `${nom.charAt(0).toUpperCase()}${nom.slice(1)} n’a pas été accepté : vérifiez-le, puis réessayez.`
 }
 
 /**
@@ -200,15 +201,11 @@ export function apiMessage(error: unknown, repli = 'L’enregistrement a été r
   }
 
   if (error instanceof ApiError) {
-    if (error.status === 0) return 'L’API est injoignable. Vérifiez votre connexion.'
-    if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous puis réessayez.'
-    if (error.status === 403) {
-      return 'Cette action demande un dossier approuvé : l’API l’a refusée.'
-    }
-    if (error.status === 413) return 'Le fichier est trop lourd pour l’API.'
+    if (error.status === 0) return error.message || texteStatut(0)
+    if (error.status === 401 || error.status === 413) return texteStatut(error.status)
     const code = (error.body as { code?: string } | null)?.code
     if (code === 'CHEF_UNAVAILABLE') {
-      return 'Ce batch cooker ne peut pas recevoir de réservation ni de paiement pour le moment.'
+      return 'Ce batch cooker ne peut pas recevoir de réservation ni de paiement pour le moment. Choisissez-en un autre, ou réessayez plus tard.'
     }
     // Recettes §4.11 : la fiche n'est pas prête, chaque point manquant nommé.
     const refus = error.body as { code?: string; problems?: unknown } | null
@@ -219,9 +216,8 @@ export function apiMessage(error: unknown, repli = 'L’enregistrement a été r
         .map(problemText)
         .join(', ')}.`
     }
-    const raison = reasonText(error.body)
-    if (raison) return raison
+    // Le message d'une `ApiError` est déjà écrit pour la personne (`texteRefus`).
     return error.message || repli
   }
-  return error instanceof Error ? error.message : repli
+  return repli
 }

@@ -81,9 +81,9 @@ export function photoMessage(error: unknown): string {
   if (error instanceof PhotoError) return error.message
   const e = error as { status?: number; message?: string } | null
   if (e?.status === 503) {
-    return 'Le stockage des photos n’est pas configuré sur ce serveur.'
+    return 'L’envoi de photos est momentanément indisponible. Réessayez plus tard ; si cela dure, écrivez-nous.'
   }
-  return e?.message ?? 'La photo n’a pas été enregistrée.'
+  return e?.message || 'La photo n’a pas été enregistrée. Réessayez dans un instant.'
 }
 
 /**

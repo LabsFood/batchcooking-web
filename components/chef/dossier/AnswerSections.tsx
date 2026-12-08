@@ -16,12 +16,13 @@ import { Note, RadioCard, TextField } from '@/components/chef/application/fields
 import CityField from '@/components/chef/application/CityField'
 import ZonePicker from '@/components/chef/application/ZonePicker'
 import {
-  NO_SAP_CONTACT_LABEL,
-  NO_SAP_CONTACT_SUFFIX,
-  NO_SAP_MESSAGE,
+  COOP_ATTESTATION_HINT,
+  NO_SAP_FULL,
+  SAP_QUESTION_HINT,
   isValidSiret,
   type Zone,
 } from '@/lib/chef/application'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 import { NoSapNote } from '@/components/chef/NoSapNote'
 import PhoneField from '@/components/shared/PhoneField'
 import { formatE164, isValidE164 } from '@/lib/phone'
@@ -63,10 +64,10 @@ export const LEGAL_FORM_LABEL: Record<string, string> = {
   'not-registered': 'Je n’ai pas encore d’entreprise',
 }
 
-/** La déclaration est toujours la sienne. Un ancien « type-b » se lit comme « à compléter ». */
+/** À son nom, ou par sa coopérative (le justificatif seulement : Lab’s Food facture). */
 const SAP_LABEL: Record<string, string> = {
   'type-a': 'Déclaration SAP à mon nom',
-  'type-b': 'Déclaration SAP à mon nom à renseigner',
+  'type-b': 'Par ma coopérative',
 }
 
 type ZoneLue = NonNullable<ChefApplication['interventionZones']>[number]
@@ -273,8 +274,9 @@ export default function AnswerSections({
   // ── Activité ──────────────────────────────────────────────────────────────
   const [forme, setForme] = useState(a.company?.legalForm ?? 'micro')
   const [siret, setSiret] = useState(a.company?.siret ?? '')
-  const [sap, setSap] = useState(a.company?.sap?.path ?? 'type-b')
+  const [sap, setSap] = useState(a.company?.sap?.path ?? 'type-a')
   const [numSap, setNumSap] = useState(a.company?.sap?.declarationNumber ?? '')
+  const [coop, setCoop] = useState(a.company?.sap?.cooperativeName ?? '')
 
   // ── Zones ─────────────────────────────────────────────────────────────────
   const [zones, setZones] = useState<Zone[]>(() =>
@@ -308,8 +310,9 @@ export default function AnswerSections({
     } else if (quelle === 'company') {
       setForme(r.company?.legalForm ?? 'micro')
       setSiret(r.company?.siret ?? '')
-      setSap(r.company?.sap?.path ?? 'type-b')
+      setSap(r.company?.sap?.path ?? 'type-a')
       setNumSap(r.company?.sap?.declarationNumber ?? '')
+      setCoop(r.company?.sap?.cooperativeName ?? '')
     } else {
       setZones(
         zonesLues.map((z) => ({
@@ -538,8 +541,12 @@ export default function AnswerSections({
             setErreur('Le numéro de déclaration s’écrit SAP suivi de neuf chiffres.')
             return
           }
-          if (sap === 'type-b') {
-            setErreur(`${NO_SAP_MESSAGE} ${NO_SAP_CONTACT_LABEL}${NO_SAP_CONTACT_SUFFIX}`)
+          if (sap === 'type-b' && coop.trim().length < 2) {
+            setErreur('Indiquez le nom de votre coopérative.')
+            return
+          }
+          if (sap === 'none') {
+            setErreur(NO_SAP_FULL)
             return
           }
           envoyer(
@@ -551,6 +558,7 @@ export default function AnswerSections({
                   path: sap,
                   declarationNumber:
                     sap === 'type-a' ? numSap.trim().toUpperCase() : null,
+                  ...(sap === 'type-b' && { cooperativeName: coop.trim() }),
                 },
               },
             },
@@ -578,6 +586,9 @@ export default function AnswerSections({
             />
             {a.company?.sap?.declarationNumber && (
               <Row label="N° de déclaration" value={a.company.sap.declarationNumber} mono />
+            )}
+            {a.company?.sap?.cooperativeName && (
+              <Row label="Coopérative" value={a.company.sap.cooperativeName} />
             )}
           </dl>
         }
@@ -612,17 +623,31 @@ export default function AnswerSections({
 
         <fieldset className="space-y-2.5">
           <legend className="mb-2.5 text-sm font-semibold text-navy">
-            Avez-vous une déclaration de services à la personne (SAP) ?
+            Avez-vous une déclaration de services à la personne (SAP) ?{' '}
+            <InfoPopover label="Qu’est-ce que la déclaration SAP ?">{SAP_QUESTION_HINT}</InfoPopover>
           </legend>
           <RadioCard
             name="dossier-sap"
             value="type-a"
             checked={sap === 'type-a'}
             onChange={setSap}
-            title="Oui"
+            title="Oui, à mon nom"
             description="Déclaration NOVA à votre nom ou à celui de votre entreprise."
           />
-          <RadioCard name="dossier-sap" value="type-b" checked={sap === 'type-b'} onChange={setSap} title="Non" />
+          <RadioCard
+            name="dossier-sap"
+            value="type-b"
+            checked={sap === 'type-b'}
+            onChange={setSap}
+            title={
+              <>
+                Non, mais je suis membre d’une coopérative{' '}
+                <InfoPopover label="Quelle attestation fournir ?">{COOP_ATTESTATION_HINT}</InfoPopover>
+              </>
+            }
+            description="Votre coopérative (Unico, Unipros…) est déclarée en services à la personne et vous couvre."
+          />
+          <RadioCard name="dossier-sap" value="none" checked={sap === 'none'} onChange={setSap} title="Non, aucun des deux" />
           {sap === 'type-a' && (
             <TextField
               label="N° de déclaration"
@@ -631,9 +656,16 @@ export default function AnswerSections({
               onChange={(e) => setNumSap(e.target.value.toUpperCase())}
             />
           )}
+          {sap === 'type-b' && (
+            <TextField
+              label="Nom de votre coopérative"
+              value={coop}
+              onChange={(e) => setCoop(e.target.value.slice(0, 120))}
+            />
+          )}
         </fieldset>
 
-        {sap === 'type-b' && <NoSapNote />}
+        {sap === 'none' && <NoSapNote />}
       </Section>
 
       <Section

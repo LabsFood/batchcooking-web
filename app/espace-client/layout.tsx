@@ -15,6 +15,7 @@ import DashboardMobileNav from '@/components/dashboard/DashboardMobileNav'
 import LabsLoader from '@/components/shared/LabsLoader'
 import { useTooLong } from '@/lib/use-too-long'
 import MessagingRealtime from '@/components/messaging/MessagingRealtime'
+import { usePendingTaxDeclaration } from '@/components/client/monaco/RattachementFiscal'
 
 export default function EspaceClientLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isReady, signOut } = useAuth()
@@ -22,6 +23,8 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
   const me = useMe()
 
   const role = me.data?.role
+  // La case « rattaché fiscalement à la France » cochée à l'inscription (Monaco).
+  usePendingTaxDeclaration(role === 'client')
 
   useEffect(() => {
     // On ne renvoie vers le login QUE si Clerk n'a pas de session. Un 401 de
@@ -82,7 +85,7 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
           expiree
             ? "Votre connexion n'est plus valide. Reconnectez-vous, cela suffit presque toujours."
             : injoignable
-              ? "La requête n'a pas abouti dans le temps imparti. Vérifiez votre connexion, puis réessayez."
+              ? "Le service a mis trop de temps à répondre. Vérifiez votre connexion internet, puis réessayez."
               : me.error instanceof ApiError
                 ? me.error.message
                 : 'Le service est momentanément indisponible.'

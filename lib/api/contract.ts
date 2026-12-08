@@ -69,34 +69,13 @@ export const DOCUMENT_LABEL: Record<BookingDocumentKind, string> = {
   'groceries-statement': 'Relevé de débours',
 }
 
-/** L'identité légale du batch cooker (CGV art. 3.2) : `null` = pas encore renseigné. */
+/**
+ * Ce que le client reçoit de l'identité du batch cooker (MajorD, 06/12) : rien qui
+ * nomme son entreprise. Le régime de TVA sert à la note des montants de la commande.
+ */
 export interface ChefLegalIdentity {
-  name: string | null
-  legalStatus: string | null
-  siren: string | null
-  businessAddress: string | null
   vat: string | null
-  sapNumber: string | null
-  insurance: string | null
-  mediator: string | null
   contact: string
-}
-
-/** Les lignes affichables, dans l'ordre de l'art. 3.2. */
-export function legalIdentityLines(id: ChefLegalIdentity | null | undefined) {
-  if (!id) return []
-  const lines: [string, string | null][] = [
-      ['Dénomination', id.name],
-      ['Statut', id.legalStatus],
-      ['SIREN', id.siren],
-      ['Adresse professionnelle', id.businessAddress],
-      ['TVA', id.vat],
-      ['Déclaration SAP', id.sapNumber],
-      ['Assurance', id.insurance],
-      ['Médiateur', id.mediator],
-      ['Contact', id.contact],
-  ]
-  return lines.filter((l): l is [string, string] => !!l[1])
 }
 
 /**

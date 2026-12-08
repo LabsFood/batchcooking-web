@@ -160,7 +160,7 @@ export function useStartImport(onEvent?: (e: UploadEvent) => void) {
         } catch {
           throw new Error('Le transfert s’est interrompu. Réessayez.')
         }
-        if (!res.ok) throw new Error(`Le transfert du fichier a échoué (${res.status}).`)
+        if (!res.ok) throw new Error('Le fichier n’a pas pu être envoyé. Vérifiez votre connexion, puis réessayez.')
         uploadIds.push(ticket.uploadId)
         onEvent?.({ kind: 'uploaded', index, total })
       }

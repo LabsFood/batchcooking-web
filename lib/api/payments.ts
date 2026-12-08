@@ -34,6 +34,7 @@ export interface MethodOption {
     | 'URSSAF_LINK_REFUSED'
     | 'URSSAF_DOSSIER_MISSING'
     | 'CESU_PENDING'
+    | 'PAYMENT_MIX'
   /** À afficher tel quel. */
   reason?: string
   /** Ce que le client règle sur le site, maintenant, avec ce moyen. */
@@ -258,8 +259,8 @@ export function useUploadCesuProof(bookingId: string) {
       if (!res.ok) {
         throw new Error(
           res.status === 403
-            ? 'Le stockage a refusé le fichier : sa taille ne correspond pas à celle annoncée.'
-            : `Le transfert a échoué (${res.status}).`,
+            ? 'Le fichier a été refusé : il a peut-être changé pendant l’envoi. Choisissez-le à nouveau, puis réessayez.'
+            : 'Le fichier n’a pas pu être envoyé. Vérifiez votre connexion, puis réessayez.',
         )
       }
       return ticket.uploadId

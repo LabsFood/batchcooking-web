@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidE164 } from '@/lib/phone'
+import { texteStatut } from '@/lib/reason-codes'
 import { regionLabel, type City } from './regions'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -133,6 +134,14 @@ export function requiredDocuments(v: {
       required: true,
     })
   }
+  if (v.sapDeclared === 'coop') {
+    docs.push({
+      id: 'sap-cooperative',
+      label: 'Attestation de votre coopérative SAP',
+      hint: 'Attestation d’adhésion délivrée par votre coopérative, avec son numéro de déclaration SAP.',
+      required: true,
+    })
+  }
 
   docs.push(
     { id: 'rc-pro', label: 'Assurance responsabilité civile professionnelle', hint: 'Attestation de l’année en cours.', required: false },
@@ -248,15 +257,26 @@ const statusSchema = z
   })
 
 /**
- * Pas de déclaration SAP à son nom : pas d'embarquement pour l'instant. Tous les
- * batch cookers déclarent leur activité eux-mêmes (NOVA) ; la suite est un
- * accompagnement par l'équipe, via le formulaire de contact.
+ * Ni déclaration SAP à son nom, ni coopérative déclarée qui le couvre : pas
+ * d'embarquement pour l'instant. L'adresse de contact s'affiche en clair.
  */
 export const NO_SAP_MESSAGE =
-  'Sans déclaration de services à la personne à votre nom, nous ne pouvons pas vous embarquer pour l’instant.'
-/** Le lien qui suit `NO_SAP_MESSAGE` à l'écran, vers le formulaire de contact. */
-export const NO_SAP_CONTACT_LABEL = 'Contactez-nous'
-export const NO_SAP_CONTACT_SUFFIX = ' pour un accompagnement.'
+  'Sans déclaration de services à la personne, à votre nom ou par une coopérative, nous ne pouvons pas vous embarquer pour l’instant.'
+export const NO_SAP_CONTACT_EMAIL = 'contact@labsfood.fr'
+/** Le texte entier, pour un message d'erreur sans lien. */
+export const NO_SAP_FULL = `${NO_SAP_MESSAGE} Écrivez-nous à ${NO_SAP_CONTACT_EMAIL} : nous vous expliquons comment l’obtenir.`
+
+/**
+ * Membre d'une coopérative SAP (08/12) : la coopérative n'est que le justificatif
+ * de la déclaration, gardé au dossier. Lab’s Food facture, autofacture et verse
+ * comme pour tous les batch cookers.
+ */
+export const COOP_ATTESTATION_HINT =
+  'L’attestation de votre coopérative vous sera demandée à l’étape suivante : elle montre que vous en êtes membre et qu’elle est déclarée en services à la personne. Elle doit indiquer votre nom et son numéro de déclaration SAP.'
+export const SAP_QUESTION_HINT =
+  'La déclaration de services à la personne permet à vos clients d’avoir 50 % de crédit d’impôt. Elle peut être à votre nom ou à celui de votre coopérative.'
+export const NO_SAP_BLOCKED_HINT =
+  'Pour continuer, il vous faut une déclaration SAP à votre nom ou être membre d’une coopérative déclarée.'
 
 const companySchema = z
   .object({
@@ -264,9 +284,11 @@ const companySchema = z
       error: 'Choisissez votre statut.',
     }),
     siret: z.string().optional(),
-    /** « Avez-vous une déclaration SAP ? » : 'yes' | 'no', '' sans réponse. */
+    /** « Avez-vous une déclaration SAP ? » : 'yes' | 'coop' | 'no', '' sans réponse. */
     sapDeclared: z.string(),
     sapNumber: z.string().optional(),
+    /** Nom de la coopérative, avec 'coop'. */
+    sapCooperative: z.string().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.legalForm !== 'not-registered') {
@@ -281,7 +303,7 @@ const companySchema = z
         })
       }
     }
-    if (v.sapDeclared !== 'yes' && v.sapDeclared !== 'no') {
+    if (!['yes', 'coop', 'no'].includes(v.sapDeclared)) {
       ctx.addIssue({ path: ['sapDeclared'], code: 'custom', message: 'Répondez à cette question.' })
     }
     if (v.sapDeclared === 'yes' && !/^SAP\d{9}$/i.test((v.sapNumber ?? '').replace(/\s/g, ''))) {
@@ -291,12 +313,15 @@ const companySchema = z
         message: 'Format attendu : SAP suivi des 9 chiffres du SIREN, par exemple SAP123456789.',
       })
     }
-    if (v.sapDeclared === 'no') {
+    if (v.sapDeclared === 'coop' && (v.sapCooperative ?? '').trim().length < 2) {
       ctx.addIssue({
-        path: ['sapDeclared'],
+        path: ['sapCooperative'],
         code: 'custom',
-        message: `${NO_SAP_MESSAGE} ${NO_SAP_CONTACT_LABEL}${NO_SAP_CONTACT_SUFFIX}`,
+        message: 'Indiquez le nom de votre coopérative.',
       })
+    }
+    if (v.sapDeclared === 'no') {
+      ctx.addIssue({ path: ['sapDeclared'], code: 'custom', message: NO_SAP_FULL })
     }
   })
 
@@ -355,6 +380,7 @@ export const DEFAULT_VALUES: ApplicationValues = {
   siret: '',
   sapDeclared: '',
   sapNumber: '',
+  sapCooperative: '',
   consent: false,
 }
 
@@ -380,7 +406,11 @@ export interface ApplicationPayload {
   company: {
     legalForm: LegalForm
     siret: string | null
-    sap: { path: 'type-a' | 'type-b'; declarationNumber: string | null }
+    sap: {
+      path: 'type-a' | 'type-b'
+      declarationNumber: string | null
+      cooperativeName?: string | null
+    }
   }
   consent: { privacyPolicy: true; terms: true; acceptedAt: string }
 }
@@ -415,11 +445,11 @@ export function buildPayload(v: ApplicationValues, acceptedAt: string): Applicat
     company: {
       legalForm: v.legalForm,
       siret: registered ? (v.siret ?? '').replace(/\s/g, '') : null,
-      // Déclaration à son nom (NOVA) obligatoire : l'étape bloque « non » avant l'envoi.
-      sap: {
-        path: 'type-a',
-        declarationNumber: (v.sapNumber ?? '').replace(/\s/g, '').toUpperCase(),
-      },
+      // Déclaration à son nom (NOVA) ou coopérative qui le couvre ; « non » est bloqué avant l'envoi.
+      sap:
+        v.sapDeclared === 'coop'
+          ? { path: 'type-b', declarationNumber: null, cooperativeName: (v.sapCooperative ?? '').trim() }
+          : { path: 'type-a', declarationNumber: (v.sapNumber ?? '').replace(/\s/g, '').toUpperCase() },
     },
     consent: { privacyPolicy: true, terms: true, acceptedAt },
   }
@@ -464,8 +494,9 @@ export function valuesFromAnswers(a: ApplicationAnswersLike): ApplicationValues 
     workStatusOther: a.workAuthorization?.details ?? '',
     legalForm: (a.company?.legalForm ?? undefined) as LegalForm,
     siret: a.company?.siret ?? '',
-    sapDeclared: sapPath === 'type-a' ? 'yes' : sapPath === 'type-b' ? 'no' : '',
+    sapDeclared: sapPath === 'type-a' ? 'yes' : sapPath === 'type-b' ? 'coop' : '',
     sapNumber: sapPath === 'type-a' ? (a.company?.sap?.declarationNumber ?? '') : '',
+    sapCooperative: sapPath === 'type-b' ? (a.company?.sap?.cooperativeName ?? '') : '',
     consent: false,
   }
 }
@@ -493,7 +524,7 @@ export interface ApplicationAnswersLike {
   company?: {
     legalForm?: string
     siret?: string | null
-    sap?: { path?: string; declarationNumber?: string | null }
+    sap?: { path?: string; declarationNumber?: string | null; cooperativeName?: string | null }
   }
 }
 
@@ -565,9 +596,7 @@ function validationMessage(message: string): string {
   const field = fieldOf(message)
   const known = FIELD_MESSAGE[field] ?? FIELD_MESSAGE[field.split('.')[0]]
   if (known) return known
-  return message
-    ? `Une réponse ne convient pas : ${message}`
-    : 'Une réponse ne convient pas. Reprenez les étapes précédentes.'
+  return 'Une réponse ne convient pas. Reprenez les étapes précédentes et vérifiez vos réponses.'
 }
 
 /** Étape à rouvrir après un refus, ou null si l'API ne nomme aucun champ. */
@@ -585,7 +614,7 @@ export async function submitApplication(
   payload: ApplicationPayload,
 ): Promise<ApplicationCreated> {
   if (!API_URL) {
-    throw new ApplicationError('NO_API_URL', 0, "L'API n'est pas configurée.")
+    throw new ApplicationError('NO_API_URL', 0, '')
   }
 
   let res: Response
@@ -596,7 +625,7 @@ export async function submitApplication(
       body: JSON.stringify(payload),
     })
   } catch {
-    throw new ApplicationError('NETWORK', 0, "L'API n'a pas pu être jointe.")
+    throw new ApplicationError('NETWORK', 0, '')
   }
 
   const text = await res.text()
@@ -639,7 +668,7 @@ export function applicationErrorMessage(e: unknown): string {
     case 'NETWORK':
       return 'L’envoi n’a pas abouti. Vérifiez votre connexion puis réessayez : vos réponses sont conservées.'
     case 'NO_API_URL':
-      return 'Le service de candidature n’est pas joignable pour le moment.'
+      return 'Le service de candidature ne répond pas pour le moment. Réessayez dans quelques minutes : vos réponses sont conservées.'
     default:
       break
   }
@@ -649,5 +678,5 @@ export function applicationErrorMessage(e: unknown): string {
   if (e.status === 503) {
     return 'Le service de création de comptes est momentanément indisponible. Réessayez dans quelques minutes.'
   }
-  return e.message || 'L’envoi n’a pas abouti. Réessayez dans un instant.'
+  return `${texteStatut(e.status)} Vos réponses sont conservées.`
 }

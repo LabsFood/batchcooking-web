@@ -1,5 +1,5 @@
 'use client'
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { SignUp } from '@clerk/nextjs'
@@ -8,6 +8,9 @@ import AuthSkeleton from '@/components/shared/AuthSkeleton'
 import { clerkAuthAppearance } from '@/lib/clerk-appearance'
 import ClerkWidgetGate from '@/components/shared/ClerkWidgetGate'
 import { Hint } from '@/components/shared/Hint'
+import RattachementFiscal, {
+  rememberPendingDeclaration,
+} from '@/components/client/monaco/RattachementFiscal'
 
 const IMAGE =
   'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1200&auto=format&fit=crop&q=80'
@@ -15,6 +18,8 @@ const IMAGE =
 function RegisterInner() {
   const params = useSearchParams()
   const next = params.get('next') || '/espace-client'
+  // Monaco (06/12) : gardée ici, envoyée à l'API une fois le compte ouvert.
+  const [rattache, setRattache] = useState(false)
 
   return (
     <AuthLayout
@@ -71,6 +76,18 @@ function RegisterInner() {
       <ClerkWidgetGate>
         <SignUp appearance={clerkAuthAppearance} signInUrl="/auth/login" forceRedirectUrl={next} />
       </ClerkWidgetGate>
+
+      <div className="mt-4">
+        <RattachementFiscal
+          variant="inscription"
+          id="inscription-rattachement-fiscal"
+          checked={rattache}
+          onChange={(checked) => {
+            setRattache(checked)
+            rememberPendingDeclaration(checked)
+          }}
+        />
+      </div>
     </AuthLayout>
   )
 }

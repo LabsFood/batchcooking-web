@@ -23,14 +23,18 @@ import CityField from '@/components/chef/application/CityField'
 import { useCommunes } from '@/lib/api/referentials'
 import { CheckBox, FieldError, Note, RadioCard, TextField } from '@/components/chef/application/fields'
 import { NoSapNote } from '@/components/chef/NoSapNote'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 import PhoneField from '@/components/shared/PhoneField'
 import { Hint } from '@/components/shared/Hint'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { formatE164 } from '@/lib/phone'
 import { regionLabel } from '@/lib/chef/regions'
 import {
+  COOP_ATTESTATION_HINT,
   DEFAULT_VALUES,
   LEGAL_FORMS,
+  NO_SAP_BLOCKED_HINT,
+  SAP_QUESTION_HINT,
   WORK_STATUSES,
   buildPayload,
   labelOf,
@@ -565,14 +569,15 @@ function ApplicationForm({
 
                 <Group
                   legend="Services à la personne"
-                  hint="Toute personne embarquée sur Lab’s Food doit être déclarée en services à la personne, à son nom."
+                  hint="Toute personne embarquée sur Lab’s Food doit être couverte par une déclaration de services à la personne : la sienne, ou celle de sa coopérative."
                 >
                   <fieldset>
                     <legend className="mb-2.5 text-sm font-semibold text-navy">
-                      Avez-vous une déclaration de services à la personne (SAP) ?
+                      Avez-vous une déclaration de services à la personne (SAP) ?{' '}
+                      <InfoPopover label="Qu’est-ce que la déclaration SAP ?">{SAP_QUESTION_HINT}</InfoPopover>
                     </legend>
                     <div
-                      className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+                      className="grid grid-cols-1 gap-2.5"
                       aria-invalid={errors.sapDeclared ? true : undefined}
                       tabIndex={errors.sapDeclared ? -1 : undefined}
                     >
@@ -581,15 +586,28 @@ function ApplicationForm({
                         value="yes"
                         checked={values.sapDeclared === 'yes'}
                         onChange={(v) => set('sapDeclared', v)}
-                        title="Oui"
+                        title="Oui, à mon nom"
                         description="Déclaration NOVA à votre nom ou à celui de votre entreprise."
+                      />
+                      <RadioCard
+                        name="sapDeclared"
+                        value="coop"
+                        checked={values.sapDeclared === 'coop'}
+                        onChange={(v) => set('sapDeclared', v)}
+                        title={
+                          <>
+                            Non, mais je suis membre d’une coopérative{' '}
+                            <InfoPopover label="Quelle attestation fournir ?">{COOP_ATTESTATION_HINT}</InfoPopover>
+                          </>
+                        }
+                        description="Votre coopérative (Unico, Unipros…) est déclarée en services à la personne et vous couvre."
                       />
                       <RadioCard
                         name="sapDeclared"
                         value="no"
                         checked={values.sapDeclared === 'no'}
                         onChange={(v) => set('sapDeclared', v)}
-                        title="Non"
+                        title="Non, aucun des deux"
                       />
                     </div>
                     {values.sapDeclared !== 'no' && (
@@ -618,6 +636,28 @@ function ApplicationForm({
                         <Note icon={<FileText className="h-4 w-4" />}>
                           Le récépissé de déclaration vous sera demandé à l’étape suivante.
                         </Note>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {values.sapDeclared === 'coop' && (
+                    <motion.div
+                      // slow-out : le bloc se déplie en 180 ms
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pt-5">
+                        <TextField
+                          className="sm:max-w-xs"
+                          label="Nom de votre coopérative"
+                          autoComplete="organization"
+                          placeholder="Unico"
+                          value={values.sapCooperative ?? ''}
+                          onChange={(e) => set('sapCooperative', e.target.value.slice(0, 120))}
+                          error={errors.sapCooperative}
+                        />
                       </div>
                     </motion.div>
                   )}
@@ -711,7 +751,9 @@ function ApplicationForm({
                       value={
                         values.sapDeclared === 'yes'
                           ? `Déclaration propre · ${values.sapNumber}`
-                          : 'Déclaration à votre nom'
+                          : values.sapDeclared === 'coop'
+                            ? `Par votre coopérative · ${(values.sapCooperative ?? '').trim()}`
+                            : 'Déclaration à votre nom'
                       }
                     />
                   </Review>
@@ -821,10 +863,20 @@ function ApplicationForm({
                 )}
               </button>
             ) : (
-              <button type="button" onClick={next} className="btn btn-primary">
-                Continuer
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </button>
+              <span className="inline-flex items-center gap-2">
+                {step === 'company' && values.sapDeclared === 'no' && (
+                  <InfoPopover label="Pourquoi je ne peux pas continuer ?">{NO_SAP_BLOCKED_HINT}</InfoPopover>
+                )}
+                <button
+                  type="button"
+                  onClick={next}
+                  disabled={step === 'company' && values.sapDeclared === 'no'}
+                  className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  Continuer
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </span>
             )}
           </div>
         </section>

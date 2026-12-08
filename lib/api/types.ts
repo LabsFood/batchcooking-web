@@ -43,6 +43,11 @@ export interface ClientProfile {
   addressStreet?: string | null
   addressCity?: string | null
   addressPostalCode?: string | null
+  /**
+   * Monaco : date à laquelle le client s'est déclaré fiscalement rattaché à la
+   * France (`null` : pas déclaré). Ouvre l'avance immédiate et le CESU en 98000.
+   */
+  frenchTaxResidentAt?: string | null
 }
 
 /** Profil prestataire (`chef_profiles`). */
@@ -146,4 +151,6 @@ export interface ClientProfilePatch {
   addressStreet?: string
   addressCity?: string
   addressPostalCode?: string
+  /** Monaco : `true` déclare le rattachement fiscal à la France, `false` le retire. */
+  frenchTaxResident?: boolean
 }

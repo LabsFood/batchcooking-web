@@ -273,6 +273,46 @@ export function useSaveSapProfile() {
   })
 }
 
+/* ── Moyens de paiement acceptés ───────────────────────────────────────────── */
+
+/**
+ * `GET /me/chef-profile/payment-methods` : ce que le batch cooker accepte en plus
+ * de la carte (MajorD, 08/12). La carte est toujours acceptée, dès que le compte
+ * de versement est prêt (`cardReady`). Un client ne voit que les moyens acceptés.
+ */
+export interface ChefPaymentMethods {
+  cardReady: boolean
+  cesuEnabled: boolean
+  immediateAdvanceEnabled: boolean
+}
+
+export function usePaymentMethods() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'payment-methods'],
+    queryFn: () => apiFetch<ChefPaymentMethods>('/me/chef-profile/payment-methods'),
+    retry: false,
+  })
+}
+
+/** `PATCH /me/chef-profile/payment-methods` : un interrupteur à la fois suffit. */
+export function useSavePaymentMethods() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: (
+      body: Partial<Pick<ChefPaymentMethods, 'cesuEnabled' | 'immediateAdvanceEnabled'>>,
+    ) =>
+      apiFetch<ChefPaymentMethods>('/me/chef-profile/payment-methods', {
+        method: 'PATCH',
+        body,
+      }),
+    onSuccess: (m) => qc.setQueryData([...meKey, 'payment-methods'], m),
+  })
+}
+
 /* ── Encaisser, et se faire prélever ───────────────────────────────────────── */
 
 export interface StripeStatus {
@@ -315,7 +355,7 @@ export function useStripeStatus() {
  */
 async function createAccountToken(email: string): Promise<string> {
   const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  if (!key) throw new Error('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY n’est pas configurée')
+  if (!key) throw new Error('L’ouverture du compte de paiement est momentanément indisponible. Réessayez plus tard ; si cela dure, écrivez-nous.')
   const res = await fetch('https://api.stripe.com/v2/core/account_tokens', {
     method: 'POST',
     headers: {
@@ -331,7 +371,7 @@ async function createAccountToken(email: string): Promise<string> {
     error?: { message?: string }
   } | null
   if (!res.ok || !body?.id) {
-    throw new Error(body?.error?.message ?? 'Stripe n’a pas créé le jeton de compte')
+    throw new Error('Stripe, notre prestataire de paiement, n’a pas pu enregistrer vos informations. Vérifiez-les, puis réessayez.')
   }
   return body.id
 }
@@ -430,8 +470,9 @@ export const moneyCents = (cents?: number | null) =>
 
 export const SAP_LABEL: Record<SapDeclarationType, string> = {
   type_a_nova: 'Déclaration à mon nom (NOVA)',
-  // Ancienne voie, plus proposée : lue seulement, jusqu'à ce que le batch cooker renseigne son NOVA.
-  type_b_cooperative: 'Déclaration NOVA à renseigner',
+  // Ouverte par la candidature seulement (08/12) : la coopérative justifie la déclaration,
+  // Lab’s Food facture comme pour tous.
+  type_b_cooperative: 'Couvert par votre coopérative',
 }
 
 /** Les statuts que l'API rend, dits en français. Un inconnu passe tel quel. */

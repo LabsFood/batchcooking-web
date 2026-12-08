@@ -19,7 +19,6 @@ import { InfoPopover } from '@/components/shared/InfoPopover'
 import { TextField } from '@/components/chef/application/fields'
 import PhoneField from '@/components/shared/PhoneField'
 import { isValidE164 } from '@/lib/phone'
-import { PAYMENT_METHOD_LABEL } from '@/lib/chef/states'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { chefProfileMessage, useUpdateChefProfile } from '@/lib/api/chef-profile'
 import { applicationAnswers, useChefApplication } from '@/lib/api/chef-documents'
@@ -30,6 +29,8 @@ import { ratingLabel, useReceivedReviews } from '@/lib/api/reviews'
 import type { ChefProfile } from '@/lib/api/types'
 import { vitrinePath } from '@/lib/villes'
 import LienPublic from '@/components/chef/LienVitrine'
+import RecapPaiementsBadges from '@/components/chef/paiements/RecapPaiementsBadges'
+import VoirEnLigne from '@/components/chef/VoirEnLigne'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Ma vitrine — `PATCH /me/chef-profile`.
@@ -423,34 +424,8 @@ export default function ChefShowcasePage() {
             )}
           </div>
 
-          {/* Ce qui se règle ailleurs, et ce qui ne se règle pas du tout. */}
-          <Card title="Ce qui ne se saisit pas ici">
-            <p className="text-[13px] leading-relaxed text-ink-mid">
-              <strong>Les moyens de paiement que vous acceptez</strong> se règlent
-              dans Rémunération. Le CESU préfinancé est le seul qui dépende de
-              vous&nbsp;: la carte est toujours proposée, et l’avance immédiate
-              dépend du rattachement de chaque client à l’URSSAF.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {Object.values(PAYMENT_METHOD_LABEL).map((l) => (
-                <span
-                  key={l}
-                  className="rounded-full bg-cream-soft px-2.5 py-1 text-xs font-medium text-ink-soft"
-                >
-                  {l}
-                </span>
-              ))}
-            </div>
-            <Link href="/espace-chef/remuneration" className="btn btn-outline mt-3 text-xs">
-              Régler mes moyens de paiement
-            </Link>
-
-            <p className="mt-4 text-[13px] leading-relaxed text-ink-mid">
-              <strong>Vos badges</strong> ne se saisissent pas, et c’est voulu&nbsp;:
-              Lab’s Food les pose à partir de vos pièces justificatives. Un badge
-              qu’on s’attribue soi-même ne dirait rien à personne.
-            </p>
-          </Card>
+          {/* Récapitulatif seul : on règle dans Mon argent et Mon dossier (MajorD, 08/12). */}
+          <RecapPaiementsBadges />
         </div>
 
         {/* Aperçu client, nourri par ce qui est en train d'être saisi. */}
@@ -496,16 +471,11 @@ export default function ChefShowcasePage() {
                 Crédit d’impôt 50 %
               </span>
 
-              <button
-                type="button"
-                disabled
-                className="btn btn-primary mt-5 w-full justify-center text-sm opacity-60"
-              >
-                Réserver une session
-              </button>
-              <p className="mt-2 text-center text-xs text-ink-soft">
-                Aperçu — le bouton n’est pas actif ici.
-              </p>
+              <VoirEnLigne
+                path={approuve && chef ? vitrinePath(chef) : null}
+                enLigne={chef?.isActive === true}
+                approuve={approuve}
+              />
             </div>
           </div>
         </aside>

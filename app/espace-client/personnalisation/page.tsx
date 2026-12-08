@@ -23,7 +23,9 @@ import { Prix } from '@/components/shared/Prix'
 import OfferDishes from '@/components/shared/OfferDishes'
 import { dayKey } from '@/lib/time'
 import { ApiError } from '@/lib/api/client'
-import { useMeProfile } from '@/lib/api/me-profile'
+import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
+import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
+import type { ClientProfile } from '@/lib/api/types'
 import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
 import { useChefPublic, useChefsCovering } from '@/lib/api/menus'
@@ -188,6 +190,13 @@ function RequestForm() {
   const [sent, setSent] = useState(false)
   const alerte = useRef<HTMLParagraphElement>(null)
 
+  // Monaco (06/12) : la déclaration de rattachement fiscal va sur le compte.
+  const profil = useMeProfile()
+  const majProfil = useUpdateMeProfile()
+  const rattache =
+    profil.data?.profileType === 'client' &&
+    !!(profil.data.profile as ClientProfile | null)?.frenchTaxResidentAt
+
   const covering = useChefsCovering(postalCode.trim(), city)
   const chefs = covering.data?.data ?? []
   // Un choix hors de la liste (un lien, une autre commune) ne part jamais.
@@ -330,6 +339,14 @@ function RequestForm() {
               <CityField bare id="request-city" postcode={postalCode} value={city} onChange={setCity} />
             </div>
           </Field>
+          {isMonaco(postalCode) && (
+            <RattachementFiscal
+              id={`${champ}-rattachement-fiscal`}
+              checked={rattache}
+              disabled={majProfil.isPending}
+              onChange={(checked) => majProfil.mutate({ frenchTaxResident: checked })}
+            />
+          )}
 
           <Field
             label="Votre batch cooker"

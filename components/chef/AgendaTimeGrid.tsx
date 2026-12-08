@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { CalendarOff, Info, Lock } from 'lucide-react'
 import { Card } from '@/components/chef/ChefPage'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 import {
   closedReason,
   dayKey,
@@ -149,7 +150,9 @@ function place(items: GridItem[]): Array<GridItem & { lane: number; lanes: numbe
 const TON: Record<GridItem['kind'], string> = {
   prestation: 'bg-navy text-white hover:bg-navy-mid',
   request: 'border-[1.5px] border-dashed border-amber bg-amber-soft/80 text-navy hover:bg-amber-soft',
-  block: 'bg-[#64748B] text-white hover:bg-[#566173]',
+  /* Hachuré clair (08/12) : un pavé gris foncé se confondait avec une prestation. */
+  block:
+    'border border-[#CBD5DF] bg-[repeating-linear-gradient(135deg,#E5ECF1_0_6px,#F1F5F8_6px_12px)] text-ink-mid hover:border-ink-soft',
 }
 
 export default function AgendaTimeGrid({
@@ -348,6 +351,11 @@ export default function AgendaTimeGrid({
                 <p className="absolute inset-x-1 top-2 flex items-center justify-center gap-1 text-center text-xs text-ink-soft">
                   <CalendarOff className="h-3 w-3 shrink-0" aria-hidden />
                   {ferme || 'Fermé'}
+                  {onPick && (
+                    <InfoPopover label="Pourquoi ce jour est fermé ?" className="relative z-[6]">
+                      {AIDE.ferme}
+                    </InfoPopover>
+                  )}
                 </p>
               )}
 
@@ -422,25 +430,56 @@ export default function AgendaTimeGrid({
         </div>
       </div>
 
+      {/* Légende courte (08/12) : les disponibilités se lisent au fond (blanc ou
+          gris), seul ce qui est posé dessus a une pastille. Une info-bulle par
+          élément, pour tout ce qui pourrait prêter à confusion. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[rgba(31,42,55,0.07)] px-3 py-2.5">
-        <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <span aria-hidden className="h-2 w-2 rounded-full bg-navy" /> Prestation
-        </span>
-        <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <span aria-hidden className="h-2 w-2 rounded-full bg-amber" /> Demande sur-mesure
-        </span>
-        <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <span aria-hidden className="h-2 w-2 rounded-full bg-[#64748B]" /> Créneau bloqué
-        </span>
-        <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <span aria-hidden className="h-2 w-2 rounded-full border border-dashed border-mint-ink bg-mint" />{' '}
-          Ouverture exceptionnelle
-        </span>
-        <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <span aria-hidden className="h-2 w-2 rounded-full bg-cream-deep" /> Hors horaires
+        <Pastille ton="bg-navy" label="Prestation" aide={AIDE.prestation} />
+        <Pastille
+          ton="border-[1.5px] border-dashed border-amber bg-amber-soft"
+          label="Demande sur-mesure"
+          aide={AIDE.demande}
+        />
+        <Pastille
+          ton="border border-[#CBD5DF] bg-[repeating-linear-gradient(135deg,#E5ECF1_0_2px,#fff_2px_4px)]"
+          label="Bloqué par vous"
+          aide={AIDE.bloque}
+        />
+        <Pastille
+          ton="border border-dashed border-mint-ink bg-mint"
+          label="Ouverture exceptionnelle"
+          aide={AIDE.exceptionnelle}
+        />
+        <span className="flex items-center gap-1 text-xs text-ink-soft sm:ml-auto">
+          Blanc : disponible · Gris : fermé
+          <InfoPopover label="Que veulent dire le blanc et le gris ?">{AIDE.fond}</InfoPopover>
         </span>
       </div>
     </Card>
   )
 }
 
+
+/** Le texte des info-bulles de l'agenda : une phrase simple, et ce qu'on peut faire. */
+const AIDE = {
+  prestation: 'Une réservation confirmée par un client. Cliquez dessus pour voir le détail.',
+  demande:
+    'Un client vous demande une prestation hors catalogue à cette date. Rien n’est réservé tant que vous n’avez pas envoyé d’offre et qu’il ne l’a pas acceptée.',
+  bloque:
+    'Un moment où vous n’êtes pas disponible (rendez-vous, congé…). Aucun client ne peut réserver. Le motif n’est visible que par vous. Cliquez dessus pour le modifier ou le débloquer.',
+  exceptionnelle:
+    'Vous travaillez ce jour-là en dehors de vos horaires habituels. Seule cette date change : votre semaine type reste la même.',
+  fond: 'Blanc : les heures où les clients peuvent réserver. Gris : en dehors de vos horaires. Cliquez sur une heure grise pour l’ouvrir ce jour-là seulement.',
+  ferme:
+    'Vous ne travaillez pas ce jour-là. Cliquez sur une heure pour l’ouvrir exceptionnellement.',
+}
+
+function Pastille({ ton, label, aide }: { ton: string; label: string; aide: string }) {
+  return (
+    <span className="flex items-center gap-1 text-xs text-ink-soft">
+      <span aria-hidden className={`mr-0.5 h-2.5 w-2.5 rounded-full ${ton}`} />
+      {label}
+      <InfoPopover label={`Que veut dire « ${label} » ?`}>{aide}</InfoPopover>
+    </span>
+  )
+}

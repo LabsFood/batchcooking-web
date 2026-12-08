@@ -122,7 +122,7 @@ export interface ChefApplication {
   company?: {
     legalForm?: string
     siret?: string | null
-    sap?: { path?: string; declarationNumber?: string | null }
+    sap?: { path?: string; declarationNumber?: string | null; cooperativeName?: string | null }
   }
 }
 
@@ -223,7 +223,7 @@ export function useUploadDocument() {
           body: file,
         })
         if (!res.ok) {
-          throw new Error(`Le transfert a échoué (${res.status}).`)
+          throw new Error('Le fichier n’a pas pu être envoyé. Vérifiez votre connexion, puis réessayez.')
         }
       } catch (e) {
         throw new UploadError('transfer', e instanceof Error ? e.message : 'Transfert interrompu.')
@@ -420,10 +420,10 @@ export function applicationPatchMessage(error: unknown): string {
   const code = corps.code ?? ''
 
   if (e?.status === 409) {
-    if (code === 'APPLICATION_DECIDED' || /DECIDED/.test(e?.message ?? '')) {
+    if (code === 'APPLICATION_DECIDED' || /DECIDED/.test(corps.message ?? '')) {
       return 'La candidature a déjà été tranchée : elle ne se modifie plus.'
     }
-    if (code === 'ANSWER_LOCKED' || /LOCKED/.test(e?.message ?? '')) {
+    if (code === 'ANSWER_LOCKED' || /LOCKED/.test(corps.message ?? '')) {
       return 'Cette réponse est verrouillée : une pièce validée s’appuie dessus. Demandez à Lab’s Food de la rouvrir.'
     }
     return e?.message || 'Cette modification n’est plus possible.'
@@ -436,7 +436,7 @@ export function applicationPatchMessage(error: unknown): string {
     if (code === 'ZONE_CITY_UNKNOWN') {
       return 'Une ville de vos zones n’est pas reconnue dans sa région. Retirez-la, puis retrouvez-la avec la recherche.'
     }
-    return corps.message || e?.message || 'Une réponse est refusée : vérifiez les champs.'
+    return e?.message || 'Une réponse est refusée : vérifiez les champs, puis réessayez.'
   }
   if (code === 'GEO_UNAVAILABLE') {
     return 'La vérification de l’adresse est momentanément indisponible. Réessayez dans quelques minutes.'

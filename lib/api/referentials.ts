@@ -26,11 +26,11 @@ async function fetchRef<K extends string, T extends RefItem = RefItem>(
   path: string,
   key: K,
 ): Promise<T[]> {
-  if (!API_URL) throw new Error("L'API n'est pas configurée.")
+  if (!API_URL) throw new Error('La liste n’a pas pu être chargée. Rechargez la page dans un instant.')
   const res = await fetch(`${API_URL}/referentials/${path}`, {
     headers: { Accept: 'application/json' },
   })
-  if (!res.ok) throw new Error(`Référentiel ${path} indisponible (${res.status}).`)
+  if (!res.ok) throw new Error('La liste n’a pas pu être chargée. Rechargez la page dans un instant.')
   const body = (await res.json()) as Record<K, T[]>
   return body[key] ?? []
 }
@@ -95,7 +95,7 @@ export function useCommunes(postcode: string) {
 
 async function communesGeo(postcode: string, signal?: AbortSignal): Promise<string[]> {
   const res = await fetch(`https://geo.api.gouv.fr/communes?codePostal=${postcode}&fields=nom`, { signal })
-  if (!res.ok) throw new Error(`geo.api.gouv.fr ${res.status}`)
+  if (!res.ok) throw new Error('La recherche de communes est momentanément indisponible. Réessayez dans un instant.')
   return ((await res.json()) as { nom: string }[]).map((c) => c.nom)
 }
 
@@ -112,7 +112,7 @@ async function communesApi(query: string, signal?: AbortSignal): Promise<FoundCo
     headers: { Accept: 'application/json' },
     signal,
   })
-  if (!res.ok) throw new Error(`Recherche de communes indisponible (${res.status}).`)
+  if (!res.ok) throw new Error('La recherche de communes est momentanément indisponible. Réessayez dans un instant.')
   return ((await res.json()) as { communes: FoundCommune[] }).communes ?? []
 }
 
@@ -161,7 +161,7 @@ export function useRegionCommunes(regionCode: string, enabled = true) {
         headers: { Accept: 'application/json' },
         signal,
       })
-      if (!res.ok) throw new Error(`Communes de la région ${regionCode} indisponibles (${res.status}).`)
+      if (!res.ok) throw new Error('Les communes de la région n’ont pas pu être chargées. Réessayez dans un instant.')
       return ((await res.json()) as { communes: RegionCommune[] }).communes ?? []
     },
   })

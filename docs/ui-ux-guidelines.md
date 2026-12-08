@@ -56,6 +56,10 @@ Si on hésite entre « joli » et « rapide », on prend rapide.
   tapent (`06 12…`, `+33…`, `3/11`), puis normalisent.
 - **Doherty** : tout ce qui dépasse 400 ms montre un squelette ou un état
   d'attente, jamais un écran figé.
+- **Cinq éléments par carte** (MajorD, 08/12) : une carte qui liste des
+  éléments en montre 5 au plus. Au-delà, une ligne « Autres » ou un lien mène à
+  la page de détail, ou la carte se pagine par 5 si elle est elle-même le
+  détail. Jamais de défilement sans fin dans une carte.
 
 ## 4. Anti-slop : ce qu'on ne met pas
 
@@ -192,4 +196,5 @@ Vocabulaire : côté client, une **session** ; côté batch cooker, une
 - [ ] « Vous » partout ; « session » côté client, « prestation » côté batch cooker.
 - [ ] Squelette, vide et erreur présents ; pas de décalage.
 - [ ] Mouvement ≤ 240 ms (hero ≤ 400 ms), commenté, coupé en reduced-motion.
+- [ ] Aucune carte ne liste plus de 5 éléments (sinon « Autres » ou pagination).
 - [ ] Testé à 375, 768 et 1280 px, au clavier, réseau lent.

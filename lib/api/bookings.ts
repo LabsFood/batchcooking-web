@@ -128,7 +128,6 @@ export interface Booking {
     legalIdentity?: import('./contract').ChefLegalIdentity | null
   } | null
   serviceOffer?: { id: string; name: string | null } | null
-  formule?: { id: string; name: string | null } | null
   /** Moyens que ce client peut utiliser avec ce batch cooker. */
   paymentMethods?: string[] | null
   paidCents?: number | null
@@ -213,7 +212,7 @@ export const PAYMENT_METHOD_LABEL: Record<RequestPaymentMethod, string> = {
 }
 
 export const REQUEST_STATE_LABEL: Record<RequestState, string> = {
-  awaiting_card: 'Carte à enregistrer',
+  awaiting_card: 'Carte bancaire à enregistrer',
   awaiting_chef: 'En attente du batch cooker',
   accepted: 'Acceptée',
   refused: 'Refusée',
@@ -329,7 +328,6 @@ export function useMyBooking(id: string | undefined) {
 export interface NewBooking {
   serviceOfferId: string
   startsAt: string
-  formuleId?: string
   persons?: number
   addressLine?: string
   addressCity?: string

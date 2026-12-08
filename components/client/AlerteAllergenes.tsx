@@ -9,6 +9,10 @@ import type { Alerte } from '@/lib/reservation/alertes'
    Le client réserve peut-être pour quelqu'un d'autre. L'alerte nomme le plat et
    l'allergène, jamais « un problème » : il coche, ou il retire le plat. L'API garde
    la date de son accord sur ce plat, et le batch cooker voit l'alerte.
+
+   Depuis le 06/12, elle passe en tête de la dernière étape, plat par plat, les
+   allergènes en pastilles : on lit d'un coup d'œil ce qui pose question. Elle
+   reprend la pastille orange et le fond ambré du rappel de formule.
    ───────────────────────────────────────────────────────────────────────────── */
 
 export function AlerteAllergenes({
@@ -33,50 +37,71 @@ export function AlerteAllergenes({
     <section
       // Une nouvelle alerte (le refus de l'API) s'annonce : elle arrive après un clic.
       role="alert"
-      className="rounded-2xl border border-amber/60 bg-amber-soft/60 p-4"
+      className="rounded-[14px] border border-amber/35 bg-[#FEF6E9] p-4 sm:px-[18px]"
     >
-      <p className="flex items-center gap-2 font-display text-base font-bold text-navy">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-ink" aria-hidden />
+      <h3 className="flex items-center gap-3 font-display text-[17px] font-bold leading-snug text-navy">
+        <span
+          aria-hidden
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber text-navy"
+        >
+          <AlertTriangle className="h-5 w-5" strokeWidth={1.8} />
+        </span>
         {plusieurs ? `Allergènes : ${alertes.length} plats à vérifier` : 'Allergènes : un plat à vérifier'}
-      </p>
-      <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-navy">
+      </h3>
+
+      <ul className="mt-3.5 rounded-xl border border-amber/25 bg-paper px-3.5">
         {alertes.map((a) => (
-          <li key={a.mealId}>
-            <strong className="font-semibold">{a.name}</strong>
-            {a.allergens.length > 0 && (
-              <>
-                {a.allergens.length > 1
-                  ? ' contient des allergènes que vous avez déclarés : '
-                  : ' contient un allergène que vous avez déclaré : '}
-                {a.allergens.map(libelle).join(', ')}.
-              </>
-            )}
-            {a.nonVerifie &&
-              (a.allergens.length > 0
-                ? ' Ses autres allergènes ne sont pas vérifiés.'
-                : ' : ses allergènes ne sont pas encore vérifiés par le batch cooker.')}
+          <li
+            key={a.mealId}
+            className="grid grid-cols-1 gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[11rem_1fr] [&+&]:border-t [&+&]:border-[rgba(31,42,55,0.07)]"
+          >
+            <p className="text-sm font-semibold leading-snug text-navy">{a.name}</p>
+            <div>
+              {a.allergens.length > 0 && (
+                <ul aria-label={`Allergènes de ${a.name} que vous avez déclarés`} className="flex flex-wrap gap-1.5">
+                  {a.allergens.map((code) => (
+                    <li
+                      key={code}
+                      className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-800"
+                    >
+                      {libelle(code)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {a.nonVerifie && (
+                <p className={`text-xs leading-relaxed text-ink-mid ${a.allergens.length > 0 ? 'mt-1.5' : ''}`}>
+                  {a.allergens.length > 0
+                    ? 'Ses autres allergènes ne sont pas vérifiés.'
+                    : 'Ses allergènes ne sont pas encore vérifiés par le batch cooker.'}
+                </p>
+              )}
+            </div>
           </li>
         ))}
       </ul>
-      <label className="mt-3 flex min-h-10 cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-navy">
-        <input
-          type="checkbox"
-          checked={accepte}
-          onChange={(e) => onChange(e.target.checked)}
-          className="mt-1 h-4 w-4 shrink-0"
-        />
-        <span>
-          <strong className="font-semibold">J’ai compris, je réserve quand même</strong>, par
-          exemple pour une autre personne. Votre batch cooker verra cette alerte.
-        </span>
-      </label>
-      <button
-        type="button"
-        onClick={onRetirer}
-        className="mt-1 min-h-10 text-[13px] font-semibold text-navy underline underline-offset-2"
-      >
-        Retirer {plusieurs ? 'ces plats' : 'ce plat'} de ma sélection
-      </button>
+
+      <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <label className="flex min-h-10 flex-1 cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-navy">
+          <input
+            type="checkbox"
+            checked={accepte}
+            onChange={(e) => onChange(e.target.checked)}
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-navy"
+          />
+          <span>
+            <strong className="font-semibold">J’ai compris, je réserve quand même</strong>, par
+            exemple pour une autre personne. Votre batch cooker verra cette alerte.
+          </span>
+        </label>
+        <button
+          type="button"
+          onClick={onRetirer}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(31,42,55,0.16)] bg-paper px-3.5 text-[13px] font-semibold text-navy transition-colors hover:border-navy"
+        >
+          Retirer {plusieurs ? 'ces plats' : 'ce plat'}
+        </button>
+      </div>
     </section>
   )
 }
