@@ -352,8 +352,13 @@ function ReservationFlow() {
             }
             setManquantes(gaps.missing)
           }
+          // Le seul 422 sans code propre : un créneau déjà commencé (page restée ouverte).
+          const passe =
+            e instanceof ApiError && e.status === 422 && body?.code === 'VALIDATION_FAILED'
           setErreur(
-            reasonText(body) ?? apiMessage(e, 'La réservation n’a pas pu être enregistrée.'),
+            passe
+              ? 'Ce créneau est déjà passé : choisissez une autre date ou un autre horaire.'
+              : (reasonText(body) ?? apiMessage(e, 'La réservation n’a pas pu être enregistrée.')),
           )
         },
       },

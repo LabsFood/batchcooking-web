@@ -79,6 +79,235 @@ export const REASON_TEXT = {
     'Cette formule a un nombre de plats fixe : elle ne prend pas de plat en plus.',
   GEO_UNAVAILABLE:
     'La vérification de l’adresse est momentanément indisponible. Réessayez dans quelques minutes.',
+  // Réservation (POST /me/bookings) : l'API répond en anglais, l'écran dit pourquoi.
+  SLOT_UNAVAILABLE:
+    'Le batch cooker n’est pas disponible sur ce créneau. Choisissez un autre horaire ou une autre date.',
+  CHEF_CLOSED_ON_DATE: 'Le batch cooker ne travaille pas ce jour-là. Choisissez une autre date.',
+  OFFER_NOT_FOUND:
+    'Cette prestation n’est plus proposée. Rechargez la page pour voir celles qui le sont.',
+  FORMULE_UNAVAILABLE: 'Cette formule n’est plus proposée.',
+  MEAL_UNAVAILABLE:
+    'Un des plats choisis n’est plus proposé. Retirez-le de votre sélection, puis réessayez.',
+  SAME_PERSON: 'Vous ne pouvez pas réserver vos propres prestations.',
+  CARD_ONLY_OUTSIDE_FRANCE:
+    'À Monaco, la prestation se règle par carte bancaire, sauf si vous êtes fiscalement rattaché à la France (à indiquer dans votre compte).',
+  URSSAF_NOT_ACCEPTED:
+    'Ce batch cooker ne propose pas l’avance immédiate. Choisissez un autre moyen de paiement.',
+  // Les autres refus qu'un client ou un batch cooker peut rencontrer (08/12) :
+  // l'API les écrit en anglais pour les développeurs. Chaque texte dit ce qui se
+  // passe, puis ce qu'il faut faire.
+  ADDRESS_OUTSIDE_FRANCE:
+    'L’avance immédiate ne concerne qu’un logement en France. À Monaco, choisissez la carte bancaire.',
+  ALREADY_PAID: 'Cette prestation est déjà réglée : vous n’avez rien à payer.',
+  ATTACHMENT_NOT_FOUND: 'Cette pièce jointe n’est plus disponible. Rechargez la conversation.',
+  BOOKING_DISPUTED:
+    'Cette prestation fait l’objet d’un litige : Lab’s Food vous dira ce qui reste à payer. Vous n’avez rien à faire pour l’instant.',
+  BOOKING_LOCKED:
+    'Cette réservation ne peut plus être modifiée. Annulez-la, ou écrivez-nous depuis la messagerie.',
+  BOOKING_NOT_FOUND:
+    'Cette réservation est introuvable. Rechargez la page, ou retrouvez-la dans vos commandes.',
+  BOOKING_NOT_RESCHEDULABLE:
+    'Une prestation confirmée se déplace jusqu’à 48 h avant son début, vers un créneau à plus de 48 h. Choisissez un autre créneau, ou écrivez à votre interlocuteur dans la messagerie.',
+  BOOKING_PAID:
+    'Un paiement a déjà été fait pour cette réservation : seule Lab’s Food peut l’annuler. Écrivez-nous depuis la messagerie.',
+  BOOKING_STARTED:
+    'La prestation a commencé : seule Lab’s Food peut l’annuler. Écrivez-nous depuis la messagerie.',
+  CARD_NOT_SAVED:
+    'Votre carte n’est pas encore enregistrée. Terminez l’étape sur la page de la carte, puis réessayez.',
+  CARD_SETUP_MISMATCH:
+    'La carte enregistrée ne correspond pas à cette commande. Recommencez l’enregistrement de la carte.',
+  CESU_NOT_ACCEPTED:
+    'Le CESU préfinancé n’est pas disponible pour cette prestation. Choisissez un autre moyen de paiement.',
+  CHEF_ACCOUNT_NOT_READY:
+    'Votre batch cooker ne peut pas encore être payé par carte. Choisissez un autre moyen de paiement, ou réessayez plus tard.',
+  CONVERSATION_NOT_FOUND: 'Cette conversation est introuvable. Rechargez la messagerie.',
+  DOCUMENT_STORAGE_UNAVAILABLE:
+    'Ce document n’est pas disponible pour le moment. Réessayez dans quelques minutes.',
+  GROCERIES_BOOKING_CLOSED:
+    'Cette prestation est terminée ou annulée : la carte des courses ne peut plus être enregistrée.',
+  GROCERIES_METHOD_NOT_ALLOWED: 'Les courses se règlent uniquement par carte bancaire.',
+  GROCERIES_NOT_APPLICABLE:
+    'Pour cette prestation, le batch cooker ne fait pas les courses : il n’y a rien à payer à part.',
+  GROCERY_CANCEL_CLOSED:
+    'L’heure limite est passée : les courses ne peuvent plus être annulées. Écrivez à votre batch cooker si besoin.',
+  GROCERY_CARD_LOCKED:
+    'La carte des courses ne peut plus être changée : le Budget Courses est déjà réservé dessus.',
+  GROCERY_CARD_MISSING: 'Enregistrez d’abord la carte qui paiera les courses.',
+  GROCERY_CARD_NOT_SAVED:
+    'Votre carte n’est pas encore enregistrée. Terminez l’étape sur la page de la carte, puis réessayez.',
+  GROCERY_SETUP_MISMATCH:
+    'La carte enregistrée ne correspond pas à ces courses. Recommencez l’enregistrement de la carte.',
+  GROCERY_CONTEST_AMOUNT_INVALID:
+    'Le montant contesté doit être compris entre 1 centime et le montant de la ligne. Corrigez-le, puis réessayez.',
+  GROCERY_CONTEST_CLOSED: 'Le délai de 48 h pour contester une ligne des tickets est passé.',
+  GROCERY_LINE_CONTESTED: 'Cette ligne est déjà contestée : Lab’s Food l’examine.',
+  GROCERY_LINE_NOT_FOUND: 'Cette ligne n’existe plus sur les tickets. Rechargez la page.',
+  GROCERY_NOTHING_TO_CONFIRM: 'Il n’y a pas de courses à confirmer pour le moment.',
+  INVOICE_NOT_FOUND: 'Cette facture est introuvable. Rechargez la page.',
+  ISSUE_ALREADY_OPEN:
+    'Vous avez déjà signalé un problème sur cette prestation : Lab’s Food l’examine et vous répond.',
+  ISSUE_NOT_FOUND: 'Ce signalement est introuvable. Rechargez la page.',
+  ISSUE_RESOLVED: 'Ce signalement est déjà traité.',
+  KYC_STORAGE_UNAVAILABLE:
+    'Votre dossier URSSAF ne peut pas être enregistré pour le moment. Réessayez dans quelques minutes.',
+  NOT_A_REQUEST:
+    'Cette réservation n’attend plus de réponse. Rechargez la page pour voir où elle en est.',
+  NOT_YET_AVAILABLE: 'La fiche recette est disponible une fois la prestation réalisée.',
+  NOT_YOUR_BOOKING: 'Seul le client de cette prestation peut la noter.',
+  NOTIFICATION_NOT_FOUND: 'Cette notification n’existe plus.',
+  NO_PROOF: 'Le justificatif n’a pas été envoyé. Ajoutez le fichier, puis déclarez à nouveau.',
+  PROOF_MISSING: 'Le justificatif n’a pas été envoyé. Ajoutez le fichier, puis déclarez à nouveau.',
+  PROOF_LOCKED: 'Le batch cooker a déjà répondu : ce justificatif ne peut plus être changé.',
+  QUOTE_NOT_FOUND: 'Cette demande est introuvable. Rechargez la page.',
+  REQUEST_EXPIRED: 'Le délai de 48 h pour répondre à cette demande est passé : elle est annulée.',
+  RESCHEDULE_EXPIRED:
+    'Le nouvel horaire n’a pas été confirmé à temps : la prestation garde son horaire d’origine.',
+  RESCHEDULE_NOT_FOUND: 'Aucun nouvel horaire n’attend de réponse. Rechargez la page.',
+  RESCHEDULE_PENDING:
+    'Un nouvel horaire attend déjà une réponse. Attendez-la avant d’en proposer un autre.',
+  REVIEW_NOT_FOUND: 'Cet avis est introuvable. Rechargez la page.',
+  TOO_MANY_MESSAGES: 'Vous avez envoyé beaucoup de messages en une heure. Réessayez un peu plus tard.',
+  URSSAF_DOSSIER_INVALID:
+    'Certaines réponses de votre dossier URSSAF ne sont pas acceptées. Vérifiez les champs signalés, puis réessayez.',
+  URSSAF_DOSSIER_MISSING:
+    'L’avance immédiate demande d’abord votre dossier URSSAF : remplissez-le dans Mon compte.',
+  URSSAF_UNAVAILABLE:
+    'L’URSSAF ne répond pas pour le moment. Réessayez plus tard, ou choisissez un autre moyen de paiement.',
+  // Côté batch cooker.
+  ALLERGENS_CONFLICT:
+    'Un ingrédient ne peut pas à la fois avoir des allergènes et n’en déclarer aucun. Gardez l’un des deux.',
+  BANK_ACCOUNT_INVALID:
+    'Ce RIB ne permet pas de virement tel quel. Vérifiez l’IBAN, le BIC et le nom du titulaire.',
+  BANK_ACCOUNT_UNAVAILABLE:
+    'Votre RIB ne peut pas être enregistré pour le moment. Réessayez dans quelques minutes.',
+  BLOCK_NOT_FOUND: 'Ce créneau bloqué n’existe plus. Rechargez votre agenda.',
+  BLOCK_OVERLAPS_BOOKING:
+    'Une prestation occupe déjà ce créneau. Déplacez-la ou annulez-la d’abord.',
+  TOO_MANY_BLOCKS:
+    'Vous avez atteint le nombre maximal de créneaux bloqués à venir. Supprimez-en quelques-uns, puis réessayez.',
+  CHEF_NOT_FOUND: 'Ce compte n’a pas d’espace batch cooker.',
+  NOT_A_CHEF: 'Ce compte n’a pas d’espace batch cooker.',
+  CLIENT_CHOOSES_DISH:
+    'C’est le client qui choisit le plat de remplacement : proposez-lui en un dans la messagerie.',
+  COMMISSION_UNPAID:
+    'Une commission n’a pas pu être prélevée : vous ne pouvez pas prendre de nouvelle prestation tant qu’elle n’est pas réglée. Vérifiez votre mandat SEPA dans Rémunération, ou écrivez-nous.',
+  CONTENT_NOT_OWNED: 'Ce contenu ne vous appartient pas : vous ne pouvez pas le modifier.',
+  DISH_SUSPENDED:
+    'Ce plat est suspendu par Lab’s Food. Corrigez-le d’après le motif indiqué, puis publiez-le à nouveau.',
+  EXPRESS_ALREADY_DECIDED: 'Vous avez déjà choisi de garder ou de retirer ce plat express.',
+  EXPRESS_DECISION_TOO_SOON:
+    'Ce plat express sert encore à une offre ou à une prestation à venir. Vous pourrez le garder ou le retirer ensuite.',
+  EXPRESS_DISH_NOT_FOUND: 'Ce plat express est introuvable. Rechargez la page.',
+  FEED_NOT_FOUND: 'Ce lien d’agenda n’existe plus. Créez-en un nouveau depuis votre agenda.',
+  GROCERIES_ABOVE_MANDATE:
+    'Le total des tickets dépasse le Budget Courses. Vérifiez les montants saisis.',
+  GROCERY_ALREADY_CHARGED: 'Les courses sont déjà prélevées : cette ligne ne peut plus être ajoutée.',
+  GROCERY_BUDGET_ABOVE_MAX:
+    'Le Budget Courses dépasse le plafond autorisé. Indiquez un montant plus bas.',
+  GROCERY_DEADLINE_INVALID:
+    'Le client n’a pas encore confirmé les courses : attendez sa réponse avant de les faire.',
+  GROCERY_NOT_CONFIRMED:
+    'Le client n’a pas encore confirmé les courses : attendez sa réponse avant de les faire.',
+  GROCERY_DEADLINE_TOO_SOON:
+    'L’heure limite laisse trop peu de temps au client. Choisissez une heure plus tardive.',
+  GROCERY_HOLD_MISSING:
+    'Le Budget Courses n’est pas encore réservé sur la carte du client : attendez avant de faire les courses.',
+  GROCERY_NOTICE_SENT: 'Le message avant les courses est déjà envoyé.',
+  GROCERY_RECEIPTS_LATE:
+    'Les tickets se déposent dans les 24 h qui suivent l’achat, et ce délai est passé. Écrivez-nous depuis la messagerie.',
+  GROCERY_RECEIPTS_REQUIRED: 'Ces courses sont payées à part : déposez d’abord les tickets.',
+  GROCERY_RECEIPTS_SENT: 'Les tickets de ces courses sont déjà déposés.',
+  GROCERY_RECEIPT_MISSING:
+    'Une photo de ticket n’a pas été envoyée. Ajoutez-la, puis déposez à nouveau.',
+  GROCERY_RUN_TOO_EARLY: 'Les courses s’ouvrent 48 h avant la prestation. Revenez à ce moment-là.',
+  MANDATE_INCOMPLETE: 'Le mandat SEPA n’a pas été signé jusqu’au bout. Recommencez la signature.',
+  MANDATE_NOT_SIGNED: 'Le mandat SEPA n’a pas été signé sur la page Stripe. Recommencez la signature.',
+  MANDATE_SESSION_NOT_FOUND: 'Cette signature de mandat est introuvable. Recommencez la signature.',
+  MENU_NOT_PUBLISHABLE:
+    'Ce menu ne peut pas être publié en l’état. Vérifiez que tous ses plats sont publiés, puis réessayez.',
+  NOT_STARTED: 'Les photos s’ajoutent une fois la prestation commencée.',
+  PHOTO_NOT_FOUND: 'Cette photo n’existe plus. Rechargez la page.',
+  TOO_MANY_PHOTOS:
+    'Le nombre maximal de photos pour cette prestation est atteint. Supprimez-en une pour en ajouter une autre.',
+  PRESTATION_STARTED: 'La prestation a commencé : ses recettes restent celles du départ.',
+  QUOTE_HAS_NO_DATE:
+    'Cette demande n’a pas de date : elle ne peut pas devenir une prestation. Convenez d’une date avec le client dans la messagerie.',
+  SCHEDULE_CHANGED:
+    'Vos horaires ont été modifiés ailleurs entre-temps. Rechargez la page, puis enregistrez à nouveau.',
+  SHOPPING_LIST_FINAL: 'La version finale de la liste de courses est envoyée : elle ne change plus.',
+  STRIPE_ONBOARDING_INCOMPLETE:
+    'Terminez d’abord l’ouverture de votre compte de paiement Stripe, dans Rémunération.',
+  TOO_EARLY: 'L’arrivée s’enregistre à partir de 2 h avant le début de la prestation.',
+  // Codes que certains écrans traduisent déjà eux-mêmes : le texte ici sert partout ailleurs.
+  AMOUNT_MISMATCH: 'Le montant a changé entre-temps. Rechargez la page, puis réessayez.',
+  BOOKING_NOT_DUE: 'Cette prestation se règle une fois réalisée. Revenez après la session.',
+  CARD_PAYMENT_UNDER_WAY:
+    'Un paiement par carte est déjà en cours pour cette prestation. Patientez quelques minutes, puis rechargez la page.',
+  CESU_PENDING:
+    'Vos titres CESU attendent la confirmation du batch cooker : le solde se règle ensuite.',
+  CHEF_NOT_AVAILABLE:
+    'Ce batch cooker n’est pas disponible pour le moment. Choisissez-en un autre dans la liste.',
+  CHEF_NOT_VERIFIED:
+    'Votre candidature n’est pas encore approuvée : cette action s’ouvre une fois votre dossier validé par Lab’s Food.',
+  CHEF_OUT_OF_AREA:
+    'Ce batch cooker ne se déplace pas dans cette commune. Choisissez-en un dans la liste.',
+  CONVERSATION_READ_ONLY:
+    'Cette conversation est fermée : aucune prestation n’est en cours ou récente. Écrivez à l’équipe Lab’s Food depuis la messagerie.',
+  DATE_TOO_FAR: 'Cette date est trop lointaine. Choisissez une date plus proche.',
+  DATE_TOO_SOON: 'La date doit être demain au plus tôt. Choisissez une autre date.',
+  DUPLICATE_REQUEST: 'Cette demande vient déjà d’être envoyée : inutile de la renvoyer.',
+  EMPTY_MESSAGE: 'Écrivez un message ou ajoutez un fichier avant d’envoyer.',
+  OFFER_ALREADY_ACTIVE:
+    'Une offre attend déjà la réponse du client. Retirez-la avant d’en envoyer une autre.',
+  OFFER_EXPIRED: 'Cette offre a expiré. Le batch cooker peut vous en proposer une nouvelle.',
+  OFFER_NOT_ACTIVE: 'Cette offre n’est plus en attente. Rechargez la page.',
+  OFFER_IN_USE:
+    'Cette formule a déjà des réservations : désactivez-la plutôt que de la supprimer.',
+  OFFER_PENDING:
+    'Ce contenu est proposé à un batch cooker : retirez la proposition avant de le publier.',
+  PAYMENT_MIX_NOT_ALLOWED:
+    'L’avance immédiate ne se combine pas avec un autre moyen de paiement. Choisissez l’un ou l’autre.',
+  PRESTATION_NOT_STARTED: 'Les notes sur un plat s’écrivent une fois la prestation commencée.',
+  QUOTE_ALREADY_ACCEPTED: 'Cette demande est déjà confirmée.',
+  QUOTE_CLOSED: 'Cette demande est close : elle ne peut plus être modifiée.',
+  RATE_LIMITED: 'Vous envoyez beaucoup de messages d’affilée. Patientez une minute, puis réessayez.',
+  SESSION_DATE_PASSED:
+    'La date de cette prestation est passée. Signalez ce qui s’est passé à Lab’s Food depuis la messagerie.',
+  TOO_MANY_OPEN_REQUESTS:
+    'Vous avez déjà le nombre maximal de demandes en cours. Attendez une réponse, ou annulez-en une.',
+  UPLOAD_NOT_CONFIRMED:
+    'Un fichier joint n’a pas été envoyé jusqu’au bout. Ajoutez-le à nouveau, puis envoyez.',
+  URSSAF_REQUEST_PENDING:
+    'Cette prestation est déjà transmise à l’URSSAF : attendez sa réponse, vous n’avez rien d’autre à faire.',
+  USER_HAS_OPEN_BOOKINGS:
+    'Des prestations sont encore en cours sur ce compte. Annulez-les ou attendez qu’elles soient terminées avant de supprimer le compte.',
+  INGREDIENT_NOT_FOUND: 'Cet ingrédient n’est plus dans la liste commune. Rechargez la page.',
+  CHEF_INGREDIENTS_LIMIT:
+    'Vous avez atteint le nombre maximal d’ingrédients personnels. Supprimez-en un pour en créer un autre.',
+  ATTACHMENTS_UNAVAILABLE:
+    'L’envoi de fichiers est momentanément indisponible. Envoyez votre message sans fichier, ou réessayez plus tard.',
+  METHOD_NOT_OFFERED:
+    'Ce batch cooker n’accepte pas ce moyen de paiement. Choisissez-en un autre.',
+  CARD_NOT_AVAILABLE:
+    'Ce batch cooker ne peut pas encore recevoir de paiement : la réservation n’est pas possible pour le moment. Choisissez un autre batch cooker, ou réessayez plus tard.',
+  URSSAF_LINK_REFUSED:
+    'L’URSSAF a refusé le rattachement à ce batch cooker. Choisissez la carte bancaire ou le CESU.',
+  URSSAF_LINK_NONE:
+    'L’avance immédiate demande un rattachement à ce batch cooker, à faire une fois avant de réserver. Relancez la réservation pour le demander.',
+  // Un service extérieur ou technique qui ne répond pas.
+  PAYMENTS_UNAVAILABLE:
+    'Le paiement en ligne est momentanément indisponible. Réessayez dans quelques minutes ; si cela dure, écrivez-nous.',
+  STRIPE_UNAVAILABLE:
+    'Stripe, notre prestataire de paiement, ne répond pas pour le moment. Réessayez dans quelques minutes.',
+  STRIPE_ACCOUNTS_V2_ERROR:
+    'Stripe, notre prestataire de paiement, ne répond pas pour le moment. Réessayez dans quelques minutes.',
+  PHOTOS_UNAVAILABLE:
+    'L’envoi de photos est momentanément indisponible. Réessayez plus tard ; si cela dure, écrivez-nous.',
+  RECIPE_IMPORT_STORAGE_UNAVAILABLE:
+    'L’envoi de fichiers est momentanément indisponible. Réessayez plus tard ; si cela dure, écrivez-nous.',
+  INTERNAL:
+    'Un problème technique nous empêche de terminer. Réessayez dans quelques minutes ; si cela continue, écrivez-nous.',
+  UNEXPECTED: 'Cette action n’a pas abouti. Réessayez dans un instant.',
   // Avis clients (FLOW-06).
   ALREADY_REVIEWED: 'Vous avez déjà donné votre avis sur cette prestation.',
   REVIEW_WINDOW_CLOSED: 'Le délai de 30 jours pour noter cette prestation est passé.',
@@ -113,4 +342,50 @@ export function reasonText(body: unknown): string | null {
   return b.code === 'LIMIT_REACHED' && typeof b.max === 'number'
     ? `${texte} ${b.max} maximum.`
     : texte
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Ce qu'on dit quand le code n'est pas dans la liste (MajorD, 08/12).
+
+   Jamais le message anglais de l'API, jamais le mot « API » : une phrase
+   simple qui dit ce qui se passe et quoi faire. Le message de l'API n'est
+   repris que lorsqu'il est déjà écrit pour la personne (en français, sans
+   variable ni nom technique), comme ceux d'Artemis ou des moyens de paiement.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+const ecritPourLaPersonne = (m: unknown): m is string =>
+  typeof m === 'string' &&
+  (/[éèêàâçùûôîœ]/i.test(m) ||
+    (m.match(/\b(le|la|les|de|des|du|un|une|ce|cette|votre|vos|vous|pas|est)\b/gi)?.length ?? 0) >= 2) &&
+  !/\b(the|is|are|not|this|cannot|must|only|no|your|of)\b/i.test(m) &&
+  !/\bAPI\b|HTTP|[A-Z]{2,}_[A-Z]|`/.test(m)
+
+/** Ce qu'un refus veut dire d'après son seul statut HTTP. */
+export function texteStatut(status: number): string {
+  if (status === 0) {
+    return 'Connexion impossible pour le moment. Vérifiez votre connexion internet, puis réessayez.'
+  }
+  if (status === 400 || status === 422) {
+    return 'Une information n’a pas été acceptée. Vérifiez ce que vous avez saisi, puis réessayez.'
+  }
+  if (status === 401) return 'Votre session a expiré. Reconnectez-vous, puis réessayez.'
+  if (status === 403) {
+    return 'Cette action ne vous est pas ouverte pour le moment. Si cela vous semble anormal, écrivez-nous.'
+  }
+  if (status === 404) return 'Cet élément n’existe plus. Rechargez la page pour voir la version à jour.'
+  if (status === 409) return 'La situation a changé entre-temps. Rechargez la page, puis réessayez.'
+  if (status === 413) return 'Le fichier est trop lourd. Choisissez-en un plus léger, puis réessayez.'
+  if (status === 429) return 'Trop d’essais en peu de temps. Patientez une minute, puis réessayez.'
+  if (status >= 500) {
+    return 'Un problème technique nous empêche de terminer. Réessayez dans quelques minutes ; si cela continue, écrivez-nous.'
+  }
+  return 'L’action n’a pas abouti. Réessayez dans un instant ; si cela continue, écrivez-nous.'
+}
+
+/** Le texte d'un refus : d'après son code, sinon le message s'il est écrit pour la personne, sinon son statut. */
+export function texteRefus(status: number, body: unknown): string {
+  const raison = reasonText(body)
+  if (raison) return raison
+  const message = (body as { message?: unknown } | null)?.message
+  return ecritPourLaPersonne(message) ? message : texteStatut(status)
 }

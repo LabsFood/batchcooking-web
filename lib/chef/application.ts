@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidE164 } from '@/lib/phone'
+import { texteStatut } from '@/lib/reason-codes'
 import { regionLabel, type City } from './regions'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -565,9 +566,7 @@ function validationMessage(message: string): string {
   const field = fieldOf(message)
   const known = FIELD_MESSAGE[field] ?? FIELD_MESSAGE[field.split('.')[0]]
   if (known) return known
-  return message
-    ? `Une réponse ne convient pas : ${message}`
-    : 'Une réponse ne convient pas. Reprenez les étapes précédentes.'
+  return 'Une réponse ne convient pas. Reprenez les étapes précédentes et vérifiez vos réponses.'
 }
 
 /** Étape à rouvrir après un refus, ou null si l'API ne nomme aucun champ. */
@@ -585,7 +584,7 @@ export async function submitApplication(
   payload: ApplicationPayload,
 ): Promise<ApplicationCreated> {
   if (!API_URL) {
-    throw new ApplicationError('NO_API_URL', 0, "L'API n'est pas configurée.")
+    throw new ApplicationError('NO_API_URL', 0, '')
   }
 
   let res: Response
@@ -596,7 +595,7 @@ export async function submitApplication(
       body: JSON.stringify(payload),
     })
   } catch {
-    throw new ApplicationError('NETWORK', 0, "L'API n'a pas pu être jointe.")
+    throw new ApplicationError('NETWORK', 0, '')
   }
 
   const text = await res.text()
@@ -639,7 +638,7 @@ export function applicationErrorMessage(e: unknown): string {
     case 'NETWORK':
       return 'L’envoi n’a pas abouti. Vérifiez votre connexion puis réessayez : vos réponses sont conservées.'
     case 'NO_API_URL':
-      return 'Le service de candidature n’est pas joignable pour le moment.'
+      return 'Le service de candidature ne répond pas pour le moment. Réessayez dans quelques minutes : vos réponses sont conservées.'
     default:
       break
   }
@@ -649,5 +648,5 @@ export function applicationErrorMessage(e: unknown): string {
   if (e.status === 503) {
     return 'Le service de création de comptes est momentanément indisponible. Réessayez dans quelques minutes.'
   }
-  return e.message || 'L’envoi n’a pas abouti. Réessayez dans un instant.'
+  return `${texteStatut(e.status)} Vos réponses sont conservées.`
 }
