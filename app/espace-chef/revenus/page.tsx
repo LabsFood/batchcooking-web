@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AlertTriangle,
   Download,
@@ -13,6 +14,7 @@ import {
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import { useToast } from '@/components/shared/Toaster'
+import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { apiMessage } from '@/lib/api/messages'
 import { MICRO_ALERT_RATIO, MICRO_CEILING_EUR } from '@/lib/chef/states'
@@ -67,6 +69,7 @@ export default function ChefEarningsPage() {
   const autofactures = useMyPayoutStatements()
   const cesu = useChefCesuPayments()
   const factures = useCommissionInvoices()
+  const router = useRouter()
 
   /* Le plafond se juge sur tout ce qui est encaissé, carte comprise : la somme
      des prestations payées de l'année. */
@@ -243,6 +246,24 @@ export default function ChefEarningsPage() {
             <Empty text="Aucune facture pour l’instant." />
           ) : (
             <ul className="mt-3 space-y-2">
+              {/* A21 : un prélèvement refusé, dit au format commun. */}
+              {(() => {
+                const impayee = (factures.data ?? []).find(
+                  (f) => f.status !== 'paid' && f.debits.some((d) => d.status === 'failed'),
+                )
+                return impayee ? (
+                  <li>
+                    <ArgentEnSecurite
+                      espace="chef"
+                      rassure="Vos versements ne sont pas touchés."
+                      raison={`Le prélèvement de la facture ${impayee.invoiceNumber} (${moneyCents(impayee.amountTtcCents)}) n’est pas passé. Vérifiez votre mandat SEPA : tant que cette commission n’est pas réglée, vous ne recevez plus de nouvelle réservation.`}
+                      actions={[
+                        { label: 'Vérifier mon mandat', onClick: () => router.push('/espace-chef/remuneration') },
+                      ]}
+                    />
+                  </li>
+                ) : null
+              })()}
               {(factures.data ?? []).map((f) => (
                 <FactureRow key={f.id} facture={f} />
               ))}
