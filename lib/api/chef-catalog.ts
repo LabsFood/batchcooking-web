@@ -398,6 +398,38 @@ export function useArchiveDishes() {
   });
 }
 
+/**
+ * « Annuler » un archivage (A24, 08/12) : chaque plat revient, et ceux qui
+ * étaient publiés le sont de nouveau. Renvoie ceux qui sont revenus.
+ */
+export function useUnarchiveDishes() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      plats: readonly { id: string; publie: boolean }[],
+    ): Promise<string[]> => {
+      const faits: string[] = [];
+      let erreur: unknown = null;
+      for (const { id, publie } of plats) {
+        try {
+          await apiFetch(`/me/dishes/${id}/restore`, { method: "POST" });
+          if (publie) await apiFetch(`/me/dishes/${id}/publish`, { method: "POST" });
+          faits.push(id);
+        } catch (e) {
+          erreur ??= e;
+        }
+      }
+      if (faits.length === 0 && erreur) throw erreur;
+      return faits;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: DISHES });
+      qc.invalidateQueries({ queryKey: MENUS });
+    },
+  });
+}
+
 /** Ce que devient chaque plat d'une publication ou dépublication groupée (03/12). */
 export interface BilanPublication {
   faits: string[];

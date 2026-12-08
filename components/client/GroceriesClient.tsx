@@ -3,16 +3,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  AlertTriangle,
+  Check,
   CheckCircle2,
   CreditCard,
   FileText,
   Receipt,
   ShieldCheck,
+  RotateCcw,
   ShoppingBasket,
+  X,
   XCircle,
 } from 'lucide-react'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
+import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
+import { useBookingDocument } from '@/lib/api/contract'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { apiMessage } from '@/lib/api/messages'
 import {
@@ -117,7 +121,6 @@ export default function GroceriesClient({
       </h3>
       <p className="mb-4 text-[13px] text-ink-mid">
         Budget Courses : <strong className="text-navy">{euros(g.budgetCents)}</strong>
-        {g.mandate && ` · mandat ${g.mandate.version} accepté le ${new Date(g.mandate.acceptedAt).toLocaleDateString('fr-FR')}`}
       </p>
 
       {status === 'cancelled' ? (
@@ -136,11 +139,6 @@ export default function GroceriesClient({
             <p className="flex flex-wrap items-center gap-1.5 font-semibold text-navy">
               <CreditCard className="h-4 w-4 text-amber" aria-hidden />
               {g.card ? `Carte ${g.card.brand ?? ''} ···· ${g.card.last4}` : 'Aucune carte enregistrée'}
-              <InfoPopover label="Qu’est-ce que l’empreinte bancaire ?">
-                Ce n’est pas un paiement : votre Budget Courses est réservé sur votre carte 48 h avant
-                la séance, quelques jours au plus. Seul le total des tickets est prélevé ; le reste
-                est libéré aussitôt.
-              </InfoPopover>
             </p>
             <p className="mt-1 text-[13px] text-ink-mid">
               {g.hold?.placedAt
@@ -163,25 +161,32 @@ export default function GroceriesClient({
           </div>
 
           {status === 'hold_failed' && (
-            <div role="alert" className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
-              <p className="flex items-center gap-1.5 font-semibold">
-                <AlertTriangle className="h-4 w-4" aria-hidden /> Votre carte a refusé l’empreinte
-              </p>
-              <p className="mt-1">
-                {HOLD_FAILURE[g.hold?.failureCode ?? ''] ?? 'La banque a refusé la réservation du Budget.'}{' '}
-                {g.hold?.fixBefore && new Date(g.hold.fixBefore) > new Date()
-                  ? `Authentifiez-vous ou changez de carte avant le ${when(g.hold.fixBefore)} ; sans quoi vous ferez les courses vous-même.`
-                  : 'Authentifiez-vous ou changez de carte dès maintenant ; sans quoi vous ferez les courses vous-même.'}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={toCard} disabled={busy} className="btn btn-primary text-xs disabled:opacity-50">
-                  Changer de carte
-                </button>
-                <button type="button" onClick={() => retry.mutate(bookingId)} disabled={busy} className="btn btn-outline text-xs disabled:opacity-50">
-                  Réessayer
-                </button>
-              </div>
-            </div>
+            <ArgentEnSecurite
+              espace="client"
+              className="mt-3"
+              rassure="Rien n’a été débité. Vos courses sont toujours prévues."
+              raison={
+                <>
+                  {HOLD_FAILURE[g.hold?.failureCode ?? ''] ??
+                    `Votre banque a refusé de réserver le budget courses (${euros(g.budgetCents)} au plus).`}{' '}
+                  {g.hold?.fixBefore && new Date(g.hold.fixBefore) > new Date()
+                    ? `Changez de carte ou réessayez avant le ${when(g.hold.fixBefore)}, sinon vous ferez les courses vous-même.`
+                    : 'Changez de carte ou réessayez dès maintenant, sinon vous ferez les courses vous-même.'}
+                </>
+              }
+              actions={[
+                { label: 'Changer de carte', onClick: toCard, disabled: busy, pending: start.isPending },
+                { label: 'Réessayer', onClick: () => retry.mutate(bookingId), disabled: busy, pending: retry.isPending },
+              ]}
+            />
+          )}
+
+          {g.mandate && status !== 'hold_failed' && (
+            <Autorisation
+              bookingId={bookingId}
+              maxCents={g.mandate.maxCents || g.budgetCents}
+              acceptedAt={g.mandate.acceptedAt}
+            />
           )}
 
           {/* Le message avant les courses */}
@@ -248,6 +253,66 @@ export default function GroceriesClient({
         }
         confirmLabel="Annuler les courses"
       />
+    </div>
+  )
+}
+
+/**
+ * A25 (MajorD, 08/12) : ce que le foyer a autorisé, en trois lignes toujours
+ * pareilles : ce que nous faisons, ce que nous ne ferons jamais, comment le retirer.
+ */
+function Autorisation({
+  bookingId,
+  maxCents,
+  acceptedAt,
+}: {
+  bookingId: string
+  maxCents: number
+  acceptedAt: string
+}) {
+  const document = useBookingDocument()
+  const le = new Date(acceptedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+  return (
+    <div className="mt-3 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-bold text-navy">Ce que vous avez autorisé le {le}</p>
+        <button
+          type="button"
+          onClick={() =>
+            document.mutate({ id: bookingId, kind: 'debours-mandate', filename: 'mandat-de-debours.pdf' })
+          }
+          disabled={document.isPending}
+          className="text-xs font-semibold text-ink-mid underline underline-offset-2 hover:text-navy disabled:opacity-50"
+        >
+          Lire le mandat (PDF)
+        </button>
+      </div>
+      <ul className="mt-1 space-y-2.5 text-[13px] leading-relaxed text-ink-mid">
+        <li className="flex gap-2.5">
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-mint-ink" aria-hidden />
+          <span>
+            <strong className="block text-navy">Ce que nous faisons</strong>
+            Réserver {euros(maxCents)} au plus sur votre carte 48 h avant la séance, puis prélever le
+            total exact des tickets. Le reste est libéré aussitôt.
+          </span>
+        </li>
+        <li className="flex gap-2.5">
+          <X className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bad-ink)]" aria-hidden />
+          <span>
+            <strong className="block text-navy">Ce que nous ne ferons jamais</strong>
+            Dépasser {euros(maxCents)}, ni prélever un article sans son ticket. Vous avez 48 h pour
+            contester une ligne.
+          </span>
+        </li>
+        <li className="flex gap-2.5">
+          <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-navy" aria-hidden />
+          <span>
+            <strong className="block text-navy">Comment le retirer</strong>
+            « Je préfère faire les courses moi-même », jusqu’à l’heure limite. Rien ne vous est débité
+            pour les courses.
+          </span>
+        </li>
+      </ul>
     </div>
   )
 }

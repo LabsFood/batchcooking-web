@@ -97,6 +97,10 @@ export interface ChefPayoutLine {
   receivedAt: string | null
   paidAt: string | null
   statementId: string | null
+  /** À recevoir depuis plus de 2 jours ouvrés. */
+  late?: boolean
+  /** À recevoir : le dernier jour prévu (2 jours ouvrés après réception). */
+  dueBy?: string | null
 }
 
 export interface ChefPayouts {
@@ -116,6 +120,30 @@ export function useMyPayouts(view: PayoutView, from?: string) {
       if (from) q.set('from', from)
       return apiFetch<ChefPayouts>(`/me/chef/payouts?${q.toString()}`)
     },
+  })
+}
+
+/** Un virement Stripe du compte de versement vers la banque du batch cooker (A23). */
+export interface BankPayout {
+  id: string
+  amountCents: number
+  currency: string
+  status: 'pending' | 'in_transit' | 'paid' | 'failed' | 'canceled'
+  arrivalDate: string
+  createdAt: string
+  failureCode: string | null
+}
+
+/** `GET /me/chef/payouts/bank` — les 10 derniers virements vers la banque, lus chez Stripe. */
+export function useMyBankPayouts() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'payouts', 'bank'],
+    queryFn: () =>
+      apiFetch<{ available: boolean; payouts: BankPayout[] }>('/me/chef/payouts/bank'),
+    // Route absente d'une API plus ancienne : le bloc ne s'affiche pas, sans erreur.
+    retry: false,
   })
 }
 
