@@ -70,7 +70,7 @@ export function chefProfileMessage(error: unknown): string {
     return 'Ce compte n’est pas un compte batch cooker.'
   }
   if (e?.status === 422) {
-    return e.message || 'Une valeur est refusée : vérifiez les champs.'
+    return e.message || 'Une valeur est refusée : vérifiez les champs, puis réessayez.'
   }
-  return e?.message || 'La modification n’a pas été enregistrée.'
+  return e?.message || 'La modification n’a pas été enregistrée. Réessayez dans un instant.'
 }

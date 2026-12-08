@@ -131,7 +131,7 @@ export function useBirthCommunes(nom: string) {
           : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&${champs}&boost=population&limit=8`,
         { signal },
       )
-      if (!res.ok) throw new Error(`geo.api.gouv.fr ${res.status}`)
+      if (!res.ok) throw new Error('La recherche de communes est momentanément indisponible. Réessayez dans un instant.')
       return (
         (await res.json()) as {
           nom: string

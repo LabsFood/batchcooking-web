@@ -85,7 +85,7 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
           expiree
             ? "Votre connexion n'est plus valide. Reconnectez-vous, cela suffit presque toujours."
             : injoignable
-              ? "La requête n'a pas abouti dans le temps imparti. Vérifiez votre connexion, puis réessayez."
+              ? "Le service a mis trop de temps à répondre. Vérifiez votre connexion internet, puis réessayez."
               : me.error instanceof ApiError
                 ? me.error.message
                 : 'Le service est momentanément indisponible.'

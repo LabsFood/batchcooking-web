@@ -11,9 +11,15 @@
 import { useCallback } from 'react'
 import { useAuth } from '@clerk/nextjs'
 
+import { texteRefus, texteStatut } from '@/lib/reason-codes'
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
 
-/** Erreur typée levée sur réponse non-2xx. `status` reflète le code HTTP. */
+/**
+ * Erreur typée levée sur réponse non-2xx. `status` reflète le code HTTP.
+ * `message` est toujours une phrase pour la personne (MajorD, 08/12) : le
+ * message anglais de l'API reste lisible dans `body.message`.
+ */
 export class ApiError extends Error {
   status: number
   body: unknown
@@ -52,7 +58,7 @@ export async function apiFetch<T>(
   { token, method = 'GET', body, signal, timeoutMs = DEFAULT_TIMEOUT_MS }: ApiFetchOptions,
 ): Promise<T> {
   if (!BASE_URL) {
-    throw new ApiError(0, "NEXT_PUBLIC_API_URL n'est pas configurée.")
+    throw new ApiError(0, texteStatut(503))
   }
 
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -81,7 +87,9 @@ export async function apiFetch<T>(
       (cause.name === 'TimeoutError' || minuterie?.aborted === true)
     throw new ApiError(
       0,
-      expire ? "L'API n'a pas répondu à temps." : "Impossible de joindre l'API.",
+      expire
+        ? 'Le service met trop de temps à répondre. Vérifiez votre connexion internet, puis réessayez.'
+        : texteStatut(0),
       cause,
     )
   }
@@ -90,10 +98,7 @@ export async function apiFetch<T>(
   const data = text ? safeJson(text) : null
 
   if (!res.ok) {
-    const message =
-      (data as { message?: string } | null)?.message ??
-      `Requête ${path} échouée (${res.status}).`
-    throw new ApiError(res.status, message, data)
+    throw new ApiError(res.status, texteRefus(res.status, data), data)
   }
 
   return data as T
@@ -138,7 +143,7 @@ export function useApiBlob() {
   const { getToken } = useAuth()
   return useCallback(
     async (path: string): Promise<Blob> => {
-      if (!BASE_URL) throw new ApiError(0, "NEXT_PUBLIC_API_URL n'est pas configurée.")
+      if (!BASE_URL) throw new ApiError(0, texteStatut(503))
       const token = await getToken()
       let res: Response
       try {
@@ -147,11 +152,11 @@ export function useApiBlob() {
           signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
         })
       } catch (cause) {
-        throw new ApiError(0, "Impossible de joindre l'API.", cause)
+        throw new ApiError(0, texteStatut(0), cause)
       }
       if (!res.ok) {
         const data = safeJson(await res.text())
-        throw new ApiError(res.status, `Requête ${path} échouée (${res.status}).`, data)
+        throw new ApiError(res.status, texteRefus(res.status, data), data)
       }
       return res.blob()
     },

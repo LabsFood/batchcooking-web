@@ -62,12 +62,12 @@ export function deletionMessage(error: unknown): string {
     case 'LAST_ADMIN':
       return 'Vous êtes le dernier administrateur : la plateforme n’en aurait plus aucun.'
     case 'CLERK_NOT_CONFIGURED':
-      return 'La suppression des comptes n’est pas configurée sur ce serveur. Écrivez-nous et nous le ferons.'
+      return 'La suppression du compte n’est pas possible en ligne pour le moment. Écrivez-nous et nous la ferons pour vous.'
     case 'CLERK_DELETE_FAILED':
       return 'Le service de connexion a refusé la suppression. Rien n’a été modifié : réessayez dans un instant.'
     default:
       return error instanceof ApiError && error.message
         ? error.message
-        : 'Le compte n’a pas été supprimé.'
+        : 'Le compte n’a pas été supprimé. Réessayez dans un instant.'
   }
 }
