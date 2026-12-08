@@ -45,7 +45,7 @@ export const aFaire = (m: Booking) => aAccepter(m) || reportARepondre(m) || etap
 export const CATALOGUE: StatutConnu[] = [
   { label: 'À accepter', groupe: 'faire', toujours: true },
   { label: 'Report à répondre', groupe: 'faire' },
-  { label: 'Carte à enregistrer', groupe: 'cours' },
+  { label: 'Carte bancaire à enregistrer', groupe: 'cours' },
   { label: 'À régler', groupe: 'cours' },
   { label: 'Confirmée', groupe: 'cours', toujours: true },
   { label: 'Courses en cours', groupe: 'cours', toujours: true },

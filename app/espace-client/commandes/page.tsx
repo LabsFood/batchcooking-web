@@ -81,7 +81,7 @@ const etiquette = (b: Booking) =>
 
 const CATALOGUE: StatutConnu[] = [
   { label: 'À régler', groupe: 'faire', toujours: true },
-  { label: 'Carte à enregistrer', groupe: 'faire' },
+  { label: 'Carte bancaire à enregistrer', groupe: 'faire' },
   { label: 'En attente du batch cooker', groupe: 'cours' },
   { label: 'Confirmée', groupe: 'cours', toujours: true },
   { label: 'Courses en cours', groupe: 'cours' },

@@ -162,7 +162,7 @@ function lignePaiement(b: Booking): string {
   const r = b.request!
   const carte = carteLabel(r.card)
   if (r.paymentMethod === 'cb') {
-    if (!carte) return 'Carte à enregistrer'
+    if (!carte) return 'Carte bancaire à enregistrer'
     if (r.chargedAt) return `${carte}, débitée le ${jourCourt(r.chargedAt)}`
     return `${carte}, débitée à la fin de la session`
   }

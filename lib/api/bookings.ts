@@ -213,7 +213,7 @@ export const PAYMENT_METHOD_LABEL: Record<RequestPaymentMethod, string> = {
 }
 
 export const REQUEST_STATE_LABEL: Record<RequestState, string> = {
-  awaiting_card: 'Carte à enregistrer',
+  awaiting_card: 'Carte bancaire à enregistrer',
   awaiting_chef: 'En attente du batch cooker',
   accepted: 'Acceptée',
   refused: 'Refusée',
