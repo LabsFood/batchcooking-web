@@ -418,11 +418,31 @@ function MonthView({
         <DayLegend
           className="mt-3 justify-center border-t border-[rgba(31,42,55,0.07)] pt-3"
           items={[
-            { tone: 'booked', label: 'Prestation' },
-            { tone: 'pending', label: 'Demande' },
-            { tone: 'blocked', label: 'Créneau bloqué' },
-            { tone: 'free', label: 'Encore libre' },
-            { tone: 'closed', label: 'Fermé' },
+            {
+              tone: 'booked',
+              label: 'Prestation',
+              help: 'Au moins une réservation confirmée par un client ce jour-là.',
+            },
+            {
+              tone: 'pending',
+              label: 'Demande',
+              help: 'Une demande sur-mesure d’un client pour ce jour-là. Rien n’est réservé tant qu’il n’a pas accepté votre offre.',
+            },
+            {
+              tone: 'blocked',
+              label: 'Bloqué par vous',
+              help: 'Vous avez bloqué un moment ce jour-là : aucun client ne peut réserver sur ces heures.',
+            },
+            {
+              tone: 'free',
+              label: 'Encore libre',
+              help: 'Vous travaillez ce jour-là et rien n’est encore réservé ni demandé.',
+            },
+            {
+              tone: 'closed',
+              label: 'Fermé',
+              help: 'Vous ne travaillez pas ce jour-là d’après vos horaires.',
+            },
           ]}
         />
       </Card>

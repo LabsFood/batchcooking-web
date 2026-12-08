@@ -4,6 +4,7 @@ import { DayPicker, type DayPickerProps } from 'react-day-picker'
 import { fr } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
 import { cn } from '@/lib/utils'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Le calendrier de la maison — un seul, partout.
@@ -63,7 +64,8 @@ export function DayLegend({
   items,
   className,
 }: {
-  items: Array<{ tone: keyof typeof DAY_MODIFIERS; label: string }>
+  /** `help` : une info-bulle à côté du libellé, quand il peut prêter à confusion. */
+  items: Array<{ tone: keyof typeof DAY_MODIFIERS; label: string; help?: string }>
   className?: string
 }) {
   return (
@@ -72,6 +74,11 @@ export function DayLegend({
         <li key={i.tone} className="flex items-center gap-1.5 text-xs text-ink-soft">
           <span aria-hidden className={cn('h-2 w-2 rounded-full', LEGEND_DOT[i.tone])} />
           {i.label}
+          {i.help && (
+            <InfoPopover label={`Que veut dire « ${i.label} » ?`} className="-ml-1">
+              {i.help}
+            </InfoPopover>
+          )}
         </li>
       ))}
     </ul>
