@@ -317,8 +317,6 @@ export const REASON_TEXT = {
   // Avance immédiate par l'API de l'URSSAF (bac à sable, production).
   URSSAF_REGISTRATION_REFUSED:
     'L’URSSAF a refusé votre inscription à l’avance immédiate. Vérifiez votre dossier URSSAF dans Mon compte, ou réglez par un autre moyen.',
-  URSSAF_DOSSIER_INVALID:
-    'Une réponse de votre dossier URSSAF ne peut pas être envoyée telle quelle : corrigez-la dans Mon compte.',
   URSSAF_PAYMENT_REQUEST_REFUSED:
     'L’URSSAF a refusé la demande de paiement. Réglez la prestation par un autre moyen ; notre équipe est prévenue.',
   URSSAF_PAYMENT_REQUEST_INVALID:
