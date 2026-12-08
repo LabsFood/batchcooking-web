@@ -65,7 +65,7 @@ export function RecipeSheetDialog({
         title={dish ? `Fiche — ${dish.nom}` : 'Fiche recette'}
         description={
           f
-            ? `${f.portions} portions${reference ? ` · prestation n° ${reference}` : ''}`
+            ? `${f.portions.toLocaleString('fr-FR')} portions${reference ? ` · prestation n° ${reference}` : ''}`
             : undefined
         }
       >
@@ -86,7 +86,7 @@ export function RecipeSheetDialog({
               <div>
                 <h3 className="font-display text-xl font-bold text-navy">{f.dish.name}</h3>
                 <p className="mt-0.5 text-xs text-ink-soft">
-                  {[countryLabel(f.dish.country), `${f.portions} portions`]
+                  {[countryLabel(f.dish.country), `${f.portions.toLocaleString('fr-FR')} portions`]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
@@ -166,7 +166,7 @@ export function RecipeSheetDialog({
                 )}
               </Section>
 
-              <Section titre={`Ingrédients pour ${f.portions} portions`}>
+              <Section titre={`Ingrédients pour ${f.portions.toLocaleString('fr-FR')} portions`}>
                 {f.recipe.ingredients.length === 0 ? (
                   <p className="text-[13px] text-ink-soft">Aucun ingrédient.</p>
                 ) : (
