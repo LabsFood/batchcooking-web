@@ -16,9 +16,10 @@ export function PaymentInvoicesInfo({ side }: { side: Side }) {
     <InfoPopover label="Qu’est-ce que cette facture ?">
       {side === 'client' ? (
         <>
-          Lab’s Food est votre prestataire : la facture est à son nom,
-          TVA comprise, une par paiement (carte, CESU ou avance immédiate). Les factures
-          plus anciennes sont au nom de votre batch cooker.
+          Lab’s Food est votre prestataire : la facture est à son nom, TVA comprise, une
+          par séance, quel que soit le moyen de paiement (carte, CESU ou avance immédiate).
+          Elle est déposée après la séance, et un email vous prévient dès qu’elle est
+          disponible. Les factures plus anciennes sont au nom de votre batch cooker.
         </>
       ) : (
         <>

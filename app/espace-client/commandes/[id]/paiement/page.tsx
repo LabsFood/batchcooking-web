@@ -20,6 +20,7 @@ import {
   Copy,
 } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
+import { reasonText } from '@/lib/reason-codes'
 import {
   CESU_ISSUERS,
   useCardCheckout,
@@ -91,13 +92,16 @@ const MESSAGES: Record<string, string> = {
   CHEF_UNAVAILABLE: 'Ce batch cooker ne peut pas recevoir de paiement pour le moment. Réessayez plus tard.',
   URSSAF_REQUEST_PENDING: 'Votre demande est déjà transmise à l’URSSAF.',
   URSSAF_DOSSIER_MISSING: 'L’avance immédiate demande d’abord votre dossier URSSAF, dans Mon compte.',
-  URSSAF_UNAVAILABLE: 'L’URSSAF ne répond pas pour le moment. Réessayez, ou choisissez un autre moyen.',
+  URSSAF_UNAVAILABLE:
+    'L’URSSAF ne répond pas pour le moment : votre demande est gardée et renvoyée. Vous pouvez aussi choisir un autre moyen.',
 }
 
 const errorText = (error: unknown, fallback: string) => {
   if (!(error instanceof ApiError) || error.status === 0) return fallback
   const code = (error.body as { code?: string } | null)?.code ?? ''
   if (MESSAGES[code]) return MESSAGES[code]
+  const reason = reasonText(error.body)
+  if (reason) return reason
   if (error.status === 503) return 'Le paiement par carte n’est pas encore ouvert. Réessayez plus tard.'
   return fallback
 }
@@ -683,8 +687,12 @@ function Processing({ data }: { data: PaymentOptions }) {
       <h1 className="mt-4 font-display text-2xl font-bold text-navy">Règlement en cours</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-mid">
         Votre demande est enregistrée pour {data.reference}. Elle attend une confirmation — celle de{' '}
-        {data.chef.displayName.split(' ')[0]} pour des titres CESU, celle de l’URSSAF pour une avance immédiate.
-        Rien d’autre à faire : cette page se met à jour toute seule.
+        {data.chef.displayName.split(' ')[0]} pour des titres CESU, celle de l’URSSAF pour une avance immédiate{' '}
+        <InfoPopover label="Quand part la demande à l’URSSAF ?">
+          La demande d’avance immédiate part à l’URSSAF dès que votre facture est établie, après la
+          séance : vous la recevez par email.
+        </InfoPopover>
+        . Rien d’autre à faire : cette page se met à jour toute seule.
       </p>
       <BackLink bookingId={data.bookingId} />
     </Shell>
