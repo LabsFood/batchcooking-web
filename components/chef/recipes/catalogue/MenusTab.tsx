@@ -162,7 +162,18 @@ function MenuCard({ menu, dishes }: { menu: Menu; dishes: Dish[] }) {
               'Les plats de la carte le sont aussi.',
             )
           } else {
-            toast.info(`« ${menu.title} » n’est plus visible`)
+            toast.info(`« ${menu.title} » n’est plus visible`, undefined, {
+              label: 'Annuler',
+              onClick: () =>
+                publish.mutate(
+                  { id: menu.id, publish: true },
+                  {
+                    onSuccess: () =>
+                      toast.success('C’est annulé', `« ${menu.title} » est de nouveau publiée.`),
+                    onError: (e) => toast.error('L’annulation a échoué', apiMessage(e)),
+                  },
+                ),
+            })
           }
         },
         onError: (e) =>

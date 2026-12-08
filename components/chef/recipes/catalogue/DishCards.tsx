@@ -58,7 +58,18 @@ function useDishGestures(dish: Dish, onRefus: (dish: Dish, raison: 'lie' | 'eche
       { id: dish.id, publish: false },
       {
         onSuccess: () =>
-          toast.info(`« ${dish.name} » n’est plus visible`, 'Il reste dans vos plats, en brouillon.'),
+          toast.info(`« ${dish.name} » n’est plus visible`, 'Il reste dans vos plats, en brouillon.', {
+            label: 'Annuler',
+            onClick: () =>
+              publication.mutate(
+                { id: dish.id, publish: true },
+                {
+                  onSuccess: () =>
+                    toast.success('C’est annulé', `« ${dish.name} » est de nouveau publié.`),
+                  onError: (e) => toast.error('L’annulation a échoué', apiMessage(e)),
+                },
+              ),
+          }),
         onError: () => toast.error('La dépublication a échoué'),
       },
     )

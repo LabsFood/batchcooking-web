@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Loader2, Archive, Trash2, X } from 'lucide-react'
 import { useToast } from '@/components/shared/Toaster'
-import { DISH_STATUS_LABEL, useArchiveDishes, type Dish } from '@/lib/api/chef-catalog'
+import {
+  DISH_STATUS_LABEL,
+  useArchiveDishes,
+  useUnarchiveDishes,
+  type Dish,
+} from '@/lib/api/chef-catalog'
 import { apiMessage } from '@/lib/api/messages'
 
 // ── Plats ───────────────────────────────────────────────────────────────────
@@ -135,6 +140,7 @@ export function BarreSelection({
 export function BilanRefus({ bilan, onFermer }: { bilan: Bilan; onFermer: () => void }) {
   const toast = useToast()
   const archivage = useArchiveDishes()
+  const desarchivage = useUnarchiveDishes()
   const [restes, setRestes] = useState(bilan.restes)
   const lies = restes.filter((d) => d.raison === 'lie')
   const nRestes = restes.length
@@ -150,6 +156,19 @@ export function BilanRefus({ bilan, onFermer }: { bilan: Bilan; onFermer: () => 
               ? `« ${cibles.find((d) => d.id === faits[0])?.name ?? ''} » archivé`
               : `${n} plats archivés`,
             'Ils sont rangés tout en bas de la page.',
+            {
+              label: 'Annuler',
+              onClick: () =>
+                desarchivage.mutate(
+                  cibles
+                    .filter((d) => faits.includes(d.id))
+                    .map((d) => ({ id: d.id, publie: d.status === 'published' })),
+                  {
+                    onSuccess: () => toast.success('C’est annulé', 'Les plats sont revenus.'),
+                    onError: (e) => toast.error('L’annulation a échoué', apiMessage(e)),
+                  },
+                ),
+            },
           )
           const reste = restes.filter((d) => !faits.includes(d.id))
           if (reste.length === 0) onFermer()

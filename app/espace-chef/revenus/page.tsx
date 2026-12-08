@@ -15,6 +15,7 @@ import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import { useToast } from '@/components/shared/Toaster'
 import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
+import { VersBanque } from '@/components/chef/paiements/VersBanque'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { apiMessage } from '@/lib/api/messages'
 import { MICRO_ALERT_RATIO, MICRO_CEILING_EUR } from '@/lib/chef/states'
@@ -59,6 +60,8 @@ const ANNEE = new Date().getFullYear()
 const DEBUT_ANNEE = `${ANNEE}-01-01`
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString('fr-FR')} %`
+const jourLong = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const jour = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'
 
@@ -173,6 +176,7 @@ export default function ChefEarningsPage() {
           ) : (
             <TableVersements lignes={lignes} />
           )}
+          <VersBanque />
         </Card>
 
         {/* ── Mes autofactures ─────────────────────────────────────────── */}
@@ -350,13 +354,32 @@ function TableVersements({ lignes }: { lignes: (ChefPayoutLine & { verse: boolea
               </td>
               <td className={`${num} font-semibold text-navy`}>{moneyCents(l.netCents)}</td>
               <td className="px-2 py-2 whitespace-nowrap text-ink-mid">
-                {l.verse ? `Versé le ${jour(l.paidAt)}` : 'À recevoir'}
+                <StatutVersement l={l} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** A23 : où est l'argent de cette ligne, et quand il arrive (la date de la ligne). */
+function StatutVersement({ l }: { l: ChefPayoutLine & { verse: boolean } }) {
+  const [titre, date, retard] = l.verse
+    ? l.method === 'cb'
+      ? ['Sur votre compte Stripe', `depuis le ${jour(l.paidAt)}`, false]
+      : [`Viré le ${jour(l.paidAt)}`, null, false]
+    : l.late
+      ? ['En retard', l.dueBy ? `prévu le ${jourLong(l.dueBy)}` : null, true]
+      : ['À recevoir', l.dueBy ? `au plus tard le ${jourLong(l.dueBy)}` : null, false]
+  return (
+    <>
+      <span className={`block font-semibold ${retard ? 'text-amber-ink' : 'text-navy'}`}>
+        {titre}
+      </span>
+      {date && <span className="block text-[11px] text-ink-soft">{date}</span>}
+    </>
   )
 }
 
