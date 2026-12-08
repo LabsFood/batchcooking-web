@@ -314,6 +314,13 @@ export const REASON_TEXT = {
   BOOKING_NOT_COMPLETED: 'Une prestation se note une fois réalisée.',
   ALREADY_REPLIED: 'Vous avez déjà répondu à cet avis.',
   ALREADY_REPORTED: 'Vous avez déjà signalé cet avis : l’équipe l’examine.',
+  // Avance immédiate par l'API de l'URSSAF (bac à sable, production).
+  URSSAF_REGISTRATION_REFUSED:
+    'L’URSSAF a refusé votre inscription à l’avance immédiate. Vérifiez votre dossier URSSAF dans Mon compte, ou réglez par un autre moyen.',
+  URSSAF_PAYMENT_REQUEST_REFUSED:
+    'L’URSSAF a refusé la demande de paiement. Réglez la prestation par un autre moyen ; notre équipe est prévenue.',
+  URSSAF_PAYMENT_REQUEST_INVALID:
+    'La demande ne peut pas partir à l’URSSAF telle quelle : notre équipe la corrige. Réessayez plus tard, ou réglez par un autre moyen.',
 } as const
 
 /** Les allergènes d'un ingrédient sont exigés (ou « aucun ») : la phrase du dialogue, de la page et de leurs refus. */
