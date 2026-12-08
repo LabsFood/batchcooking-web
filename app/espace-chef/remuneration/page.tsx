@@ -11,7 +11,6 @@ import {
   CreditCard,
   ExternalLink,
   FileCheck2,
-  Info,
   Loader2,
   ShieldCheck,
   Wallet,
@@ -19,6 +18,7 @@ import {
 import ChefPage, { Card } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import ChefLegalForm from '@/components/chef/ChefLegalForm'
+import MoyensAcceptes from '@/components/chef/paiements/MoyensAcceptes'
 import { StripeGuide, StripeProgress, StripeVirementsLigne } from '@/components/chef/StripeOnboarding'
 import { useToast } from '@/components/shared/Toaster'
 import { InfoPopover } from '@/components/shared/InfoPopover'
@@ -28,7 +28,6 @@ import {
   SAP_LABEL,
   statutLabel,
   useSapProfile,
-  useCesuFee,
   useSaveSapProfile,
   useConfirmSepaMandate,
   useSepaMandate,
@@ -54,15 +53,13 @@ import {
    - **le compte Stripe** qui reçoit les virements ;
    - **le mandat SEPA** qui autorise Lab's Food à prélever sa commission. Il
      se signe sur une page Stripe (l'IBAN ne passe jamais par nous) ; au
-     retour, `?mandat=signe&session_id=…` l'active aussitôt. Sans lui, ni le
-     CESU ni l'avance immédiate ne sont proposés aux clients : leur commission
-     ne peut être que prélevée.
+     retour, `?mandat=signe&session_id=…` l'active aussitôt (ancienne
+     facturation seulement : au prix net, la commission est retenue au versement).
 
-   L'avance immédiate URSSAF est en lecture seule parce que c'est l'équipe
-   qui l'instruit. Les titres CESU sont encaissés sur le NAN de Lab's Food
-   (Lab’s Food), qui reverse sa part au batch cooker : il n'a
-   plus de NAN à renseigner, seulement à choisir s'il accepte le CESU, en
-   connaissant les frais de traitement et d'encaissement appliqués.
+   Les moyens de paiement acceptés (`MoyensAcceptes`, MajorD 08/12) : la carte
+   toujours, l'avance immédiate et le CESU au choix du batch cooker. Les titres
+   CESU sont encaissés sur le NAN de Lab's Food, qui reverse sa part : pas de
+   NAN à renseigner, les frais de traitement sont affichés avant de choisir.
    ───────────────────────────────────────────────────────────────────────────── */
 
 const VOIES: { id: SapDeclarationType; titre: string; quoi: string; pour: string }[] = [
@@ -87,13 +84,6 @@ function PayoutMode() {
   const toast = useToast()
   const { user } = useAuth()
   const sap = useSapProfile()
-  const cesuFee = useCesuFee()
-  // « 10 % de frais » quand le taux est connu, sinon « des frais » : la phrase
-  // reste juste même si l'appel échoue.
-  const fraisCesu =
-    cesuFee.data != null
-      ? `${(cesuFee.data.feeBps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % de frais`
-      : 'des frais'
   const save = useSaveSapProfile()
   const stripe = useStripeStatus()
   const lien = useStripeLink()
@@ -180,7 +170,6 @@ function PayoutMode() {
     setBrouillon({
       declarationType: enCoop && !versNova ? 'type_b_cooperative' : 'type_a_nova',
       novaCode: d.novaCode ?? '',
-      acceptsCesu: d.acceptsCesu,
     })
   }
 
@@ -196,7 +185,6 @@ function PayoutMode() {
     }
     const corps: SapInput = {
       declarationType: v.declarationType,
-      acceptsCesu: v.acceptsCesu,
       ...(nova && { novaCode: (v.novaCode ?? '').replace(/\s/g, '').toUpperCase() }),
     }
     save.mutate(corps, {
@@ -296,36 +284,6 @@ function PayoutMode() {
               </>
               )}
 
-              <label className="mt-3 flex cursor-pointer items-start gap-3 border-t border-[rgba(31,42,55,0.08)] pt-3">
-                <input
-                  type="checkbox"
-                  checked={v.acceptsCesu ?? false}
-                  onChange={(e) => setBrouillon({ ...v, acceptsCesu: e.target.checked })}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="text-sm font-semibold text-navy">
-                    J’accepte les titres CESU préfinancés
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
-                    Le badge « CESU accepté » apparaît alors sur votre vitrine,
-                    une fois votre mandat de prélèvement signé. Vos clients
-                    paient Lab’s Food, qui vous reverse votre part.
-                  </span>
-                </span>
-              </label>
-
-              {v.acceptsCesu && (
-                <p className="mt-3 ml-7 flex items-start gap-2 rounded-xl border border-[rgba(154,91,0,0.25)] bg-[rgba(243,156,18,0.08)] px-3 py-2 text-xs leading-relaxed text-[#9A5B00]">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>
-                    En activant les CESU, vous acceptez {fraisCesu} de
-                    traitement et d’encaissement des CESU, calculés sur votre
-                    part après commission. Votre client ne paie jamais plus cher.
-                  </span>
-                </p>
-              )}
-
               <div className="mt-4 flex gap-2">
                 <button
                   onClick={enregistrer}
@@ -381,27 +339,12 @@ function PayoutMode() {
                   </p>
                 </>
               )}
-
-              <dl className="mt-4 space-y-2 border-t border-[rgba(31,42,55,0.08)] pt-4 text-[13px]">
-                <Ligne
-                  label="Titres CESU préfinancés"
-                  value={d?.acceptsCesu ? 'Acceptés' : 'Non acceptés'}
-                />
-                <Ligne
-                  label="Avance immédiate URSSAF"
-                  value={statutLabel(d?.urssafTiersPrestationStatus)}
-                />
-              </dl>
-
-              <p className="mt-3 flex items-start gap-2 text-[12px] leading-relaxed text-ink-soft">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                Les titres CESU sont encaissés par Lab’s Food, qui vous reverse
-                votre part : vous n’avez pas de démarche CRCESU à faire.
-                L’avance immédiate est instruite par l’équipe.
-              </p>
             </>
           )}
         </Card>
+
+        {/* ── Ce que le batch cooker accepte (MajorD, 08/12) ─────────────── */}
+        <MoyensAcceptes />
 
         {/* ── Où vous êtes payé ────────────────────────────────────────── */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

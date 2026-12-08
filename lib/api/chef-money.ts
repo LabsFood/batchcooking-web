@@ -273,6 +273,46 @@ export function useSaveSapProfile() {
   })
 }
 
+/* ── Moyens de paiement acceptés ───────────────────────────────────────────── */
+
+/**
+ * `GET /me/chef-profile/payment-methods` : ce que le batch cooker accepte en plus
+ * de la carte (MajorD, 08/12). La carte est toujours acceptée, dès que le compte
+ * de versement est prêt (`cardReady`). Un client ne voit que les moyens acceptés.
+ */
+export interface ChefPaymentMethods {
+  cardReady: boolean
+  cesuEnabled: boolean
+  immediateAdvanceEnabled: boolean
+}
+
+export function usePaymentMethods() {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'payment-methods'],
+    queryFn: () => apiFetch<ChefPaymentMethods>('/me/chef-profile/payment-methods'),
+    retry: false,
+  })
+}
+
+/** `PATCH /me/chef-profile/payment-methods` : un interrupteur à la fois suffit. */
+export function useSavePaymentMethods() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: (
+      body: Partial<Pick<ChefPaymentMethods, 'cesuEnabled' | 'immediateAdvanceEnabled'>>,
+    ) =>
+      apiFetch<ChefPaymentMethods>('/me/chef-profile/payment-methods', {
+        method: 'PATCH',
+        body,
+      }),
+    onSuccess: (m) => qc.setQueryData([...meKey, 'payment-methods'], m),
+  })
+}
+
 /* ── Encaisser, et se faire prélever ───────────────────────────────────────── */
 
 export interface StripeStatus {
