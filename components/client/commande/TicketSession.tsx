@@ -26,7 +26,7 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
   const jour = b.startsAt ? new Date(b.startsAt) : null
   const horaire = slot(b)
   const temps = duree(b.startsAt, b.endsAt)
-  const formule = b.formule?.name ?? b.serviceOffer?.name ?? null
+  const formule = b.serviceOffer?.name ?? null
   const plats = b.meals?.length ?? b.mealsCount ?? 0
   const r = b.request
   const ttc = euros(b.amountTtc ?? b.priceCents)

@@ -13,4 +13,5 @@ Règles permanentes, à appliquer sans qu'on les redemande. Le détail est dans 
 | Chaque montant affiché détaille HT, taux de TVA et TTC ; le taux vient des données, jamais codé en dur. | — |
 | Jamais de commit, push ou PR sans le demander ; jamais de fusion sans l'accord explicite de MajorD pour cette PR. Commits au nom de MajorD, sans mention de Claude. Branches `feat/` `fix/` `chore/` `docs/` `refactor/`. | — |
 | Tout changement d'écran : maquettes avant/après dans le vrai thème, et accord avant de coder. | `docs/ui-ux-guidelines.md` |
+| Cartes en liste : **5 éléments au plus**. Au-delà, « Autres » vers la page de détail, ou pagination par 5 si la carte est le détail. Jamais de défilement sans fin. | `docs/ui-ux-guidelines.md` (§ 3) |
 | Info-bulles : toute explication ou situation qui peut prêter à confusion (légende, code couleur, statut, badge, icône, terme peu courant, action désactivée) a son info-bulle, une phrase simple en français. Bouton ⓘ, ouvert au clic ou au toucher, jamais au survol seul. Elles figurent aussi dans les maquettes. | `components/shared/InfoPopover.tsx` |

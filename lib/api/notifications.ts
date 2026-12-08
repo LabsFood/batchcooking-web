@@ -85,6 +85,8 @@ const TITRES: Record<string, string> = {
   'booking.cancelled': 'Une session est annulée.',
   'booking.withdrawn': 'Votre client s’est rétracté : la prestation est annulée.',
   'booking.meal_replaced': 'Votre client a remplacé un plat (allergie) : revoyez la liste de courses.',
+  // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
+  'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
 }
 
 export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle notification'
@@ -126,6 +128,7 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'review.received': () => '/espace-chef/avis',
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
+  'service_offer.admin_changed': () => '/espace-chef/tarifs',
 }
 
 /**

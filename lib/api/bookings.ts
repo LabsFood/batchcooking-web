@@ -128,7 +128,6 @@ export interface Booking {
     legalIdentity?: import('./contract').ChefLegalIdentity | null
   } | null
   serviceOffer?: { id: string; name: string | null } | null
-  formule?: { id: string; name: string | null } | null
   /** Moyens que ce client peut utiliser avec ce batch cooker. */
   paymentMethods?: string[] | null
   paidCents?: number | null
@@ -329,7 +328,6 @@ export function useMyBooking(id: string | undefined) {
 export interface NewBooking {
   serviceOfferId: string
   startsAt: string
-  formuleId?: string
   persons?: number
   addressLine?: string
   addressCity?: string
