@@ -122,7 +122,7 @@ export interface ChefApplication {
   company?: {
     legalForm?: string
     siret?: string | null
-    sap?: { path?: string; declarationNumber?: string | null }
+    sap?: { path?: string; declarationNumber?: string | null; cooperativeName?: string | null }
   }
 }
 

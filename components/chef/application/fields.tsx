@@ -117,7 +117,7 @@ export function RadioCard({
   value: string
   checked: boolean
   onChange: (value: string) => void
-  title: string
+  title: ReactNode
   description?: string
   children?: ReactNode
 }) {

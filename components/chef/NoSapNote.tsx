@@ -1,17 +1,16 @@
-import Link from 'next/link'
 import { AlertCircle } from 'lucide-react'
 import { Note } from '@/components/chef/application/fields'
-import { NO_SAP_CONTACT_LABEL, NO_SAP_CONTACT_SUFFIX, NO_SAP_MESSAGE } from '@/lib/chef/application'
+import { NO_SAP_CONTACT_EMAIL, NO_SAP_MESSAGE } from '@/lib/chef/application'
 
-/** Pas de déclaration SAP à son nom : pas d'embarquement, mais l'équipe accompagne. */
+/** Ni déclaration SAP, ni coopérative : pas d'embarquement, l'adresse de contact en clair. */
 export function NoSapNote() {
   return (
     <Note tone="amber" icon={<AlertCircle className="h-4 w-4" />}>
-      {NO_SAP_MESSAGE}{' '}
-      <Link href="/contact" className="font-semibold underline underline-offset-2">
-        {NO_SAP_CONTACT_LABEL}
-      </Link>
-      {NO_SAP_CONTACT_SUFFIX}
+      {NO_SAP_MESSAGE} Écrivez-nous à{' '}
+      <a href={`mailto:${NO_SAP_CONTACT_EMAIL}`} className="font-semibold underline underline-offset-2">
+        {NO_SAP_CONTACT_EMAIL}
+      </a>{' '}
+      : nous vous expliquons comment l’obtenir.
     </Note>
   )
 }

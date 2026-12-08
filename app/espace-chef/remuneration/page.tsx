@@ -21,6 +21,7 @@ import ApprovalGate from '@/components/chef/ApprovalGate'
 import ChefLegalForm from '@/components/chef/ChefLegalForm'
 import { StripeGuide, StripeProgress, StripeVirementsLigne } from '@/components/chef/StripeOnboarding'
 import { useToast } from '@/components/shared/Toaster'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 import { apiMessage } from '@/lib/api/messages'
 import { useAuth } from '@/lib/auth-context'
 import {
@@ -172,10 +173,12 @@ function PayoutMode() {
   const [brouillon, setBrouillon] = useState<SapInput | null>(null)
   const v = brouillon
 
-  const ouvrir = () => {
+  const enCoop = d?.declarationType === 'type_b_cooperative'
+  /** `versNova` : « J’ai reçu ma propre déclaration », la coopérative cède la place au NOVA. */
+  const ouvrir = (versNova = false) => {
     if (!d) return
     setBrouillon({
-      declarationType: 'type_a_nova',
+      declarationType: enCoop && !versNova ? 'type_b_cooperative' : 'type_a_nova',
       novaCode: d.novaCode ?? '',
       acceptsCesu: d.acceptsCesu,
     })
@@ -183,10 +186,18 @@ function PayoutMode() {
 
   function enregistrer() {
     if (!v) return
+    const nova = v.declarationType === 'type_a_nova'
+    if (nova && !/^SAP\d{9}$/i.test((v.novaCode ?? '').replace(/\s/g, ''))) {
+      toast.error(
+        'Numéro NOVA incomplet',
+        'Il s’écrit SAP suivi des 9 chiffres du SIREN, par exemple SAP123456789.',
+      )
+      return
+    }
     const corps: SapInput = {
-      declarationType: 'type_a_nova',
+      declarationType: v.declarationType,
       acceptsCesu: v.acceptsCesu,
-      novaCode: v.novaCode?.trim() || null,
+      ...(nova && { novaCode: (v.novaCode ?? '').replace(/\s/g, '').toUpperCase() }),
     }
     save.mutate(corps, {
       onSuccess: () => {
@@ -210,7 +221,7 @@ function PayoutMode() {
           title="Ma déclaration SAP"
           action={
             d && !v ? (
-              <button onClick={ouvrir} className="btn btn-outline text-xs">
+              <button onClick={() => ouvrir()} className="btn btn-outline text-xs">
                 Modifier
               </button>
             ) : undefined
@@ -222,6 +233,13 @@ function PayoutMode() {
             <p className="text-[13px] text-ink-soft">{apiMessage(sap.error)}</p>
           ) : v ? (
             <>
+              {v.declarationType === 'type_b_cooperative' ? (
+                <p className="text-sm font-semibold text-navy">
+                  {SAP_LABEL.type_b_cooperative}
+                  {d?.cooperativeName ? ` : ${d.cooperativeName}` : ''}
+                </p>
+              ) : (
+              <>
               <div className="space-y-2">
                 {VOIES.map((voie) => {
                   const choisie = v.declarationType === voie.id
@@ -263,6 +281,20 @@ function PayoutMode() {
                   className="input-base py-2"
                 />
               </label>
+              {enCoop && (
+                <p className="mt-3 flex items-start gap-2 rounded-xl bg-cream-soft px-3 py-2 text-xs leading-relaxed text-ink-mid">
+                  <FileCheck2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span>
+                    Déposez aussi votre récépissé de déclaration dans{' '}
+                    <Link href="/espace-chef/dossier" className="font-semibold text-navy underline underline-offset-2">
+                      Mes documents
+                    </Link>
+                    . L’équipe le vérifie, puis votre dossier passe à votre propre déclaration.
+                  </span>
+                </p>
+              )}
+              </>
+              )}
 
               <label className="mt-3 flex cursor-pointer items-start gap-3 border-t border-[rgba(31,42,55,0.08)] pt-3">
                 <input
@@ -317,16 +349,38 @@ function PayoutMode() {
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold text-navy">
-                {d?.declarationType === 'type_a_nova'
-                  ? SAP_LABEL.type_a_nova
-                  : 'Déclaration NOVA à renseigner'}
-              </p>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
-                {d?.declarationType === 'type_a_nova' && d.novaCode
-                  ? `Numéro NOVA : ${d.novaCode}`
-                  : 'Renseignez votre numéro NOVA : il sert à vérifier votre dossier.'}
-              </p>
+              {enCoop ? (
+                <>
+                  <p className="flex items-center gap-1 text-sm font-semibold text-navy">
+                    {SAP_LABEL.type_b_cooperative}
+                    {d?.cooperativeName ? ` : ${d.cooperativeName}` : ''}
+                    <InfoPopover label="Que veut dire « couvert par votre coopérative » ?">
+                      Votre coopérative justifie votre déclaration SAP. Si vous obtenez la vôtre,
+                      cliquez sur « J’ai reçu ma propre déclaration ».
+                    </InfoPopover>
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
+                    Votre attestation de coopérative est dans votre dossier. Lab’s Food facture
+                    vos clients et vous verse le prix net, comme pour tous les batch cookers.
+                  </p>
+                  <button onClick={() => ouvrir(true)} className="btn btn-outline mt-3 text-xs">
+                    J’ai reçu ma propre déclaration
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold text-navy">
+                    {d?.declarationType === 'type_a_nova'
+                      ? SAP_LABEL.type_a_nova
+                      : 'Déclaration NOVA à renseigner'}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
+                    {d?.declarationType === 'type_a_nova' && d.novaCode
+                      ? `Numéro NOVA : ${d.novaCode}`
+                      : 'Renseignez votre numéro NOVA : il sert à vérifier votre dossier.'}
+                  </p>
+                </>
+              )}
 
               <dl className="mt-4 space-y-2 border-t border-[rgba(31,42,55,0.08)] pt-4 text-[13px]">
                 <Ligne

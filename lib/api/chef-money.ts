@@ -430,8 +430,9 @@ export const moneyCents = (cents?: number | null) =>
 
 export const SAP_LABEL: Record<SapDeclarationType, string> = {
   type_a_nova: 'Déclaration à mon nom (NOVA)',
-  // Ancienne voie, plus proposée : lue seulement, jusqu'à ce que le batch cooker renseigne son NOVA.
-  type_b_cooperative: 'Déclaration NOVA à renseigner',
+  // Ouverte par la candidature seulement (08/12) : la coopérative justifie la déclaration,
+  // Lab’s Food facture comme pour tous.
+  type_b_cooperative: 'Couvert par votre coopérative',
 }
 
 /** Les statuts que l'API rend, dits en français. Un inconnu passe tel quel. */
