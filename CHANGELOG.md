@@ -1,3 +1,31 @@
+## [1.12.0](https://github.com/LabsFood/batchcooking-web/compare/v1.11.0...v1.12.0) (2026-12-08)
+
+### Features
+
+* **candidature:** option « membre d'une coopérative » à l'étape SAP ([487589f](https://github.com/LabsFood/batchcooking-web/commit/487589f62af9537eab0209e5cb736b937130f81c))
+* **commande:** page de confirmation en ticket (piste B) ([b3c46d6](https://github.com/LabsFood/batchcooking-web/commit/b3c46d6b543c54ab896dc3dcb779a9e67b5c879e))
+* **espaces:** menus latéraux client et batch cooker réorganisés ([8092771](https://github.com/LabsFood/batchcooking-web/commit/80927714d200a8b5052559c15d2af11c64b9ecc8))
+* **espaces:** tarifs en tiroir et dernière étape de réservation repensée ([b352921](https://github.com/LabsFood/batchcooking-web/commit/b352921612803801a12aaf611346eff18117404a))
+* **monaco:** case « fiscalement rattaché à la France » sur le compte client ([b1db527](https://github.com/LabsFood/batchcooking-web/commit/b1db52739d8db5378071ddd9c83cd49fe653fc65))
+* **paiement:** une facture par séance, déposée après la séance ; messages clairs sur les refus de l'URSSAF ([1f386c1](https://github.com/LabsFood/batchcooking-web/commit/1f386c1c9e1c0b9a852677b675b343724f9807c7))
+* **reservation:** étape « Quand et où ? » repensée ([0731fec](https://github.com/LabsFood/batchcooking-web/commit/0731feca585c3eca462a9e2aa44c528c3a97f13e))
+* **reservation:** étape « Vérifier et réserver » alignée sur « Quand et où ? » ([4271e63](https://github.com/LabsFood/batchcooking-web/commit/4271e63ffa37e50dc13ea5a017028485a4a44331))
+* **reservation:** retours de maquette sur « Quand et où ? » et le récapitulatif ([66d0911](https://github.com/LabsFood/batchcooking-web/commit/66d091105724f5e0fc3990e08f3d344fbbe93df1))
+* **vitrine:** carte « Paiements et badges » en récapitulatif, moyens acceptés dans Mode de rémunération ([74b6ea7](https://github.com/LabsFood/batchcooking-web/commit/74b6ea7d993915576b7f9a79973add30d152f125))
+
+### Bug Fixes
+
+* **agenda:** légende simplifiée et info-bulles ([3770896](https://github.com/LabsFood/batchcooking-web/commit/37708965ebe065b53b1004dbadd92bb884f88ccb))
+* **erreurs:** messages clairs en français, sans parler de l'API ([97445be](https://github.com/LabsFood/batchcooking-web/commit/97445be71772e9b3cce314c1478cf6a99e856918))
+* **faq:** plats à manger dans les 3 jours au frigo (Santé publique France) ([464cd46](https://github.com/LabsFood/batchcooking-web/commit/464cd46b23052942d4b66bbbb8d73fe2ef8be206))
+* **faq:** retirer la promesse d'indemnité quand le batch cooker annule ([b665487](https://github.com/LabsFood/batchcooking-web/commit/b665487aafb54571d624b99be098b14ad2084620))
+* **identite:** le type client de l'identité du batch cooker suit l'API (TVA et contact seuls) ([4d054e2](https://github.com/LabsFood/batchcooking-web/commit/4d054e265bcd0c030e6f6169545b464ec71b433a))
+* **paiement:** libellé « Carte bancaire à enregistrer » ([973ab49](https://github.com/LabsFood/batchcooking-web/commit/973ab4907e9a7fa4c3d404e1d97a28cb6df5350a))
+* **paiement:** messages clairs quand l'avance immédiate est refusée ([00c06ad](https://github.com/LabsFood/batchcooking-web/commit/00c06adef9881cec1d68945d30b1da420f3edd08))
+* **paiement:** un seul message URSSAF_DOSSIER_INVALID, celui de develop ([a6dfa5a](https://github.com/LabsFood/batchcooking-web/commit/a6dfa5ab9c9a4fbb02730772be77a9d6166afe6e))
+* **prestation:** retirer la mention du numéro du client avant 48 h ([bf3f116](https://github.com/LabsFood/batchcooking-web/commit/bf3f1169247d219d9bb3bea9a866c065855e2279))
+* **recettes:** retirer la mention du filigrane dans l'info-bulle du PDF ([0d2e144](https://github.com/LabsFood/batchcooking-web/commit/0d2e144c2b867188a63dc7ac1bf1a72938be623b))
+
 ## [1.11.0](https://github.com/LabsFood/batchcooking-web/compare/v1.10.0...v1.11.0) (2026-12-06)
 
 ### Features
