@@ -31,11 +31,11 @@ export const clerkAuthAppearance = {
     // partout cachait « Vérifiez votre messagerie » : on ne savait pas qu'un
     // lien ou un code venait d'être envoyé.
     footer: 'hidden',
-    // Pas de boutons sociaux : l'instance n'utilise que email + mot de passe.
-    socialButtons: 'hidden',
-    dividerRow: 'hidden',
   },
   layout: {
     showOptionalFields: false,
+    // « Continuer avec Google » en toutes lettres, au-dessus du formulaire.
+    socialButtonsVariant: 'blockButton',
+    socialButtonsPlacement: 'top',
   },
 }

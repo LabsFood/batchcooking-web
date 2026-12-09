@@ -826,13 +826,20 @@ body {
   display: none !important;
 }
 
-/* Connexions sociales desactivees : email + mot de passe uniquement.
-   (A desactiver aussi cote dashboard Clerk pour couper les endpoints OAuth.) */
-.cl-socialButtonsRoot,
-.cl-socialButtons,
-.cl-socialButtonsBlockButton,
-.cl-dividerRow {
-  display: none !important;
+/* Connexion avec Google (MajorD, 09/12/2026). Bouton blanc a bord fin, texte
+   marine, en pilule comme le reste : l'ambre reste au seul bouton principal.
+   Apple viendra plus tard (coupe dans le dashboard Clerk en attendant). */
+.cl-socialButtonsBlockButton {
+  border-radius: 9999px !important;
+  border: 1px solid var(--line-strong) !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  min-height: 2.75rem !important;
+}
+
+.cl-socialButtonsBlockButtonText {
+  color: var(--navy) !important;
+  font-weight: 600 !important;
 }
 
 /* Boutons principaux en pilule, comme le reste du design system. */

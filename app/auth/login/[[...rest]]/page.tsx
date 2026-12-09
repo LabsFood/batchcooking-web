@@ -32,12 +32,29 @@ function LoginInner() {
         },
       ]}
       footer={
-        <p>
-          Pas encore de compte ?{' '}
-          <Link href="/auth/register" className="font-semibold text-amber-ink underline-offset-4 hover:underline">
-            Créer mon compte client
-          </Link>
-        </p>
+        <>
+          {/* Une première connexion avec Google crée un compte client. */}
+          <p className="text-xs leading-relaxed text-ink-soft">
+            Une première connexion avec Google crée un compte client et vaut acceptation des{' '}
+            <Link href="/cgu" className="font-semibold text-amber-ink underline-offset-4 hover:underline">
+              CGU
+            </Link>{' '}
+            et de la{' '}
+            <Link
+              href="/confidentialite"
+              className="font-semibold text-amber-ink underline-offset-4 hover:underline"
+            >
+              politique de confidentialité
+            </Link>
+            .
+          </p>
+          <p>
+            Pas encore de compte ?{' '}
+            <Link href="/auth/register" className="font-semibold text-amber-ink underline-offset-4 hover:underline">
+              Créer mon compte client
+            </Link>
+          </p>
+        </>
       }
     >
       <ClerkWidgetGate>

@@ -24,7 +24,7 @@ function RegisterInner() {
   return (
     <AuthLayout
       title="Créez votre compte"
-      lead="Une adresse e-mail et un mot de passe suffisent. Vous réservez ensuite votre première session."
+      lead="Vous réservez ensuite votre première session."
       image={IMAGE}
       asideTitle="Une semaine de repas, cuisinée chez vous."
       points={[
@@ -44,7 +44,7 @@ function RegisterInner() {
       footer={
         <>
           <p className="text-xs leading-relaxed text-ink-soft">
-            En créant un compte, vous acceptez nos{' '}
+            En créant un compte, y compris avec Google, vous acceptez nos{' '}
             <Link href="/cgu" className="font-semibold text-amber-ink underline-offset-4 hover:underline">
               CGU
             </Link>{' '}
@@ -73,11 +73,8 @@ function RegisterInner() {
         </Hint>
       </div>
 
-      <ClerkWidgetGate>
-        <SignUp appearance={clerkAuthAppearance} signInUrl="/auth/login" forceRedirectUrl={next} />
-      </ClerkWidgetGate>
-
-      <div className="mt-4">
+      {/* Au-dessus du widget : « Continuer avec Google » quitte la page. */}
+      <div className="mb-5">
         <RattachementFiscal
           variant="inscription"
           id="inscription-rattachement-fiscal"
@@ -88,6 +85,10 @@ function RegisterInner() {
           }}
         />
       </div>
+
+      <ClerkWidgetGate>
+        <SignUp appearance={clerkAuthAppearance} signInUrl="/auth/login" forceRedirectUrl={next} />
+      </ClerkWidgetGate>
     </AuthLayout>
   )
 }
