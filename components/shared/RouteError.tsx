@@ -1,7 +1,6 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
-import posthog from 'posthog-js'
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { RotateCw } from 'lucide-react'
@@ -10,8 +9,7 @@ import { RotateCw } from 'lucide-react'
  * L'écran d'un rendu cassé dans un espace connecté (le `error.tsx` de la route).
  * La barre latérale reste : on ne perd que la page, et on offre une issue.
  *
- * L'erreur part à Sentry, et à PostHog seulement si le visiteur a accepté la
- * mesure d'audience (sans quoi PostHog n'est pas démarré, cf. lib/analytics.ts).
+ * L'erreur part à Sentry seul : PostHog mesure l'usage, pas les erreurs.
  */
 export default function RouteError({
   error,
@@ -26,7 +24,6 @@ export default function RouteError({
 }) {
   useEffect(() => {
     Sentry.captureException(error)
-    if (posthog.__loaded) posthog.captureException(error)
   }, [error])
 
   return (
