@@ -20,6 +20,7 @@ import { useDiets } from '@/lib/api/referentials'
 import { ReserverAction } from '@/components/menu/ReserverAction'
 import { vitrinePath } from '@/lib/villes'
 import { useRouter } from 'next/navigation'
+import { useHydrated } from '@/lib/use-hydrated'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes des batch cookers.
@@ -54,6 +55,8 @@ export default function MenuClient() {
     diets.find((d) => d.code === code)?.label ?? code
 
   const menus = filters.menus
+  // La période dépend du jour : jamais dans le HTML figé au build (voir useHydrated).
+  const hydrate = useHydrated()
 
   // La période regardée, dite en tête des résultats : « Semaine du 2 au 8
   // novembre », ou « Novembre 2026 » au mois.
@@ -142,7 +145,11 @@ export default function MenuClient() {
               <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h2 className="font-display text-2xl font-bold leading-tight text-navy">
-                    {periode}
+                    {hydrate ? (
+                      periode
+                    ) : (
+                      <span aria-hidden className="inline-block h-7 w-64 max-w-full animate-pulse rounded-md bg-cream-deep align-middle motion-reduce:animate-none" />
+                    )}
                   </h2>
                   <p className="mt-1 text-sm text-ink-mid" aria-live="polite">
                   {filters.isPending
