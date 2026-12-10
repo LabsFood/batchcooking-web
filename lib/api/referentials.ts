@@ -105,9 +105,18 @@ export interface FoundCommune {
   insee: string
   department: string
   region: string
+  /** Le premier code postal de la commune (recherche par nom ou par code postal). */
+  postcode?: string | null
+  /** « Seine-et-Marne » : départage deux communes du même nom. */
+  departmentName?: string | null
+  /** `FR`, ou `MC` pour Monaco. */
+  country?: string
 }
 
-async function communesApi(query: string, signal?: AbortSignal): Promise<FoundCommune[]> {
+/** L'API est-elle configurée ? Sans elle (aperçu local), on lit la base officielle en direct. */
+export const COMMUNES_PAR_API = !!API_URL
+
+export async function communesApi(query: string, signal?: AbortSignal): Promise<FoundCommune[]> {
   const res = await fetch(`${API_URL}/referentials/communes?${query}`, {
     headers: { Accept: 'application/json' },
     signal,
