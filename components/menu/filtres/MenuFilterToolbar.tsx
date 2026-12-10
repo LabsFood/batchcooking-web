@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { CASE, LIGNE_CASE, OUTIL, OUTIL_ACTIF, OUTIL_REPOS } from './styles'
 import { bornes, type MenuFilters } from './etat'
 import { PeriodeCalendrier } from './PeriodeCalendrier'
+import { useHydrated } from '@/lib/use-hydrated'
 
 /**
  * Un bouton de la barre qui déplie un panneau dessous : le calendrier, les
@@ -127,6 +128,8 @@ export function MenuFilterToolbar({
   const { regions } = useRegions([])
   const dietOptions = useDiets([])
 
+  // La semaine dépend du jour : pas dans le HTML figé au build (voir useHydrated).
+  const hydrate = useHydrated()
   const { from, to } = bornes(filters.semaine)
   const periode =
     filters.mode === 'mois'
@@ -146,7 +149,13 @@ export function MenuFilterToolbar({
       <Deroulant
         titre="Choisir la période"
         icon={<CalendarDays className="h-4 w-4 text-amber-deep" aria-hidden />}
-        label={<span className="cap-first">{periode}</span>}
+        label={
+          hydrate ? (
+            <span className="cap-first">{periode}</span>
+          ) : (
+            <span aria-hidden className="inline-block h-4 w-28 animate-pulse rounded-md bg-cream-deep align-middle motion-reduce:animate-none" />
+          )
+        }
       >
         {(fermer) => (
           <div className="w-[19rem]">
