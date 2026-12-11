@@ -35,7 +35,7 @@ export function FormulePicker({
       ) : offres.length === 0 ? (
         <div className="rounded-2xl border border-amber/40 bg-amber-soft/50 p-4">
           <p className="text-[13px] leading-relaxed text-navy">
-            {chefName} n’a pas encore publié ses formules : il n’est pas réservable en ligne.
+            {chefName} n’a pas encore publié ses formules.
           </p>
           <Link href="/espace-client/personnalisation" className="btn btn-outline mt-3 text-xs">
             Faire une demande sur mesure

@@ -46,7 +46,7 @@ const DEMARCHE = [
 ]
 
 export default function MenuClient() {
-  const filters = useMenuFilters()
+  const filters = useMenuFilters(undefined, 'mois')
   const [open, setOpen] = useState<WeekCard | null>(null)
   const [tiroir, setTiroir] = useState(false)
   const router = useRouter()
