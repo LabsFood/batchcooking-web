@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useApiBlob, useApiFetch } from './client'
 import { useMeKey } from './keys'
 import { pushPhoto } from './photos'
@@ -620,6 +620,16 @@ export function useRemoveBookingPhoto() {
 /* ── Déplacer une prestation ───────────────────────────────────────────────── */
 
 /**
+ * Un déplacement change la prestation, ses listes et l'agenda : rien d'autre.
+ * Toute la racine du compte était invalidée, `/me` et la messagerie compris.
+ */
+function invalidateReschedule(qc: QueryClient, meKey: readonly unknown[]) {
+  for (const k of ['bookings', 'booking', 'chef-bookings', 'chef-booking', 'agenda']) {
+    void qc.invalidateQueries({ queryKey: [...meKey, k] })
+  }
+}
+
+/**
  * Une prestation confirmée se déplace quand un côté propose et l'autre
  * confirme. Rien ne bouge dans les 48 dernières heures — ni l'horaire actuel,
  * ni le nouveau. Sans réponse, la prestation garde son heure.
@@ -635,7 +645,7 @@ export function useProposeReschedule(side: 'client' | 'chef') {
         method: 'POST',
         body: { startsAt },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => invalidateReschedule(qc, meKey),
   })
 }
 
@@ -657,7 +667,7 @@ export function useAnswerReschedule(side: 'client' | 'chef') {
         method: 'PATCH',
         body: { decision },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => invalidateReschedule(qc, meKey),
   })
 }
 

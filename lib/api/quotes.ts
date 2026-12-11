@@ -182,9 +182,9 @@ export interface PricingRules {
 /** Le taux en vigueur, réglé par l'équipe. Sert à afficher le calcul en direct. */
 export function usePricingRules() {
   const apiFetch = useApiFetch()
-  const me = useMeKey()
   return useQuery({
-    queryKey: [...me, 'pricing-rules'],
+    // Même clé que `usePricingRules` de `bookings.ts` : une seule lecture pour la même route.
+    queryKey: ['pricing-rules'],
     queryFn: () => apiFetch<PricingRules>('/pricing-rules'),
     staleTime: 5 * 60 * 1000,
   })

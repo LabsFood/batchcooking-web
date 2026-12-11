@@ -21,6 +21,7 @@ import {
 } from '@tanstack/react-query'
 import { ApiError, useApiFetch } from './client'
 import { useMeKey } from './keys'
+import { isMessagingSocketLive } from './socket-state'
 
 // ── Types (miroir de `LF-BackEnd/apps/src/modules/messaging/messaging.types.ts`) ──
 
@@ -158,7 +159,8 @@ export function useUnreadCount() {
     select: (data) => data.total,
     staleTime: 30 * 1000,
     // Si le WebSocket est coupé (réseau d'entreprise, proxy), la pastille suit quand même.
-    refetchInterval: 60 * 1000,
+    // Ouvert, il pousse chaque message : relire chaque minute ne servirait à rien.
+    refetchInterval: () => (isMessagingSocketLive() ? false : 60 * 1000),
   })
 }
 

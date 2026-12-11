@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
+import { useMeKey } from './keys'
 import { AVATAR_MAX_SIDE, PHOTO_MAX_SIDE, optimizePhoto } from './optimize-photo'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -197,6 +198,7 @@ export const AVATAR_MUTATION = ['avatar'] as const
 export function useUploadAvatar() {
   const apiFetch = useApiFetch()
   const qc = useQueryClient()
+  const meKey = useMeKey()
 
   return useMutation({
     mutationKey: AVATAR_MUTATION,
@@ -234,17 +236,19 @@ export function useUploadAvatar() {
         body: { uploadId: ticket.uploadId, contentType: file.type },
       })
     },
-    // La photo vit sur `/me` : c'est toute la racine du compte qui change.
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
+    // La photo vit sur `/me`, et seulement là : `exact`, sinon tout l'espace
+    // (réservations, messagerie, notifications…) était relu avec elle.
+    onSuccess: () => qc.invalidateQueries({ queryKey: meKey, exact: true }),
   })
 }
 
 export function useRemoveAvatar() {
   const apiFetch = useApiFetch()
   const qc = useQueryClient()
+  const meKey = useMeKey()
   return useMutation({
     mutationKey: AVATAR_MUTATION,
     mutationFn: () => apiFetch<AvatarResponse>('/me/avatar', { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: meKey, exact: true }),
   })
 }
