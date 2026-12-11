@@ -58,6 +58,10 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse (`etapes.ts` et `Etapes.tsx`).
 
+## Suivi (erreurs, usage, KPI)
+
+Sentry pour les erreurs, PostHog pour l'usage : qui fait quoi, événements suivis, KPI et routine dans [`LF-BackEnd/docs/suivi-technique.md`](../LF-BackEnd/docs/suivi-technique.md).
+
 ## Guidelines UI/UX
 
 Toute modification d'ecran suit [`docs/ui-ux-guidelines.md`](docs/ui-ux-guidelines.md) :
