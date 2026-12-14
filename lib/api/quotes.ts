@@ -68,6 +68,10 @@ export interface QuoteOffer {
   status: OfferStatus
   clientPriceCents: number
   afterTaxCreditCents: number
+  /** HT, taux et montant de TVA du prix client. `null` sur une offre antérieure au 14/12, absents d'une API plus ancienne. */
+  htCents?: number | null
+  vatRateBps?: number | null
+  vatCents?: number | null
   /** Côté batch cooker uniquement. */
   netCents?: number
   commissionBps?: number
@@ -101,6 +105,8 @@ export interface Quote {
   /** Côté batch cooker, `line` reste `null` tant que l'offre n'est pas acceptée. */
   address: { line: string | null; city: string | null; postalCode: string | null }
   budgetCents: number | null
+  /** Offre libre : le batch cooker l'a proposée, le client n'avait rien demandé. Absent d'une API antérieure au 14/12. */
+  proposedByChef?: boolean
   /** Absent côté client. Nom abrégé et coordonnées masquées avant acceptation. */
   client?: { id: string; name: string; email: string | null; phone: string | null }
   chef: {
@@ -142,6 +148,23 @@ export interface ExpressDishInput {
   allergens?: string[]
 }
 
+/**
+ * Une offre libre (14/12) : le batch cooker écrit ce qu'un client écrit dans une
+ * demande, sans régimes ni adresse (celle du profil du client), et la chiffre
+ * dans le même envoi.
+ */
+export interface CreateFreeOfferInput
+  extends Omit<CreateOfferInput, 'proposedDate' | 'proposedTimeSlot'> {
+  clientId: string
+  title: string
+  desiredDate: string
+  timeSlot: TimeSlot
+  persons: number
+  mealsCount: number
+  cuisine: string
+  brief: string
+}
+
 export interface CreateOfferInput {
   netCents: number
   validityDays?: number
@@ -175,6 +198,8 @@ export interface ExpressDish {
 export interface PricingRules {
   commissionBps: number
   taxCreditBps: number
+  /** TVA que le vendeur facture au foyer (10 % en « prix net »). Absente d'une API plus ancienne : 0. */
+  saleVatRateBps?: number
 }
 
 // ── Règles de prix ──
@@ -196,10 +221,17 @@ export function usePricingRules() {
  * le montant qui fait foi est celui que l'API renvoie avec l'offre.
  */
 export function previewOffer(netCents: number, rules: PricingRules) {
-  const clientPriceCents = Math.round((netCents * 10_000) / (10_000 - rules.commissionBps))
+  const vatRateBps = rules.saleVatRateBps ?? 0
+  const htCents = Math.round((netCents * 10_000) / (10_000 - rules.commissionBps))
+  const clientPriceCents = Math.round((htCents * (10_000 + vatRateBps)) / 10_000)
   return {
+    htCents,
+    vatRateBps,
+    vatCents: clientPriceCents - htCents,
+    /** Prix TTC : ce que paie le client. */
     clientPriceCents,
-    commissionCents: clientPriceCents - netCents,
+    /** La part de Lab’s Food, hors taxes. */
+    commissionCents: htCents - netCents,
     afterTaxCreditCents: Math.round((clientPriceCents * (10_000 - rules.taxCreditBps)) / 10_000),
   }
 }
@@ -305,6 +337,16 @@ export function useSendOffer() {
   return useMutation({
     mutationFn: ({ quoteId, ...input }: CreateOfferInput & { quoteId: string }) =>
       apiFetch<Quote>(`/me/chef/quotes/${quoteId}/offers`, { method: 'POST', body: input }),
+    onSettled: refresh,
+  })
+}
+
+export function useSendFreeOffer() {
+  const apiFetch = useApiFetch()
+  const refresh = useRefreshQuotes('chef-quotes')
+  return useMutation({
+    mutationFn: (input: CreateFreeOfferInput) =>
+      apiFetch<Quote>('/me/chef/quotes', { method: 'POST', body: input }),
     onSettled: refresh,
   })
 }
