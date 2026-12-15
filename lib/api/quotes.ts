@@ -13,6 +13,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
+import { track } from '@/lib/analytics'
 import { useMeKey } from './keys'
 
 // ── Types (miroir de `LF-BackEnd/apps/src/modules/quotes/quote.views.ts`) ──
@@ -292,6 +293,9 @@ export function useAcceptOffer() {
         method: 'POST',
         body: consents ? { consents } : {},
       }),
+    // L'acceptation crée la prestation : même événement que le formulaire de
+    // réservation, pour que le tunnel compte toutes les réservations.
+    onSuccess: () => track('booking_requested', { origine: 'offre' }),
     // Une offre échue ou déjà traitée : la liste affichée n'est plus la bonne.
     onSettled: refresh,
   })

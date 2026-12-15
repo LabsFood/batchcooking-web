@@ -320,7 +320,7 @@ function ReservationFlow() {
       },
       {
         onSuccess: (b) => {
-          track('booking_requested', { persons, meals: selectedMeals.length, extraMeals, moyen })
+          track('booking_requested', { origine: 'formulaire', persons, meals: selectedMeals.length, extraMeals, moyen })
           enregistrerCarte(b.id)
         },
         onError: (e) => {

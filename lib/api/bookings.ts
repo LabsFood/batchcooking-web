@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useApiBlob, useApiFetch } from './client'
+import { track } from '@/lib/analytics'
 import { useMeKey } from './keys'
 import { pushPhoto } from './photos'
 import type { Reheating } from './chef-catalog'
@@ -724,7 +725,11 @@ export function useAnswerProposal() {
         method: 'POST',
         body: accept ? (consents ?? {}) : {},
       }),
-    onSuccess: () => invalidateReschedule(qc, meKey),
+    onSuccess: (_data, { accept }) => {
+      // Accepter confirme la session : elle compte comme une réservation dans le tunnel.
+      if (accept) track('booking_requested', { origine: 'proposition' })
+      invalidateReschedule(qc, meKey)
+    },
   })
 }
 
