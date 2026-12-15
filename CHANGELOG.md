@@ -1,3 +1,177 @@
+## [1.13.0](https://github.com/LabsFood/batchcooking-web/compare/v1.12.0...v1.13.0) (2026-12-15)
+
+### Features
+
+* **auth:** connexion avec Google sur l'inscription et la connexion ([c67033e](https://github.com/LabsFood/batchcooking-web/commit/c67033eb795b8868ca74b81a8be03c30665d9954))
+* **confiance:** paiement rassurant, versements datés, « Annuler » après une action ([#158](https://github.com/LabsFood/batchcooking-web/issues/158)) ([8bcb6a5](https://github.com/LabsFood/batchcooking-web/commit/8bcb6a542f0a8bd4ec14c3f7e59c9ff0f5663fe6))
+* **messagerie:** la photo et le nom ouvrent la vitrine du batch cooker ([8b3f02c](https://github.com/LabsFood/batchcooking-web/commit/8b3f02ca6d02bd80fa3adee4c1d5eef054cdcc54))
+* **offres:** offre libre du batch cooker ([f3147bd](https://github.com/LabsFood/batchcooking-web/commit/f3147bd80ad6beb2a01574104de8ef23503d43bf))
+* **offres:** suivi complet (demandes, offres, offres libres) et cartes contrastées ([23bf8a6](https://github.com/LabsFood/batchcooking-web/commit/23bf8a6b850b2705fdd53ce927c706d802c73f9a))
+* **sessions:** le client accepte ou refuse la proposition du batch cooker ([8dd3a8b](https://github.com/LabsFood/batchcooking-web/commit/8dd3a8b630b5a16655d3e742483cbbd0d4debf08))
+
+### Bug Fixes
+
+* **agenda:** un jour passé n'affiche plus d'erreur, et page 404 de la marque ([#163](https://github.com/LabsFood/batchcooking-web/issues/163)) ([2311125](https://github.com/LabsFood/batchcooking-web/commit/2311125cec0fadd2baad39c2c5741a3ae17217f9))
+* **api:** ne relire que ce qui a changé ([8096de3](https://github.com/LabsFood/batchcooking-web/commit/8096de3666c223a2de08e7c25f56240adc51049a))
+* **comptes:** suppression = archivage, portions au format français côté batch cooker ([a2062f3](https://github.com/LabsFood/batchcooking-web/commit/a2062f3dc04f7f2b729a5d5a68a6eac2ecb8dfe2))
+* **errors:** erreurs du navigateur vers Sentry seul ([#162](https://github.com/LabsFood/batchcooking-web/issues/162)) ([467a9ab](https://github.com/LabsFood/batchcooking-web/commit/467a9abd3a3d5d867499b0fee9c1d0d4f7eed832))
+* **menu:** liste au mois en cours par défaut, fiche sans « non réservable en ligne » ([64942aa](https://github.com/LabsFood/batchcooking-web/commit/64942aa92df10650b3af47109668f537dd6633b5))
+* **menu:** semaine affichée après hydratation ([#159](https://github.com/LabsFood/batchcooking-web/issues/159)) ([5853631](https://github.com/LabsFood/batchcooking-web/commit/58536314de188cd8d954b14d9f5677bed2557cc7))
+* **notifications:** plus de mention technique au pied des cloches ([#161](https://github.com/LabsFood/batchcooking-web/issues/161)) ([bbf56ca](https://github.com/LabsFood/batchcooking-web/commit/bbf56ca0e313cb219e6037888d1d32a71706774f))
+* **offres:** contour terracotta au survol du choix formule / offre libre ([54d5578](https://github.com/LabsFood/batchcooking-web/commit/54d5578fa442e2fd90d8efcf9cf70dc975133b0b))
+* **session:** récapitulatif sans « TTC » ni « 0,00 € de TVA » en franchise ([#165](https://github.com/LabsFood/batchcooking-web/issues/165)) ([2a6d9e8](https://github.com/LabsFood/batchcooking-web/commit/2a6d9e88ad0a356017875abd17585efc207998ac))
+* **urssaf:** communes de naissance lues via l'API Lab’s Food ([#160](https://github.com/LabsFood/batchcooking-web/issues/160)) ([6b77224](https://github.com/LabsFood/batchcooking-web/commit/6b77224f47c7ca425d127d016ce63f69cda98fdd))
+
+## [1.12.0](https://github.com/LabsFood/batchcooking-web/compare/v1.11.0...v1.12.0) (2026-12-08)
+
+### Features
+
+* **candidature:** option « membre d'une coopérative » à l'étape SAP ([487589f](https://github.com/LabsFood/batchcooking-web/commit/487589f62af9537eab0209e5cb736b937130f81c))
+* **commande:** page de confirmation en ticket (piste B) ([b3c46d6](https://github.com/LabsFood/batchcooking-web/commit/b3c46d6b543c54ab896dc3dcb779a9e67b5c879e))
+* **espaces:** menus latéraux client et batch cooker réorganisés ([8092771](https://github.com/LabsFood/batchcooking-web/commit/80927714d200a8b5052559c15d2af11c64b9ecc8))
+* **espaces:** tarifs en tiroir et dernière étape de réservation repensée ([b352921](https://github.com/LabsFood/batchcooking-web/commit/b352921612803801a12aaf611346eff18117404a))
+* **monaco:** case « fiscalement rattaché à la France » sur le compte client ([b1db527](https://github.com/LabsFood/batchcooking-web/commit/b1db52739d8db5378071ddd9c83cd49fe653fc65))
+* **paiement:** une facture par séance, déposée après la séance ; messages clairs sur les refus de l'URSSAF ([1f386c1](https://github.com/LabsFood/batchcooking-web/commit/1f386c1c9e1c0b9a852677b675b343724f9807c7))
+* **reservation:** étape « Quand et où ? » repensée ([0731fec](https://github.com/LabsFood/batchcooking-web/commit/0731feca585c3eca462a9e2aa44c528c3a97f13e))
+* **reservation:** étape « Vérifier et réserver » alignée sur « Quand et où ? » ([4271e63](https://github.com/LabsFood/batchcooking-web/commit/4271e63ffa37e50dc13ea5a017028485a4a44331))
+* **reservation:** retours de maquette sur « Quand et où ? » et le récapitulatif ([66d0911](https://github.com/LabsFood/batchcooking-web/commit/66d091105724f5e0fc3990e08f3d344fbbe93df1))
+* **vitrine:** carte « Paiements et badges » en récapitulatif, moyens acceptés dans Mode de rémunération ([74b6ea7](https://github.com/LabsFood/batchcooking-web/commit/74b6ea7d993915576b7f9a79973add30d152f125))
+
+### Bug Fixes
+
+* **agenda:** légende simplifiée et info-bulles ([3770896](https://github.com/LabsFood/batchcooking-web/commit/37708965ebe065b53b1004dbadd92bb884f88ccb))
+* **erreurs:** messages clairs en français, sans parler de l'API ([97445be](https://github.com/LabsFood/batchcooking-web/commit/97445be71772e9b3cce314c1478cf6a99e856918))
+* **faq:** plats à manger dans les 3 jours au frigo (Santé publique France) ([464cd46](https://github.com/LabsFood/batchcooking-web/commit/464cd46b23052942d4b66bbbb8d73fe2ef8be206))
+* **faq:** retirer la promesse d'indemnité quand le batch cooker annule ([b665487](https://github.com/LabsFood/batchcooking-web/commit/b665487aafb54571d624b99be098b14ad2084620))
+* **identite:** le type client de l'identité du batch cooker suit l'API (TVA et contact seuls) ([4d054e2](https://github.com/LabsFood/batchcooking-web/commit/4d054e265bcd0c030e6f6169545b464ec71b433a))
+* **paiement:** libellé « Carte bancaire à enregistrer » ([973ab49](https://github.com/LabsFood/batchcooking-web/commit/973ab4907e9a7fa4c3d404e1d97a28cb6df5350a))
+* **paiement:** messages clairs quand l'avance immédiate est refusée ([00c06ad](https://github.com/LabsFood/batchcooking-web/commit/00c06adef9881cec1d68945d30b1da420f3edd08))
+* **paiement:** un seul message URSSAF_DOSSIER_INVALID, celui de develop ([a6dfa5a](https://github.com/LabsFood/batchcooking-web/commit/a6dfa5ab9c9a4fbb02730772be77a9d6166afe6e))
+* **prestation:** retirer la mention du numéro du client avant 48 h ([bf3f116](https://github.com/LabsFood/batchcooking-web/commit/bf3f1169247d219d9bb3bea9a866c065855e2279))
+* **recettes:** retirer la mention du filigrane dans l'info-bulle du PDF ([0d2e144](https://github.com/LabsFood/batchcooking-web/commit/0d2e144c2b867188a63dc7ac1bf1a72938be623b))
+
+## [1.11.0](https://github.com/LabsFood/batchcooking-web/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+### Features
+
+* **espaces:** déroulé de prestation, signalement, agenda cliquable ([d0a9899](https://github.com/LabsFood/batchcooking-web/commit/d0a9899fd1c1105ced31ebbb459a8ed9d2900870))
+* **prestations:** proposer aussi aux clients d'une demande sur-mesure ([1c137fb](https://github.com/LabsFood/batchcooking-web/commit/1c137fb38079bdb5c507c76643ccdd3b6597684c))
+* **prestations:** retours utilisateurs du 06/12 ([adbf75a](https://github.com/LabsFood/batchcooking-web/commit/adbf75ae95c251c8a661c0fc75ed881f54da4aba))
+* **site:** retours du client du 03/12 ([0b374df](https://github.com/LabsFood/batchcooking-web/commit/0b374df47edfa69756ba9265a4b7d24834c60368))
+
+### Bug Fixes
+
+* **dashboards:** ne plus parler d'API ni d'endpoint à l'utilisateur ([65ce67b](https://github.com/LabsFood/batchcooking-web/commit/65ce67b5af84474b11bd720579681cc08a6a74c9))
+* **prestations:** les créneaux s'affichent pour proposer une prestation ([80bcf15](https://github.com/LabsFood/batchcooking-web/commit/80bcf15e29c245b5518028a57b21d8dc51bcead2))
+
+## [1.10.0](https://github.com/LabsFood/batchcooking-web/compare/v1.9.0...v1.10.0) (2026-12-03)
+
+### Features
+
+* **faq:** nouvelle FAQ client, liens vers les guides du blog ([2b2d6bd](https://github.com/LabsFood/batchcooking-web/commit/2b2d6bd2f2f3544ad41221d885192cb888117fe0))
+* **legal:** filigrane mascotte sur les mentions légales et la politique de confidentialité ([#142](https://github.com/LabsFood/batchcooking-web/issues/142)) ([6a76af1](https://github.com/LabsFood/batchcooking-web/commit/6a76af184d9aeebb9fad8990ebdaa057626ea6ed))
+* **menu:** vitrines publiques des batch cookers et pages villes ([b383e37](https://github.com/LabsFood/batchcooking-web/commit/b383e372129750a19912f458876d151772bbfc16))
+
+### Bug Fixes
+
+* **seo:** vraies dates de modification dans le sitemap ([1249c6c](https://github.com/LabsFood/batchcooking-web/commit/1249c6c7b655dcb6537d32eaa4717531a5c1317b))
+
+## [1.9.0](https://github.com/LabsFood/batchcooking-web/compare/v1.8.0...v1.9.0) (2026-12-02)
+
+### Features
+
+* **accueil:** « Comment ça marche » raconté au scroll ([ac2fd81](https://github.com/LabsFood/batchcooking-web/commit/ac2fd813d8fb6e166bce513166991b002b2a6472)), closes [#how-it-works](https://github.com/LabsFood/batchcooking-web/issues/how-it-works)
+* **accueil:** « Composez votre menu » en surimpression sur les Cuisines du monde ([3474988](https://github.com/LabsFood/batchcooking-web/commit/3474988d9a66945c2b6101669ea08cb9e06de209))
+* **accueil:** batch cooking à domicile dans le H1, zones nommées, lien vers les guides ([90324fc](https://github.com/LabsFood/batchcooking-web/commit/90324fc8941fc1c1e2a23e79d82462b1dde1720e))
+* **accueil:** douze avis, et un tiroir « Voir tous les avis » ([864553e](https://github.com/LabsFood/batchcooking-web/commit/864553e21530c074dbd85c7f49a83a952f6bfc4e))
+* **accueil:** l'avantage fiscal joué — 100 € barré au scroll, 50 € restant ([d9e81e0](https://github.com/LabsFood/batchcooking-web/commit/d9e81e0bb25f74716d0753abe0604dba329efc45)), closes [#tax-credit](https://github.com/LabsFood/batchcooking-web/issues/tax-credit)
+* **accueil:** l'étape 4 montre notre batch cooker dans la cuisine d'un client ([a184f2d](https://github.com/LabsFood/batchcooking-web/commit/a184f2d30aa26082688146b19c7a99ed953b122f))
+* **accueil:** la fenêtre Black Friday montre le visuel de la campagne ([017ff76](https://github.com/LabsFood/batchcooking-web/commit/017ff769ab8311b674667ebf96dc03f552ebeb07))
+* **accueil:** les Cuisines du monde défilent seules, en sens inverses ([ddc18e3](https://github.com/LabsFood/batchcooking-web/commit/ddc18e3da4a3a1c16c7303cbe61388b05dee7445))
+* **accueil:** les étapes mobiles en coverflow, à balayer au doigt comme à la souris ([bb84dfe](https://github.com/LabsFood/batchcooking-web/commit/bb84dfe4581fb32dd02c5a45ed4cd2dc2025a6a8))
+* **accueil:** les témoignages en roue, sur maquette du client ([8740e7c](https://github.com/LabsFood/batchcooking-web/commit/8740e7cdeb61f8486a61c5fc82106364a3a63203))
+* **accueil:** retour au design de début novembre, avec les textes récents ([5b6dd46](https://github.com/LabsFood/batchcooking-web/commit/5b6dd46f18df7ec07737d3ab37981a6fdef2419e))
+* **avis:** avis clients vérifiés ([#132](https://github.com/LabsFood/batchcooking-web/issues/132)) ([f9c5b0e](https://github.com/LabsFood/batchcooking-web/commit/f9c5b0ea7763771e7bde04a09e767d1ed31e7f1e)), closes [#avis](https://github.com/LabsFood/batchcooking-web/issues/avis)
+* **brand:** slogan « We create what you love! » et pied de page sans bloc d'accroche ([366eb4c](https://github.com/LabsFood/batchcooking-web/commit/366eb4c9dbd05fbba7c98ca0d86a7927eef06e7b))
+* **chef:** déclaration SAP à son nom (NOVA) pour tous, plus de voie coopérative ([#128](https://github.com/LabsFood/batchcooking-web/issues/128)) ([d8733fe](https://github.com/LabsFood/batchcooking-web/commit/d8733fe4341a53f8c3ed81d7d2aab24fe318aa40))
+* **courses:** liste de courses au fil de l'eau, quantités partielles, réponses du batch cooker et produits de base ([05ce043](https://github.com/LabsFood/batchcooking-web/commit/05ce0436765419f2d33557661f9d347d881f5adc))
+* **courses:** personnes côté client, portions par plat, liste par rayon et version finale ([#134](https://github.com/LabsFood/batchcooking-web/issues/134)) ([beeb40d](https://github.com/LabsFood/batchcooking-web/commit/beeb40dbf16a070a9a9213376bc52022200e17b8))
+* **formules:** afficher le prix de la formule seule, les courses en option à part ([#139](https://github.com/LabsFood/batchcooking-web/issues/139)) ([e7b2057](https://github.com/LabsFood/batchcooking-web/commit/e7b2057d85e31b9cc6f074700e7389a675ac621c))
+* **legal:** afficher l'agrément Services à la Personne (SAP100715036) ([8249126](https://github.com/LabsFood/batchcooking-web/commit/82491266ccb14167c91d47431feafe884b62d357))
+* **monaco:** 98000 accepté, carte bancaire uniquement à Monaco, indicatif au téléphone du client ([77c9d28](https://github.com/LabsFood/batchcooking-web/commit/77c9d28c54fb6c5567431f859665540dc33a81b9))
+* **offres:** lignes compactes et accordéon sur les offres sur-mesure ([#137](https://github.com/LabsFood/batchcooking-web/issues/137)) ([d5290c1](https://github.com/LabsFood/batchcooking-web/commit/d5290c1ea259dae6ed7d56cb2b78076baa0a4829))
+* **offres:** recherche sur les offres sur-mesure ([5842142](https://github.com/LabsFood/batchcooking-web/commit/5842142545cbf1cc4518ed203bd6265e821c883d))
+* **plats:** sélection multiple, suppression groupée et plats archivés ([9ebdfd4](https://github.com/LabsFood/batchcooking-web/commit/9ebdfd47342c92affca84207c1099a4e3166b437))
+* **prestations:** même barre et vue liste côté batch cooker ([#136](https://github.com/LabsFood/batchcooking-web/issues/136)) ([851170c](https://github.com/LabsFood/batchcooking-web/commit/851170c579f1fa832f20503eb2d3ac50533bbb7e))
+* **prestations:** recherche, cartes ou liste, pastilles de statut ([dcb39ac](https://github.com/LabsFood/batchcooking-web/commit/dcb39ac9426631d55ea5d934e796a3d8d03148b8))
+* **recettes:** les propositions en vedette portent un badge « Vedette » ([cc98eb5](https://github.com/LabsFood/batchcooking-web/commit/cc98eb541d49bd3b081f43e34dedb454c58e0a1f))
+* **remuneration:** déposer le RIB de l'entreprise ([#140](https://github.com/LabsFood/batchcooking-web/issues/140)) ([0c8c80e](https://github.com/LabsFood/batchcooking-web/commit/0c8c80edbd90b92414b7bdb3e533e72b19974962)), closes [#rib](https://github.com/LabsFood/batchcooking-web/issues/rib)
+* **remuneration:** guider le batch cooker dans l'inscription Stripe ([f37258f](https://github.com/LabsFood/batchcooking-web/commit/f37258ff8418c4bfa4f39d4ec9578a824c518dfe))
+* **reservation:** prévenir d'un allergène sans bloquer, portions payées ([b2a737d](https://github.com/LabsFood/batchcooking-web/commit/b2a737d8fb6a50fd804868c3a7d457cf5686abc7))
+* **sessions:** recherche, filtre de statut et vue liste sur Mes sessions ([#135](https://github.com/LabsFood/batchcooking-web/issues/135)) ([f894802](https://github.com/LabsFood/batchcooking-web/commit/f894802048d6189513ba2f4b372bfcb2129e1b9f))
+* **tarifs:** personnes et portions comprises, prix du supplément ([2495454](https://github.com/LabsFood/batchcooking-web/commit/24954544403bfbf266e3692be2c5e8ea167d90ff))
+
+### Bug Fixes
+
+* **accueil:** chaque image à sa place dans les étapes et le concept ([a8865c0](https://github.com/LabsFood/batchcooking-web/commit/a8865c05e34083f823b3634e0647b44dcf45848b))
+* **accueil:** des photos d'étape qui disent l'étape ([e9c5316](https://github.com/LabsFood/batchcooking-web/commit/e9c5316240dff2c997d11265e5b3213c609f3a68))
+* **accueil:** la carte remplit son cadre, une gamelle pour l'étape 1 ([2b9dedb](https://github.com/LabsFood/batchcooking-web/commit/2b9dedbc65a9cbc8ae802eaabecef88372f9991e))
+* **accueil:** un chef en tenue pour l'étape 4, l'invitation en blanc pur ([5b0ea99](https://github.com/LabsFood/batchcooking-web/commit/5b0ea993d04370678b44a31d5f937acdb959d856))
+* **attestation:** attestation émise par Lab's Food sous le SAP de la SAS ([#127](https://github.com/LabsFood/batchcooking-web/issues/127)) ([b234b33](https://github.com/LabsFood/batchcooking-web/commit/b234b338951d101c0cd5aa0b7dd6a3df5a151fc2)), closes [LF-BackEnd#130](https://github.com/LabsFood/LF-BackEnd/issues/130)
+* **candidature:** trouver toutes les communes dans les zones d'intervention ([5ea30cf](https://github.com/LabsFood/batchcooking-web/commit/5ea30cf15af49cb7e94b9955bd072d1d4a10fa17))
+* **courses:** incohérences du mandat de débours ([#133](https://github.com/LabsFood/batchcooking-web/issues/133)) ([dc0ea7e](https://github.com/LabsFood/batchcooking-web/commit/dc0ea7e2648d2d527accf11c7cb3eafe502e61df))
+* **courses:** le client qui fait ses courses voit aussi ce qu'on lui apporte ([c87dda1](https://github.com/LabsFood/batchcooking-web/commit/c87dda149fd593ad25c77d63b51fe7fd582efbb4))
+* **espace-chef:** titres de section du menu en ambre ([5f45dff](https://github.com/LabsFood/batchcooking-web/commit/5f45dffdfa787ffc45ee8fa412f4f7cdae8d569a))
+* **footer:** garder l'espacement d'origine du pied de page ([3be7841](https://github.com/LabsFood/batchcooking-web/commit/3be784150f9decaab27a7cd89bcadd49fb6506c0))
+* **footer:** remettre « Se rétracter » et « Signaler un contenu » ([7f90efa](https://github.com/LabsFood/batchcooking-web/commit/7f90efae03c82bbe81ea47cf4ed6d70041eef794))
+* **messagerie:** ouvrir le fil de la réservation depuis sa page ([b747ebf](https://github.com/LabsFood/batchcooking-web/commit/b747ebf7b5f7025688744dce39dbac2dde6d0893))
+* **paiement:** retirer le justificatif de l'emetteur du checkout CESU ([f892236](https://github.com/LabsFood/batchcooking-web/commit/f8922366dc007dd1cbf9fafa1492d53f250435ee))
+* **profil:** les piments reviennent sur le niveau d'épice ([ffd774a](https://github.com/LabsFood/batchcooking-web/commit/ffd774acbd0e6ac4c4ac7d76078f72530803641d))
+* **reservation:** alerte et récapitulatif relus à l'écran ([a11d518](https://github.com/LabsFood/batchcooking-web/commit/a11d518cb2a77fd909e52aa302abe196a80a13a2))
+* **reservation:** le client ne voit plus les portions de la recette d'un plat ([5268b2e](https://github.com/LabsFood/batchcooking-web/commit/5268b2ecfa6f1403bf6371591d92453117771bb8))
+* **seo:** titles et descriptions de l'audit, réponses de la FAQ dans le HTML, fil d'Ariane ([f5c6f31](https://github.com/LabsFood/batchcooking-web/commit/f5c6f31f15966b2c11d1f4144a2151deeceec19a))
+* **vitrine:** plus de badge « Nouveau », et le rayon du batch cooker à côté de sa ville ([703f8fe](https://github.com/LabsFood/batchcooking-web/commit/703f8fe66d116023a4dc37e30baba8310729ca51))
+
+## [1.8.0](https://github.com/LabsFood/batchcooking-web/compare/v1.7.0...v1.8.0) (2026-11-26)
+
+### Features
+
+* **accueil:** clin d'œil Black Friday, « −50 % tous les jours » ([effb387](https://github.com/LabsFood/batchcooking-web/commit/effb3877897fb15efb356bb502c8cdd266c6755c))
+* **accueil:** refonte de l'accueil, agrément SAP et charte blanc/orange ([#126](https://github.com/LabsFood/batchcooking-web/issues/126)) ([0c6dd92](https://github.com/LabsFood/batchcooking-web/commit/0c6dd920f97ae5ed9bc7b6589b9eb430bc97f3aa)), closes [#how-it-works](https://github.com/LabsFood/batchcooking-web/issues/how-it-works) [#tax-credit](https://github.com/LabsFood/batchcooking-web/issues/tax-credit)
+* **analytics:** événements clés et erreurs vers PostHog (repris de [#72](https://github.com/LabsFood/batchcooking-web/issues/72)) ([#116](https://github.com/LabsFood/batchcooking-web/issues/116)) ([4d6aaa0](https://github.com/LabsFood/batchcooking-web/commit/4d6aaa0a6afe17cacba42c1649024dfc71be3ac8))
+* **analytics:** Google Tag Manager, chargé seulement après consentement ([0bbd0d5](https://github.com/LabsFood/batchcooking-web/commit/0bbd0d508c80e32ef0032c0728c29f8b1c51c7ce))
+* **chef:** fil d'activité de l'IA dans la fenêtre d'import ([#111](https://github.com/LabsFood/batchcooking-web/issues/111)) ([99824c6](https://github.com/LabsFood/batchcooking-web/commit/99824c6e4cb971fb2a5f12853a99d20692c010b9))
+* **chef:** garder plusieurs recettes d'un même import ([#112](https://github.com/LabsFood/batchcooking-web/issues/112)) ([ddfdf39](https://github.com/LabsFood/batchcooking-web/commit/ddfdf398902da2c7b20fffb2afbf143a2cbf2de1))
+* **chef:** import de recettes IA et mesure du temps de saisie ([#110](https://github.com/LabsFood/batchcooking-web/issues/110)) ([1dbd776](https://github.com/LabsFood/batchcooking-web/commit/1dbd7769a9ae2fceb98aaa2817eb27ce27c16ca8))
+* **chef:** revenus au prix net, versements et autofactures ([#123](https://github.com/LabsFood/batchcooking-web/issues/123)) ([bca5ac0](https://github.com/LabsFood/batchcooking-web/commit/bca5ac01df0116f16a59d7d30bae1e20449bbe32))
+* **chef:** sections de la fiche plat en accordéon, avec résumé et alertes une fois repliées ([5ede361](https://github.com/LabsFood/batchcooking-web/commit/5ede361e991c7e33c6597cac8e7813d11f7d7f15))
+* **espace-chef:** « Prête » mis à jour pendant la saisie de la fiche ([89ad56a](https://github.com/LabsFood/batchcooking-web/commit/89ad56aa698cce27e9eeea7dc6150f938476b9e7))
+* **espace-chef:** afficher les recettes proposées par Lab's Food, à accepter ou refuser ([188c565](https://github.com/LabsFood/batchcooking-web/commit/188c56543ebfd5a49f66e24875dff28b453caf08))
+* **onboarding:** steppers horizontaux client et chef ([#117](https://github.com/LabsFood/batchcooking-web/issues/117)) ([34ca09c](https://github.com/LabsFood/batchcooking-web/commit/34ca09c7dcd287053b78265c9c7acad23fc1eedb))
+* **recettes:** « Mes plats » s'affiche aussi en liste, et le choix est retenu ([9be2a9c](https://github.com/LabsFood/batchcooking-web/commit/9be2a9c3f5324821f37cdd4076708432f704ed1d))
+* **recettes:** « Mes plats » se cherche et se filtre par statut ([be00cc9](https://github.com/LabsFood/batchcooking-web/commit/be00cc9ba870bb0e08e7ba068462c37faeab1e6f))
+* **recettes:** la recherche et le filtre de « Mes plats », sans accents ni majuscules ([1326973](https://github.com/LabsFood/batchcooking-web/commit/1326973b84e14b94d27371118da50cbcc41ef3e9))
+* release develop → main (revenus au prix net, « Mes plats ») ([#125](https://github.com/LabsFood/batchcooking-web/issues/125)) ([e7b3ec3](https://github.com/LabsFood/batchcooking-web/commit/e7b3ec3b45a8cd498d1018bdf0c34c37709d2654)), closes [#123](https://github.com/LabsFood/batchcooking-web/issues/123) [#126](https://github.com/LabsFood/batchcooking-web/issues/126) [#how-it-works](https://github.com/LabsFood/batchcooking-web/issues/how-it-works) [#tax-credit](https://github.com/LabsFood/batchcooking-web/issues/tax-credit)
+
+### Bug Fixes
+
+* **courses:** carte de la réservation, attente du compte Stripe du chef ([e183d7d](https://github.com/LabsFood/batchcooking-web/commit/e183d7d30e7175a2eaa2c5a7784574e44d70d6e7))
+* **espace-chef:** marquer le push « Bientôt » dans les réglages de notifications ([5672235](https://github.com/LabsFood/batchcooking-web/commit/5672235326dd11a80acb0aca922d79075b5855d4))
+* **recettes:** « boeuf » trouve « Bœuf bourguignon » dans « Mes plats » ([2e47994](https://github.com/LabsFood/batchcooking-web/commit/2e479949fe1f63d7f5d86ad3cc0b7cb0c94c83a4))
+* **recettes:** « Mes plats » dit ce qui manque à tout plat à compléter, annonce les résultats et montre la copie en cours ([03b21b8](https://github.com/LabsFood/batchcooking-web/commit/03b21b8511670f1af87523ae402ab4677f681b62))
+* **reservation:** le client ne voit plus les mois de saison, et peut proposer ses repas ([a427dfe](https://github.com/LabsFood/batchcooking-web/commit/a427dfe0a8ba61b9ba85441cb621e0ff4c726797))
+* **stripe:** masquer l'inscription Stripe une fois le dossier complet ([#113](https://github.com/LabsFood/batchcooking-web/issues/113)) ([ba2689b](https://github.com/LabsFood/batchcooking-web/commit/ba2689b926732e4229adf9d54ea48b1c76f108e3))
+
+### Performance Improvements
+
+* **home:** afficher le titre du hero sans attendre l'hydratation ([f2f7dd1](https://github.com/LabsFood/batchcooking-web/commit/f2f7dd1e21adde17da42ca39dd95d0b9f6ab0247))
+
+## [1.7.0](https://github.com/LabsFood/batchcooking-web/compare/v1.6.0...v1.7.0) (2026-11-21)
+
+### Features
+
+* **stripe:** créer le compte Stripe du batch cooker à partir d'un jeton de compte ([405f655](https://github.com/LabsFood/batchcooking-web/commit/405f655c94e90b22254b5a6c267c40afda4b6c72))
+
 ## [1.6.0](https://github.com/LabsFood/batchcooking-web/compare/v1.5.0...v1.6.0) (2026-11-21)
 
 ### Features
