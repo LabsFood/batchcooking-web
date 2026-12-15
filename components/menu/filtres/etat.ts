@@ -12,7 +12,7 @@ import {
 /* ── Filtres ───────────────────────────────────────────────────────────────── */
 
 export interface MenuFilters {
-  /** À la semaine (par défaut, et seul mode de l'espace client) ou au mois. */
+  /** Au mois (par défaut là où la période se choisit) ou à la semaine. */
   mode: 'semaine' | 'mois'
   setMode: (v: 'semaine' | 'mois') => void
   /** Le lundi de la semaine regardée, `AAAA-MM-JJ`. */
@@ -45,15 +45,27 @@ export interface MenuFilters {
   reset: () => void
 }
 
-/** `cityPage` : la page ville qui l'appelle, ses batch cookers seulement. */
-export function useMenuFilters(cityPage?: string): MenuFilters {
+/**
+ * `cityPage` : la page ville qui l'appelle, ses batch cookers seulement.
+ * `modeInitial` : `'mois'` ouvre sur tout le mois en cours (MajorD, 11/12),
+ * pour les écrans qui ont le sélecteur de période ; les autres restent à la
+ * semaine, faute de pouvoir en changer.
+ */
+export function useMenuFilters(
+  cityPage?: string,
+  modeInitial: 'semaine' | 'mois' = 'semaine',
+): MenuFilters {
   /* Figées au montage : lire l'horloge pendant le rendu rendrait la liste
      différente à chaque passage, et la semaine choisie sauterait. */
   const [semaines] = useState(() => semainesAVenir())
   const [moisListe] = useState(() => moisAVenir())
-  const [mode, setModeBrut] = useState<'semaine' | 'mois'>('semaine')
+  const [mode, setModeBrut] = useState<'semaine' | 'mois'>(modeInitial)
   const [semaine, setSemaine] = useState(() => semaineParDefaut())
-  const [mois, setMois] = useState(() => moisDe(semaineParDefaut()))
+  /* Au mois, on ouvre sur le mois en cours, même le week-end où la semaine
+     par défaut est déjà celle d'après (et parfois du mois suivant). */
+  const [mois, setMois] = useState(() =>
+    modeInitial === 'mois' ? moisListe[0] : moisDe(semaineParDefaut()),
+  )
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState('all')
   const [diets, setDiets] = useState<string[]>([])

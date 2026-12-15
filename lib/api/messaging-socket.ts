@@ -17,6 +17,7 @@ import { useAuth } from '@clerk/nextjs'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMeKey } from './keys'
 import { upsertMessage, useMessagingKeys, type Message } from './messaging'
+import { setMessagingSocketLive } from './socket-state'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
 
@@ -78,6 +79,7 @@ export function useMessagingSocket(): void {
       switch (event.event) {
         case 'ready':
           retryDelay = RETRY_MIN_MS
+          setMessagingSocketLive(true)
           // Ce qui s'est passé pendant la coupure n'a pas été poussé : on relit.
           void queryClient.invalidateQueries({ queryKey: keys.root })
           break
@@ -127,6 +129,9 @@ export function useMessagingSocket(): void {
       // `onerror` est toujours suivi de `onclose` : la reprise se fait là.
       ws.onclose = () => {
         if (socket === ws) socket = null
+        // Plus rien n'est poussé : la pastille reprend sa relecture périodique.
+        setMessagingSocketLive(false)
+        void queryClient.invalidateQueries({ queryKey: keys.unread })
         scheduleRetry()
       }
     }
@@ -135,6 +140,7 @@ export function useMessagingSocket(): void {
 
     return () => {
       stopped = true
+      setMessagingSocketLive(false)
       clearTimeout(retryTimer)
       if (socket) {
         socket.onclose = null

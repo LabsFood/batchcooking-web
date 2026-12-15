@@ -85,6 +85,11 @@ const TITRES: Record<string, string> = {
   'booking.cancelled': 'Une session est annulée.',
   'booking.withdrawn': 'Votre client s’est rétracté : la prestation est annulée.',
   'booking.meal_replaced': 'Votre client a remplacé un plat (allergie) : revoyez la liste de courses.',
+  // Propositions d'un batch cooker (15/12) : le client répond sous 72 h.
+  'booking.proposed': 'Votre batch cooker vous propose une session : acceptez-la ou refusez-la.',
+  'booking.proposal_accepted': 'Votre client a accepté la session proposée.',
+  'booking.proposal_declined': 'Votre client a refusé la session proposée.',
+  'booking.proposal_expired': 'Une session proposée est restée sans réponse : elle est annulée.',
   // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
   'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
 }
@@ -129,6 +134,9 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
   'service_offer.admin_changed': () => '/espace-chef/tarifs',
+  'booking.proposed': (id) => `/espace-client/commandes/${id}`,
+  'booking.proposal_accepted': (id) => `/espace-chef/prestations?prestation=${id}`,
+  'booking.proposal_declined': (id) => `/espace-chef/prestations?prestation=${id}`,
 }
 
 /**
@@ -140,6 +148,7 @@ const PARTAGES = new Set([
   'groceries.contest_decided',
   'groceries.captured',
   'booking.cancelled',
+  'booking.proposal_expired',
 ])
 
 export const notificationHref = (

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   CalendarOff,
   Check,
+  Clock,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -572,15 +573,34 @@ const DUREES = [120, 180, 240, 300]
  */
 function SlotsCard({ date }: { date: Date }) {
   const [duree, setDuree] = useState(180)
-  const query = useOwnSlots(dayKey(date), dayKey(addDays(date, 1)), duree)
+  // Une journée passée ne se réserve plus : l'API la refuse (422), on ne la demande pas.
+  const passe = dayKey(date) < dayKey(new Date())
+  const query = useOwnSlots(
+    passe ? undefined : dayKey(date),
+    passe ? undefined : dayKey(addDays(date, 1)),
+    duree,
+  )
+  const jourLabel = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+
+  if (passe) {
+    return (
+      <Card title="Ce qu’un client voit">
+        <p className="flex items-start gap-2 rounded-xl bg-cream-soft px-3 py-2.5 text-[12px] leading-relaxed text-ink-mid">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+          <span>
+            Le <strong className="font-semibold text-navy">{jourLabel}</strong> est passé : plus
+            aucun client ne peut le réserver.
+          </span>
+        </p>
+      </Card>
+    )
+  }
 
   return (
     <Card title="Ce qu’un client voit">
       <p className="text-[13px] leading-relaxed text-ink-mid">
         Les créneaux réservables le{' '}
-        <strong className="font-semibold text-navy">
-          {date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
-        </strong>{' '}
+        <strong className="font-semibold text-navy">{jourLabel}</strong>{' '}
         pour une prestation de {durationLabel(duree)}.
       </p>
 

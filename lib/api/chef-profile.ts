@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
+import { APPLICATION_KEY } from './chef-documents'
 import { useMeKey } from './keys'
 import type { ChefProfile, ChefProfilePatch } from './types'
 
@@ -13,8 +14,10 @@ import type { ChefProfile, ChefProfilePatch } from './types'
  * devient pas batch cooker par cet appel — ça passe par
  * `POST /chef-applications`.
  *
- * On invalide toute la racine du compte (`['me', userId]`) : le nom et le
- * téléphone vivent sur `users`, donc `/me` et `/me/profile` changent ensemble.
+ * Le nom et le téléphone vivent sur `users` : `/me` et `/me/profile` changent
+ * ensemble, et eux seuls. Invalider toute la racine du compte relisait aussi
+ * les réservations, la messagerie, les notifications et `/me` à chaque
+ * enregistrement de la vitrine.
  */
 export function useUpdateChefProfile() {
   const apiFetch = useApiFetch()
@@ -25,7 +28,8 @@ export function useUpdateChefProfile() {
     mutationFn: (patch: ChefProfilePatch) =>
       apiFetch<ChefProfile>('/me/chef-profile', { method: 'PATCH', body: patch }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: meKey })
+      qc.invalidateQueries({ queryKey: meKey, exact: true })
+      qc.invalidateQueries({ queryKey: [...meKey, 'profile'], exact: true })
     },
   })
 }
@@ -55,7 +59,9 @@ export function useUpdateChefZones() {
         body: { interventionZones },
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: meKey })
+      // Les zones vivent sur le profil, et sur la candidature tant qu'il n'en a pas.
+      qc.invalidateQueries({ queryKey: [...meKey, 'profile'], exact: true })
+      qc.invalidateQueries({ queryKey: APPLICATION_KEY })
     },
   })
 }

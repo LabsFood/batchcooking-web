@@ -100,6 +100,13 @@ export function prochaineEtape(m: Booking): { texte: string; urgent: boolean } |
     return { texte: limite ? `À accepter avant le ${limite}` : 'À accepter', urgent: true }
   }
   if (reportARepondre(m)) return { texte: 'Accepter ou refuser le report', urgent: true }
+  if (m.proposal?.state === 'awaiting') {
+    const limite = quandCourt(m.proposal.acceptBy)
+    return {
+      texte: limite ? `Le client répond avant le ${limite}` : 'Le client doit répondre',
+      urgent: false,
+    }
+  }
   if (m.reschedule?.status === 'pending') return { texte: 'Un report attend la réponse du client', urgent: false }
   const suite = nextTransition(m)
   if (!suite) return null

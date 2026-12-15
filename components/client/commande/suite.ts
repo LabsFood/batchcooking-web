@@ -204,7 +204,9 @@ function etapesAncienModele(b: Booking): Etape[] {
     titre: LIBELLE[s],
     etat: i < ici ? 'fait' : i === ici ? 'encours' : 'avenir',
     texte:
-      s === 'pending' && i === ici
+      s === 'pending' && i === ici && b.proposal?.state === 'awaiting'
+        ? 'Votre batch cooker vous propose cette session : acceptez-la pour la confirmer. Vous la réglerez après la séance.'
+        : s === 'pending' && i === ici
         ? 'C’est le paiement qui confirme la session. Le créneau est tenu 72 heures.'
         : s === 'cooking' && i === ici && b.arrivedAt
           ? `Votre batch cooker est arrivé à ${hour(b.arrivedAt)}.`

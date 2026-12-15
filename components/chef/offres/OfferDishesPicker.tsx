@@ -47,7 +47,8 @@ export default function OfferDishesPicker({
   value,
   onChange,
 }: {
-  quote: Quote
+  /** Absente pour une offre libre : pas encore de demande, donc pas de plat express plus ancien. */
+  quote?: Pick<Quote, 'offers'>
   value: OfferDishesChoice
   onChange: (next: OfferDishesChoice) => void
 }) {
@@ -64,10 +65,10 @@ export default function OfferDishesPicker({
   // Les plats express déjà écrits pour cette demande, dans une offre précédente.
   const earlierExpress = useMemo(() => {
     const seen = new Map<string, { id: string; name: string }>()
-    for (const offer of quote.offers)
+    for (const offer of quote?.offers ?? [])
       for (const dish of offer.dishes ?? []) if (dish.express) seen.set(dish.id, dish)
     return [...seen.values()]
-  }, [quote.offers])
+  }, [quote?.offers])
 
   const count = countDishes(value, menuDishes)
   const shown = published.filter((d) => d.name.toLowerCase().includes(search.trim().toLowerCase()))

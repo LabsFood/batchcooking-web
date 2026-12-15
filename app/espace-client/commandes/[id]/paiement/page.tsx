@@ -2,7 +2,7 @@
 
 import { Suspense, use, useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -36,6 +36,8 @@ import {
 } from '@/lib/api/payments'
 import { PAYMENT_METHODS } from '@/lib/client/payments'
 import { InfoPopover } from '@/components/shared/InfoPopover'
+import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
+import { useOpenSupport } from '@/lib/api/messaging'
 import MockSettlement from './MockSettlement'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { consentGaps, useBookingConsents, type ContractGap } from '@/lib/api/contract'
@@ -167,11 +169,18 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
   const medium: CesuMedium = 'ecesu'
   const [issuer, setIssuer] = useState<CesuIssuer>('pluxee')
   const [confirming, setConfirming] = useState(false)
-  const [error, setError] = useState<string | null>(
-    data.status === 'failed'
-      ? 'Le dernier règlement n’a pas abouti. Rien n’a été débité : vous pouvez recommencer, avec le moyen de votre choix.'
-      : null,
-  )
+  const [error, setError] = useState<string | null>(null)
+  /** A21 : le dernier règlement a échoué ; l'encart se ferme dès qu'on relance. */
+  const [echec, setEchec] = useState(data.status === 'failed')
+  const router = useRouter()
+  const support = useOpenSupport()
+  const ecrireEquipe = () =>
+    support.mutate(undefined, {
+      onSuccess: (c) => router.push(`/espace-client/messages?c=${c.id}`),
+      onError: () => router.push('/espace-client/messages'),
+    })
+  const versMoyens = () =>
+    document.getElementById('moyens')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   const checkout = useCardCheckout(data.bookingId)
   const declare = useDeclareCesu(data.bookingId)
@@ -216,6 +225,7 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
 
   function payByCard() {
     setError(null)
+    setEchec(false)
     checkout.mutate(remaining, {
       // On quitte le site : le bouton reste verrouillé jusqu'à la redirection.
       onSuccess: (session) => window.location.assign(session.url),
@@ -304,6 +314,19 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
       {cancelled && !error && (
         <Notice>Vous avez quitté la page de paiement. Rien n’a été débité.</Notice>
       )}
+      {echec && (
+        <ArgentEnSecurite
+          espace="client"
+          rassure={`Rien n’a été débité. Votre réservation ${data.reference} reste ouverte.`}
+          raison="Le dernier règlement n’a pas abouti : la banque l’a refusé ou il a été interrompu. Vous pouvez recommencer, avec le moyen de votre choix."
+          actions={[
+            method === 'card'
+              ? { label: 'Réessayer', onClick: payByCard, pending: checkout.isPending }
+              : { label: 'Réessayer', onClick: versMoyens },
+            { label: 'Payer autrement', onClick: versMoyens },
+          ]}
+        />
+      )}
       {error && <Notice tone="error">{error}</Notice>}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -320,7 +343,7 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
               </Link>
             </div>
           ) : (
-            <fieldset>
+            <fieldset id="moyens" className="scroll-mt-24">
               <legend className="mb-1 font-display text-lg font-bold text-navy">
                 Comment souhaitez-vous régler ?
               </legend>
@@ -435,7 +458,20 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
         <aside className="h-fit rounded-3xl bg-navy p-6 text-white lg:col-span-2">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber">Récapitulatif</p>
           <dl className="mt-4 space-y-2 text-sm">
-            <Line label="Prix de la prestation" value={euros(data.amounts.totalCents)} />
+            <Line label="Prix de la prestation TTC" value={euros(data.amounts.totalCents)} />
+            {/* A22 : le détail HT / TVA, taux lu dans la réponse, jamais écrit ici. */}
+            {data.amounts.htCents != null && data.amounts.vatRateBps != null && (
+              <div className="space-y-0.5 pl-3 text-xs text-white/55">
+                <div className="flex justify-between gap-3">
+                  <span>dont prix HT</span>
+                  <span className="tabular-nums">{euros(data.amounts.htCents)}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span>dont TVA à {(data.amounts.vatRateBps / 100).toLocaleString('fr-FR')} %</span>
+                  <span className="tabular-nums">{euros(data.amounts.vatCents ?? 0)}</span>
+                </div>
+              </div>
+            )}
             {data.amounts.paidCents > 0 && (
               <Line label="Déjà réglé" value={`− ${euros(data.amounts.paidCents)}`} accent />
             )}
@@ -465,13 +501,32 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
               une fois vos titres confirmés.
             </p>
           )}
-          <p className="mt-2 text-[12px] leading-relaxed text-white/60">
-            {method === 'urssaf' && chosen
-              ? `L’URSSAF prélèvera ensuite ${euros(chosen.debitedLaterCents ?? 0)} sur le compte de votre rattachement et réglera ${firstName} directement.`
-              : method === 'cesu'
-                ? 'S’il reste un solde, vous le réglerez par carte une fois les titres confirmés.'
-                : `Votre attestation fiscale annuelle vous ouvrira ${euros(data.amounts.taxCreditCents)} de crédit d’impôt sur cette prestation.`}
-          </p>
+          <Suite
+            etapes={
+              method === 'urssaf' && chosen
+                ? [
+                    ['Maintenant', 'rien n’est encaissé sur le site.'],
+                    [
+                      'Ensuite',
+                      `l’URSSAF prélève ${euros(chosen.debitedLaterCents ?? 0)} sur le compte de votre rattachement et règle ${firstName} directement.`,
+                    ],
+                  ]
+                : method === 'cesu'
+                  ? [
+                      ['Maintenant', 'vous déclarez vos titres, rien n’est débité ici.'],
+                      [
+                        'À réception des titres',
+                        'nous confirmons ; s’il reste un solde, vous le réglez par carte.',
+                      ],
+                      ...attestation(data.amounts.taxCreditCents),
+                    ]
+                  : [
+                      ['Maintenant', `${euros(remaining)} débités une seule fois, sur la page sécurisée Stripe.`],
+                      ['Dès le paiement confirmé', 'votre facture est rangée dans votre session.'],
+                      ...attestation(data.amounts.taxCreditCents),
+                    ]
+            }
+          />
 
           {method === 'card' && (
             <button onClick={payByCard} disabled={pending} className="btn btn-amber mt-5 w-full justify-center text-sm disabled:opacity-60">
@@ -516,7 +571,15 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
               </button>
             ))}
 
-          <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-white/50">
+          <button
+            type="button"
+            onClick={ecrireEquipe}
+            disabled={support.isPending}
+            className="mt-3 block w-full text-center text-xs font-semibold text-white/80 underline underline-offset-2 hover:text-white disabled:opacity-50"
+          >
+            Une question avant de payer ? Écrire à l’équipe
+          </button>
+          <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-white/50">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             Paiement par carte sur une page sécurisée Stripe. Aucune donnée de carte ne transite par Lab’s Food.
           </p>
@@ -724,6 +787,38 @@ function Notice({ children, tone }: { children: React.ReactNode; tone?: 'error' 
     >
       {children}
     </p>
+  )
+}
+
+/** L'étape de l'attestation fiscale, quand la prestation ouvre un crédit d'impôt. */
+function attestation(creditCents: number): [string, string][] {
+  if (creditCents <= 0) return []
+  return [
+    [
+      `Début ${new Date().getFullYear() + 1}`,
+      `votre attestation fiscale, avec ${euros(creditCents)} de crédit d’impôt.`,
+    ],
+  ]
+}
+
+/** A22 : ce qui se passe, et quand, pour le moyen choisi. */
+function Suite({ etapes }: { etapes: [string, string][] }) {
+  return (
+    <ol className="mt-4 space-y-1.5 rounded-2xl bg-white/[0.08] px-3.5 py-3">
+      {etapes.map(([quand, quoi], i) => (
+        <li key={quand} className="flex gap-2.5 text-[12.5px] leading-relaxed text-white/85">
+          <span
+            aria-hidden
+            className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-white/15 text-[10px] font-bold"
+          >
+            {i + 1}
+          </span>
+          <span>
+            <strong className="text-white">{quand}</strong> : {quoi}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }
 

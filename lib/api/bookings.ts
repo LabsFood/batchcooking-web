@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useApiBlob, useApiFetch } from './client'
 import { useMeKey } from './keys'
 import { pushPhoto } from './photos'
@@ -151,7 +151,7 @@ export interface Booking {
    * sauf `acknowledged` : le client les a réservés en connaissance de cause.
    */
   allergyConflicts?: { mealId: string; allergens: string[]; acknowledged?: boolean }[]
-  /** Lot 3 : à 72 h du début, les plats ne se modifient plus (`MENU_FROZEN`). Calculé par l'API. */
+  /** Lot 3 : à 72 h du début (24 h après une confirmation tardive, au plus tard 12 h avant), les plats ne se modifient plus (`MENU_FROZEN`). Calculé par l'API. */
   menuFrozen?: boolean
   frozenSince?: string
   /** CGV V1, détail seulement : les cases cochées et la conclusion. */
@@ -183,8 +183,24 @@ export interface Booking {
    * `null` pour une réservation de l'ancien modèle (« le paiement confirme »).
    */
   request?: BookingRequest | null
+  /**
+   * Proposition d'un batch cooker (MajorD, 15/12) : le client l'accepte ou la
+   * refuse avant `acceptBy` (72 h, au plus tard 12 h avant le début). Acceptée,
+   * elle est confirmée et se règle après la séance. `null` sinon.
+   */
+  proposal?: BookingProposal | null
   /** Vue batch cooker (06/12) : son dernier « Signaler un problème », `null` sans. */
   issue?: import('./signalements').BookingIssue | null
+}
+
+export type ProposalState = 'awaiting' | 'accepted' | 'declined' | 'expired'
+
+export interface BookingProposal {
+  state: ProposalState | null
+  acceptBy: string
+  acceptedAt: string | null
+  /** Le batch cooker fait les courses : le mandat de débours est demandé à l'acceptation. */
+  chefShops?: boolean
 }
 
 export type RequestPaymentMethod = 'cb' | 'avance_immediate' | 'cesu'
@@ -219,11 +235,25 @@ export const REQUEST_STATE_LABEL: Record<RequestState, string> = {
   expired: 'Sans réponse',
 }
 
+/** Une proposition du batch cooker (15/12), lue par chaque côté. */
+export const PROPOSAL_STATE_LABEL: Record<
+  Exclude<ProposalState, 'accepted'>,
+  { client: string; chef: string }
+> = {
+  awaiting: { client: 'À accepter', chef: 'Proposée' },
+  declined: { client: 'Refusée', chef: 'Refusée par le client' },
+  expired: { client: 'Sans réponse', chef: 'Sans réponse' },
+}
+
 /** L'étiquette d'une prestation : l'état de la demande tant qu'elle n'est pas acceptée. */
 export function bookingLabel(
-  b: Pick<Booking, 'status' | 'request'>,
+  b: Pick<Booking, 'status' | 'request' | 'proposal'>,
   side: 'client' | 'chef' = 'client',
 ): string {
+  const proposition = b.proposal?.state
+  if (proposition && proposition !== 'accepted' && (b.status === 'pending' || b.status === 'cancelled')) {
+    return PROPOSAL_STATE_LABEL[proposition][side]
+  }
   const state = b.request?.state
   if (state && state !== 'accepted' && (b.status === 'pending' || b.status === 'cancelled')) {
     if (side === 'chef' && state === 'awaiting_chef') return 'À accepter'
@@ -620,6 +650,16 @@ export function useRemoveBookingPhoto() {
 /* ── Déplacer une prestation ───────────────────────────────────────────────── */
 
 /**
+ * Un déplacement change la prestation, ses listes et l'agenda : rien d'autre.
+ * Toute la racine du compte était invalidée, `/me` et la messagerie compris.
+ */
+function invalidateReschedule(qc: QueryClient, meKey: readonly unknown[]) {
+  for (const k of ['bookings', 'booking', 'chef-bookings', 'chef-booking', 'agenda']) {
+    void qc.invalidateQueries({ queryKey: [...meKey, k] })
+  }
+}
+
+/**
  * Une prestation confirmée se déplace quand un côté propose et l'autre
  * confirme. Rien ne bouge dans les 48 dernières heures — ni l'horaire actuel,
  * ni le nouveau. Sans réponse, la prestation garde son heure.
@@ -635,7 +675,7 @@ export function useProposeReschedule(side: 'client' | 'chef') {
         method: 'POST',
         body: { startsAt },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => invalidateReschedule(qc, meKey),
   })
 }
 
@@ -657,7 +697,34 @@ export function useAnswerReschedule(side: 'client' | 'chef') {
         method: 'PATCH',
         body: { decision },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => invalidateReschedule(qc, meKey),
+  })
+}
+
+/**
+ * `POST /me/bookings/{id}/proposal/accept|decline` — répondre à la proposition
+ * d'un batch cooker. Accepter coche les cases du contrat (CGV 5.1) et confirme
+ * la session, réglée après la séance ; refuser l'annule, rien n'est dû.
+ */
+export function useAnswerProposal() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: ({
+      id,
+      accept,
+      consents,
+    }: {
+      id: string
+      accept: boolean
+      consents?: import('./contract').ContractConsents
+    }) =>
+      apiFetch<unknown>(`/me/bookings/${id}/proposal/${accept ? 'accept' : 'decline'}`, {
+        method: 'POST',
+        body: accept ? (consents ?? {}) : {},
+      }),
+    onSuccess: () => invalidateReschedule(qc, meKey),
   })
 }
 

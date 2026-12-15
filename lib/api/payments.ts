@@ -61,6 +61,10 @@ export interface PaymentOptions {
     paidCents: number
     remainingCents: number
     taxCreditCents: number
+    /** Le détail du total, fait comme la facture le fera (taux de la session). */
+    htCents?: number
+    vatCents?: number
+    vatRateBps?: number
     currency: string
   }
   /** Seulement les moyens que le batch cooker accepte. */

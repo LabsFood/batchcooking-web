@@ -89,7 +89,7 @@ export default function RattachementFiscal({
           : 'Je suis fiscalement rattaché à la France'}
         <span className="mt-0.5 block text-xs leading-relaxed text-ink-mid">
           {inscription
-            ? 'Cochez si vous déclarez vos revenus en France : vous aurez droit au crédit d’impôt, à l’avance immédiate et au CESU. Sinon, à Monaco, le paiement se fait par carte.'
+            ? 'Cochez si vous déclarez vos revenus en France : vous aurez droit au crédit d’impôt, à l’avance immédiate et au CESU. Sinon, à Monaco, le paiement se fait par carte. À cocher avant de choisir Google.'
             : 'Je déclare mes revenus en France : j’ai droit au crédit d’impôt, à l’avance immédiate et au CESU. Sans cette case, à Monaco, le paiement se fait par carte.'}
         </span>
       </span>

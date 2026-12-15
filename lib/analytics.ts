@@ -103,8 +103,8 @@ export function startAnalytics(): void {
     api_host: '/ingest',
     ui_host: 'https://eu.posthog.com',
     defaults: '2026-08-30',
-    // Remonte les exceptions et rejets non gérés vers Error Tracking.
-    capture_exceptions: true,
+    // Les erreurs vont à Sentry seul (source maps, alertes) : PostHog mesure l'usage.
+    capture_exceptions: false,
     person_profiles: 'identified_only',
     // Les espaces client et chef affichent adresses, allergies et pièces d'identité.
     disable_session_recording: true,
@@ -164,9 +164,4 @@ export function setAnalyticsUser(userId: string | null): void {
  */
 export function track(event: string, properties?: Record<string, string | number | boolean>): void {
   if (posthog.__loaded) posthog.capture(event, properties)
-}
-
-/** Erreur de rendu vers Error Tracking, si PostHog tourne (consentement donné). */
-export function captureAnalyticsException(error: Error): void {
-  if (posthog.__loaded) posthog.captureException(error)
 }

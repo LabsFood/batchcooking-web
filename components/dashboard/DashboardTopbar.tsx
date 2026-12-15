@@ -87,8 +87,7 @@ export default function DashboardTopbar() {
         // Ce qui demande une action, recalculé à chaque ouverture.
         <AlertBell alerts={alerts} loading={loading}>
           Ces points sont déduits de vos sessions, de vos devis et de votre
-          profil de goûts. Le journal des notifications n’est pas encore
-          disponible.
+          profil de goûts.
         </AlertBell>
       }
     />

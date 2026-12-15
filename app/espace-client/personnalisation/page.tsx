@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import DatePicker from '@/components/shared/DatePicker'
 import { Prix } from '@/components/shared/Prix'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 import OfferDishes from '@/components/shared/OfferDishes'
 import { dayKey } from '@/lib/time'
 import { ApiError } from '@/lib/api/client'
@@ -674,7 +675,9 @@ function RequestCard({ quote }: { quote: Quote }) {
   const open =
     quote.status !== 'accepted' &&
     quote.status !== 'cancelled' &&
-    quote.status !== 'closed'
+    quote.status !== 'closed' &&
+    // Une offre libre en attente se refuse avec son bouton, plus bas : rien à retirer.
+    !(quote.proposedByChef && quote.status === 'quoted')
 
   // L'offre est sous les yeux du client : on le dit au batch cooker, une fois.
   const told = useRef<string | null>(null)
@@ -706,6 +709,16 @@ function RequestCard({ quote }: { quote: Quote }) {
           </span>
           <span className="tabular-nums">{quote.reference}</span>
         </p>
+
+        {quote.proposedByChef && (
+          <p className="mt-2 flex items-center gap-1 text-xs text-ink-mid">
+            Offre proposée par {quote.chef?.displayName ?? 'votre batch cooker'}
+            <InfoPopover label="Pourquoi cette offre ?">
+              Votre batch cooker vous propose cette prestation de lui-même. Vous n’êtes engagé
+              qu’en l’acceptant.
+            </InfoPopover>
+          </p>
+        )}
 
         <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-mid">{quote.brief}</p>
 
@@ -748,6 +761,9 @@ function RequestCard({ quote }: { quote: Quote }) {
         {quote.status === 'submitted' && !quote.chef && (
           <Note>Notre équipe choisit le batch cooker qui vous répondra.</Note>
         )}
+        {quote.status === 'cancelled' && quote.proposedByChef && (
+          <Note>Cette offre n’est plus valable : votre batch cooker l’a retirée, ou elle a expiré.</Note>
+        )}
         {quote.status === 'declined' && (
           <Note>
             Vous avez refusé la dernière offre. Votre batch cooker peut vous en proposer une
@@ -788,8 +804,18 @@ function RequestCard({ quote }: { quote: Quote }) {
               total={centsToEuros(offer.clientPriceCents)}
             />
           </div>
+          {offer.htCents != null && offer.vatRateBps != null && offer.vatCents != null && (
+            <p className="mt-1.5 text-xs tabular-nums text-ink-mid">
+              {centsToEuros(offer.htCents)} HT · TVA{' '}
+              {(offer.vatRateBps / 100).toLocaleString('fr-FR')} %{' '}
+              {centsToEuros(offer.vatCents)} ·{' '}
+              <strong className="font-semibold text-navy">
+                {centsToEuros(offer.clientPriceCents)} TTC
+              </strong>
+            </p>
+          )}
 
-          {(offer.proposedDate || offer.proposedTimeSlot) && (
+          {(offer.proposedDate || offer.proposedTimeSlot || quote.proposedByChef) && (
             <p className="mt-3 text-sm font-semibold cap-first text-navy">
               {dayLabel(offer.proposedDate ?? quote.desiredDate ?? '')}
               {', '}
@@ -939,7 +965,9 @@ function RequestCard({ quote }: { quote: Quote }) {
         <div className="border-t border-[rgba(31,42,55,0.07)] px-5 py-3">
           {confirmCancel ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-              <span className="text-ink-mid">Retirer cette demande ?</span>
+              <span className="text-ink-mid">
+                {quote.proposedByChef ? 'Clore cette proposition ?' : 'Retirer cette demande ?'}
+              </span>
               <button
                 disabled={busy}
                 onClick={() =>
@@ -950,7 +978,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                 }
                 className="font-semibold text-red-700 underline-offset-4 hover:underline disabled:opacity-60"
               >
-                Oui, la retirer
+                {quote.proposedByChef ? 'Oui, la clore' : 'Oui, la retirer'}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
@@ -964,7 +992,8 @@ function RequestCard({ quote }: { quote: Quote }) {
               onClick={() => setConfirmCancel(true)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-red-700"
             >
-              <Trash2 className="h-3 w-3" aria-hidden /> Retirer ma demande
+              <Trash2 className="h-3 w-3" aria-hidden />{' '}
+              {quote.proposedByChef ? 'Clore cette proposition' : 'Retirer ma demande'}
             </button>
           )}
         </div>

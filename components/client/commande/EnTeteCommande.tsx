@@ -65,6 +65,12 @@ function entete(b: Booking): { titre: string; texte?: string; ton: Ton } {
     }
   if (b.status === 'completed') return { titre: 'Session terminée', texte: 'Merci !', ton: 'ok' }
   if (b.status === 'delivered') return { titre: 'Session réalisée', ton: 'ok' }
+  if (b.proposal?.state === 'awaiting' && b.status === 'pending')
+    return {
+      titre: 'Proposition à accepter',
+      texte: `${capitale(chef)} vous propose cette session : rien n’est dû avant votre accord.`,
+      ton: 'attente',
+    }
   if (b.status === 'pending' && !b.request)
     return {
       titre: 'Session à régler',

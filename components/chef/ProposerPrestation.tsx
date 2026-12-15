@@ -18,6 +18,8 @@ import {
 import { useChefQuotes, type QuoteStatus } from '@/lib/api/quotes'
 import { useOpenForQuote } from '@/lib/api/messaging'
 import { comprisLabel, supplementsLabel } from '@/lib/offres/supplements'
+import OffreLibre from '@/components/chef/offres/OffreLibre'
+import { InfoPopover } from '@/components/shared/InfoPopover'
 import { track } from '@/lib/analytics'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -28,9 +30,10 @@ import { track } from '@/lib/analytics'
    chez vous jeudi prochain ? » — et jusqu'ici il fallait demander au client
    d'aller le saisir lui-même.
 
-   Ce n'est pas une réservation imposée : elle naît en attente de paiement, et
-   **c'est le client qui l'accepte en la payant**, dans les 72 heures. Le
-   créneau est tenu pendant ce temps. L'écran le dit, parce qu'un batch cooker
+   Ce n'est pas une réservation imposée : elle naît en attente, et **c'est le
+   client qui l'accepte ou la refuse** (MajorD, 15/12), dans les 72 heures et au
+   plus tard 12 heures avant le début ; acceptée, elle se règle après la séance.
+   Le créneau est tenu pendant ce temps. L'écran le dit, parce qu'un batch cooker
    qui croit avoir bloqué sa journée et voit la prestation disparaître
    trois jours plus tard ne recommencera pas.
 
@@ -38,6 +41,11 @@ import { track } from '@/lib/analytics'
    (03/12) : l'API n'accepte que des gens avec qui une relation existe déjà, une
    prestation ou une conversation. Une demande ouvre le droit à la conversation,
    mais elle ne naît qu'au premier usage : on l'ouvre juste avant d'envoyer.
+
+   Depuis le 14/12, le batch cooker peut aussi partir d'une offre libre
+   (`OffreLibre`) : une demande sur mesure qu'il écrit et chiffre lui-même, que
+   le client accepte comme une offre reçue. La formule reste le parcours
+   ci-dessous, inchangé.
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** Une demande retirée, déclinée ou classée n'ouvre pas de conversation. */
@@ -73,6 +81,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
   const creer = useCreateChefBooking()
 
   const [clientId, setClientId] = useState('')
+  const [mode, setMode] = useState<'formule' | 'libre'>('formule')
   const [offerId, setOfferId] = useState('')
   const [jour, setJour] = useState<Date | undefined>()
   const [debut, setDebut] = useState<string | null>(null)
@@ -151,7 +160,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
           track('chef_booking_proposed', { persons: personnes })
           toast.success(
             'Proposition envoyée',
-            'Votre client la confirme en la payant. Le créneau est tenu 72 heures.',
+            'Votre client l’accepte ou la refuse dans les 72 heures. D’ici là, le créneau lui est réservé.',
           )
           onClose()
         },
@@ -175,8 +184,9 @@ function Formulaire({ onClose }: { onClose: () => void }) {
               Proposer une prestation
             </h2>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
-              Votre client la confirme en la payant, dans les 72 heures. D’ici
-              là, le créneau lui est réservé.
+              {mode === 'libre'
+                ? 'Votre client reçoit l’offre dans ses demandes sur mesure et l’accepte, ou la refuse, avant qu’elle n’expire.'
+                : 'Votre client l’accepte ou la refuse dans les 72 heures, et la règle après la séance. D’ici là, le créneau lui est réservé.'}
             </p>
           </div>
           <button
@@ -211,141 +221,188 @@ function Formulaire({ onClose }: { onClose: () => void }) {
             )}
           </label>
 
-          <label className="block text-sm font-semibold text-navy">
-            Formule
-            <select
-              value={offerId}
-              onChange={(e) => {
-                setOfferId(e.target.value)
-                setDebut(null)
-              }}
-              className="input-base mt-1.5"
+          <div>
+            <div className="mb-1.5 flex items-center gap-1">
+              <p className="text-sm font-semibold text-navy">Partir de</p>
+              <InfoPopover label="Formule ou offre libre ?">
+                Offre libre : vous fixez vous-même le contenu et le prix, comme une demande
+                sur mesure. Une formule reprend la durée et le prix de Mes tarifs.
+              </InfoPopover>
+            </div>
+            <div
+              role="group"
+              aria-label="Partir de"
+              className="grid grid-cols-2 gap-1 rounded-full bg-cream-soft p-1"
             >
-              <option value="">Choisissez une formule</option>
-              {offresActives.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name} — {offerDuration(o.durationMinutes)}, {offerEuros(o.priceCents)}
-                </option>
+              {(
+                [
+                  ['formule', 'Une de mes formules'],
+                  ['libre', 'Offre libre'],
+                ] as const
+              ).map(([valeur, libelle]) => (
+                <button
+                  key={valeur}
+                  type="button"
+                  onClick={() => setMode(valeur)}
+                  aria-pressed={mode === valeur}
+                  // Survol : contour terracotta, comme les autres choix du site.
+                  className={`rounded-full border px-3 py-2 text-[13px] font-semibold transition-colors hover:border-terra focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terra ${
+                    mode === valeur
+                      ? 'border-transparent bg-paper text-navy shadow-sm'
+                      : 'border-transparent text-ink-mid hover:text-navy'
+                  }`}
+                >
+                  {libelle}
+                </button>
               ))}
-            </select>
-            {offresActives.length === 0 && !offres.isPending && (
-              <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
-                Créez d’abord une formule dans Mes tarifs : c’est elle qui donne
-                la durée et le prix.
-              </span>
-            )}
-          </label>
+            </div>
+          </div>
 
-          {offre && (
-            <div>
-              <p className="mb-1.5 text-sm font-semibold text-navy">Quand</p>
-              <DatePicker
-                mode="single"
-                selected={jour}
-                disabled={{ before: aujourdhui }}
-                startMonth={aujourdhui}
-                onSelect={(d: Date | undefined) => {
-                  setJour(d)
-                  setDebut(null)
-                }}
-              />
-              {jour && (
-                <div className="mt-3">
-                  {creneaux.isPending ? (
-                    <p className="text-[13px] text-ink-soft">Recherche des créneaux…</p>
-                  ) : creneaux.isError ? (
-                    <p className="text-[13px] text-red-700">
-                      Vos créneaux n’ont pas pu être lus.{' '}
-                      <button
-                        type="button"
-                        onClick={() => creneaux.refetch()}
-                        className="font-semibold underline"
-                      >
-                        Réessayer
-                      </button>
-                    </p>
-                  ) : creneaux.data?.scheduled === false ? (
-                    <p className="text-[13px] text-ink-soft">
-                      Vous n’avez pas encore d’horaires : posez-les dans votre{' '}
-                      <Link href="/espace-chef/agenda" className="font-semibold underline">
-                        agenda
-                      </Link>
-                      .
-                    </p>
-                  ) : (creneaux.data?.slots ?? []).length === 0 ? (
-                    <p className="text-[13px] text-ink-soft">
-                      Aucun créneau libre ce jour-là pour cette durée.
-                    </p>
-                  ) : (
-                    <SlotPicker
-                      slots={creneaux.data?.slots ?? []}
-                      value={debut}
-                      onSelect={setDebut}
-                    />
+          {mode === 'libre' ? (
+            <OffreLibre
+              clientId={clientId}
+              clientName={clients.find((c) => c.id === clientId)?.nom ?? 'votre client'}
+              onClose={onClose}
+            />
+          ) : (
+            <>
+              <label className="block text-sm font-semibold text-navy">
+                Formule
+                <select
+                  value={offerId}
+                  onChange={(e) => {
+                    setOfferId(e.target.value)
+                    setDebut(null)
+                  }}
+                  className="input-base mt-1.5"
+                >
+                  <option value="">Choisissez une formule</option>
+                  {offresActives.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name} — {offerDuration(o.durationMinutes)}, {offerEuros(o.priceCents)}
+                    </option>
+                  ))}
+                </select>
+                {offresActives.length === 0 && !offres.isPending && (
+                  <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
+                    Créez d’abord une formule dans Mes tarifs : c’est elle qui donne
+                    la durée et le prix.
+                  </span>
+                )}
+              </label>
+
+              {offre && (
+                <div>
+                  <p className="mb-1.5 text-sm font-semibold text-navy">Quand</p>
+                  <DatePicker
+                    mode="single"
+                    selected={jour}
+                    disabled={{ before: aujourdhui }}
+                    startMonth={aujourdhui}
+                    onSelect={(d: Date | undefined) => {
+                      setJour(d)
+                      setDebut(null)
+                    }}
+                  />
+                  {jour && (
+                    <div className="mt-3">
+                      {creneaux.isPending ? (
+                        <p className="text-[13px] text-ink-soft">Recherche des créneaux…</p>
+                      ) : creneaux.isError ? (
+                        <p className="text-[13px] text-red-700">
+                          Vos créneaux n’ont pas pu être lus.{' '}
+                          <button
+                            type="button"
+                            onClick={() => creneaux.refetch()}
+                            className="font-semibold underline"
+                          >
+                            Réessayer
+                          </button>
+                        </p>
+                      ) : creneaux.data?.scheduled === false ? (
+                        <p className="text-[13px] text-ink-soft">
+                          Vous n’avez pas encore d’horaires : posez-les dans votre{' '}
+                          <Link href="/espace-chef/agenda" className="font-semibold underline">
+                            agenda
+                          </Link>
+                          .
+                        </p>
+                      ) : (creneaux.data?.slots ?? []).length === 0 ? (
+                        <p className="text-[13px] text-ink-soft">
+                          Aucun créneau libre ce jour-là pour cette durée.
+                        </p>
+                      ) : (
+                        <SlotPicker
+                          slots={creneaux.data?.slots ?? []}
+                          value={debut}
+                          onSelect={setDebut}
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
               )}
-            </div>
-          )}
 
-          <label className="block text-sm font-semibold text-navy">
-            Personnes
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={personnes}
-              onChange={(e) => setPersonnes(Number(e.target.value))}
-              className="input-base mt-1.5 sm:max-w-[10rem]"
-            />
-            {offre?.supplements && (
-              <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
-                {comprisLabel(offre.supplements)}, puis {supplementsLabel(offre.supplements)}.
-              </span>
-            )}
-            <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
-              La séance a lieu à l’adresse de votre client, celle de son profil.
-            </span>
-          </label>
+              <label className="block text-sm font-semibold text-navy">
+                Personnes
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={personnes}
+                  onChange={(e) => setPersonnes(Number(e.target.value))}
+                  className="input-base mt-1.5 sm:max-w-[10rem]"
+                />
+                {offre?.supplements && (
+                  <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
+                    {comprisLabel(offre.supplements)}, puis {supplementsLabel(offre.supplements)}.
+                  </span>
+                )}
+                <span className="mt-1.5 block text-[13px] font-normal text-ink-soft">
+                  La séance a lieu à l’adresse de votre client, celle de son profil.
+                </span>
+              </label>
 
-          <label className="block text-sm font-semibold text-navy">
-            Note pour votre client
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              placeholder="Ce que vous proposez de cuisiner, ce qu’il faut prévoir…"
-              className="input-base mt-1.5 resize-y"
-            />
-          </label>
+              <label className="block text-sm font-semibold text-navy">
+                Note pour votre client
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                  placeholder="Ce que vous proposez de cuisiner, ce qu’il faut prévoir…"
+                  className="input-base mt-1.5 resize-y"
+                />
+              </label>
 
-          {erreur && (
-            <p role="alert" className="text-[13px] leading-relaxed text-red-700">
-              {erreur}
-            </p>
-          )}
-
-          {manque.length > 0 && (
-            <p className="text-[13px] text-ink-soft">
-              Pour envoyer, choisissez {manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}.
-            </p>
-          )}
-
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              onClick={envoyer}
-              disabled={!pret || creer.isPending || ouvrirConversation.isPending}
-              className="btn btn-primary text-sm disabled:opacity-50"
-            >
-              {(creer.isPending || ouvrirConversation.isPending) && (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              {erreur && (
+                <p role="alert" className="text-[13px] leading-relaxed text-red-700">
+                  {erreur}
+                </p>
               )}
-              Envoyer la proposition
-            </button>
-            <button onClick={onClose} className="btn btn-ghost text-sm">
-              Annuler
-            </button>
-          </div>
+
+              {manque.length > 0 && (
+                <p className="text-[13px] text-ink-soft">
+                  Pour envoyer, choisissez {manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}.
+                </p>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  onClick={envoyer}
+                  disabled={!pret || creer.isPending || ouvrirConversation.isPending}
+                  className="btn btn-primary text-sm disabled:opacity-50"
+                >
+                  {(creer.isPending || ouvrirConversation.isPending) && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  )}
+                  Envoyer la proposition
+                </button>
+                <button onClick={onClose} className="btn btn-ghost text-sm">
+                  Annuler
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

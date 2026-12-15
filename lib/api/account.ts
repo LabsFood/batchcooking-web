@@ -8,10 +8,10 @@ import { useApiFetch } from './client'
    Supprimer son propre compte — `DELETE /me`.
 
    Ce que l'API fait, dans l'ordre : le compte Clerk est supprimé, donc la
-   connexion devient impossible. La ligne en base part avec lui, **sauf** si
-   des prestations passées la référencent : elle reste alors vidée de son nom,
-   de son email et de son téléphone (`outcome: 'anonymised'`), et la vitrine
-   d'un batch cooker passe hors ligne.
+   connexion devient impossible. Le compte est archivé (`outcome: 'archived'`,
+   MajorD 08/12) : gardé en lecture seule le temps de la conservation légale,
+   puis anonymisé. Allergies et préférences sont effacées tout de suite, et la
+   vitrine d'un batch cooker passe hors ligne.
 
    Et ce qu'elle refuse : tant qu'une prestation n'est ni terminée ni annulée,
    `409 USER_HAS_OPEN_BOOKINGS` — et elle **dit lesquelles**, la plus proche
@@ -20,7 +20,7 @@ import { useApiFetch } from './client'
    ───────────────────────────────────────────────────────────────────────────── */
 
 export interface Deletion {
-  outcome: 'deleted' | 'anonymised'
+  outcome: 'archived'
 }
 
 /** Une prestation qui empêche la suppression, telle que le 409 la décrit. */

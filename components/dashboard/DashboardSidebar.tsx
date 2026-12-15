@@ -42,7 +42,7 @@ export function useClientNav(): NavGroup[] {
   const bookings = useMyBookings({ limit: 50 })
   const aRegler = (bookings.data?.data ?? []).filter(
     // Une demande (CGV V1) attend le batch cooker, pas un paiement : elle ne compte pas.
-    (b) => b.status === 'pending' && !b.paidCents && !b.request,
+    (b) => b.status === 'pending' && !b.paidCents && !b.request && !b.proposal,
   ).length
 
   /*

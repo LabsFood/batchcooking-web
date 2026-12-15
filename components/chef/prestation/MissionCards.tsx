@@ -87,7 +87,7 @@ export function MissionCard({
         <span className="inline-flex items-center gap-1.5">
           <UtensilsCrossed className="h-4 w-4 text-ink-soft" aria-hidden />
           {plats.length} plat{plats.length > 1 ? 's' : ''}
-          {portions > 0 ? ` · ${portions} portions` : ''}
+          {portions > 0 ? ` · ${portions.toLocaleString('fr-FR')} portions` : ''}
         </span>
       </p>
 
@@ -189,7 +189,7 @@ export function MissionRow({
       </p>
       <p className="hidden text-sm text-ink-mid md:block">
         {plats.length} plat{plats.length > 1 ? 's' : ''}
-        {portions > 0 ? ` · ${portions} port.` : ''}
+        {portions > 0 ? ` · ${portions.toLocaleString('fr-FR')} port.` : ''}
       </p>
       <div className="hidden md:block">
         <NetPrestation m={m} compact />

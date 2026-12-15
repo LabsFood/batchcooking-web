@@ -21,6 +21,7 @@ import {
 } from '@tanstack/react-query'
 import { ApiError, useApiFetch } from './client'
 import { useMeKey } from './keys'
+import { isMessagingSocketLive } from './socket-state'
 
 // ── Types (miroir de `LF-BackEnd/apps/src/modules/messaging/messaging.types.ts`) ──
 
@@ -59,6 +60,11 @@ export interface Conversation {
     avatarUrl: string | null
     /** Toujours `null` : les coordonnées ne sont jamais partagées. */
     phone: string | null
+    /**
+     * Vitrine du batch cooker (`/menu/<ville>/<slug>`), pour un client. `null` s'il
+     * n'est pas listé publiquement, et dans tous les autres cas.
+     */
+    showcasePath?: string | null
   }
   booking: {
     id: string
@@ -158,7 +164,8 @@ export function useUnreadCount() {
     select: (data) => data.total,
     staleTime: 30 * 1000,
     // Si le WebSocket est coupé (réseau d'entreprise, proxy), la pastille suit quand même.
-    refetchInterval: 60 * 1000,
+    // Ouvert, il pousse chaque message : relire chaque minute ne servirait à rien.
+    refetchInterval: () => (isMessagingSocketLive() ? false : 60 * 1000),
   })
 }
 

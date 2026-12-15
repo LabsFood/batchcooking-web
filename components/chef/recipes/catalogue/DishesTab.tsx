@@ -13,6 +13,7 @@ import { useVue } from '@/lib/chef/vue'
 import {
   publishBlockers,
   useArchiveDishes,
+  useUnarchiveDishes,
   usePublishDishes,
   useDeleteDishes,
   useRestoreDish,
@@ -41,6 +42,7 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   const suppression = useDeleteDishes()
   const publication = usePublishDishes()
   const archivage = useArchiveDishes()
+  const desarchivage = useUnarchiveDishes()
   const toast = useToast()
 
   const setRecherche = (v: string) => {
@@ -125,10 +127,20 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
 
   const agirEnGroupe = () => {
     const cibles = ciblesGroupe
-    const dire = (n: number, refuses: { id: string; erreur: unknown }[], mot: string) => {
+    const dire = (
+      n: number,
+      refuses: { id: string; erreur: unknown }[],
+      mot: string,
+      annuler?: () => void,
+    ) => {
       setGroupe(null)
       setChoix(new Set())
-      if (n > 0) toast.success(`${n} plat${n > 1 ? 's' : ''} ${mot}${n > 1 ? 's' : ''}`)
+      if (n > 0)
+        toast.success(
+          `${n} plat${n > 1 ? 's' : ''} ${mot}${n > 1 ? 's' : ''}`,
+          undefined,
+          annuler && { label: 'Annuler', onClick: annuler },
+        )
       if (refuses.length > 0) {
         toast.error(
           `${refuses.length} plat${refuses.length > 1 ? 's' : ''} refusé${refuses.length > 1 ? 's' : ''}`,
@@ -150,6 +162,16 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
               faits.length,
               cibles.filter((d) => !faits.includes(d.id)).map((d) => ({ id: d.id, erreur: null })),
               'archivé',
+              () =>
+                desarchivage.mutate(
+                  cibles
+                    .filter((d) => faits.includes(d.id))
+                    .map((d) => ({ id: d.id, publie: d.status === 'published' })),
+                  {
+                    onSuccess: () => toast.success('C’est annulé', 'Les plats sont revenus.'),
+                    onError: (e) => toast.error('L’annulation a échoué', apiMessage(e)),
+                  },
+                ),
             ),
         },
       )
@@ -160,7 +182,26 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
       { ids: cibles.map((d) => d.id), publish },
       {
         onSuccess: ({ faits, refus }) =>
-          dire(faits.length, refus, publish ? 'publié' : 'dépublié'),
+          dire(
+            faits.length,
+            refus,
+            publish ? 'publié' : 'dépublié',
+            // A24 : une dépublication se défait ; une publication non (rien à craindre).
+            publish
+              ? undefined
+              : () =>
+                  publication.mutate(
+                    { ids: faits, publish: true },
+                    {
+                      onSuccess: ({ faits: revenus }) =>
+                        toast.success(
+                          'C’est annulé',
+                          `${revenus.length} plat${revenus.length > 1 ? 's' : ''} de nouveau publié${revenus.length > 1 ? 's' : ''}.`,
+                        ),
+                      onError: (e) => toast.error('L’annulation a échoué', apiMessage(e)),
+                    },
+                  ),
+          ),
       },
     )
   }

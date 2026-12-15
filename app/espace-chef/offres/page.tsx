@@ -7,6 +7,7 @@ import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import ProposerPrestation from '@/components/chef/ProposerPrestation'
+import Suivi from '@/components/chef/offres/Suivi'
 import StatusBadge, { OfferBadge } from '@/components/chef/StatusBadge'
 import DatePicker from '@/components/shared/DatePicker'
 import OfferDishes from '@/components/shared/OfferDishes'
@@ -34,7 +35,6 @@ import {
   useDeclineQuote,
   usePricingRules,
   useSendOffer,
-  useWithdrawOffer,
   type Quote,
   type TimeSlot,
 } from '@/lib/api/quotes'
@@ -116,9 +116,6 @@ function OffresSurMesure() {
   // Une offre attend le client : on montre ses plats et l'avertissement allergie.
   const waiting = all.filter((q) => q.status === 'quoted' && (q.activeOffer?.dishes?.length ?? 0) > 0)
   const selected = (donnees ?? []).find((q) => q.id === selectedId && ['submitted', 'in_review', 'declined'].includes(q.status)) ?? null
-  const offers = all
-    .flatMap((quote) => quote.offers.map((offer) => ({ quote, offer })))
-    .sort((a, b) => b.offer.createdAt.localeCompare(a.offer.createdAt))
 
   const composer = (quote: Quote) => {
     track('offre_composer', { depuis: 'liste' })
@@ -159,7 +156,7 @@ function OffresSurMesure() {
           )}
         </div>
 
-        <Card title={`À traiter (${toAnswer.length})`}>
+        <Card title={`À traiter (${toAnswer.length})`} bandeau>
           {quotes.isPending ? (
             // Des lignes repliées, comme `RequestItem` : titre, infos, action.
             <SkeletonGroup className="space-y-4">
@@ -210,7 +207,7 @@ function OffresSurMesure() {
         )}
 
         {waiting.length > 0 && (
-          <Card title={`En attente du client (${waiting.length})`}>
+          <Card title={`En attente du client (${waiting.length})`} bandeau>
             <ul className={LISTE}>
               {waiting.map((quote) => (
                 <WaitingItem key={quote.id} quote={quote} {...ligne(quote.id)} recherche={recherche} />
@@ -220,7 +217,7 @@ function OffresSurMesure() {
         )}
 
         {confirmed.length > 0 && (
-          <Card title={`Prestations confirmées (${confirmed.length})`}>
+          <Card title={`Prestations confirmées (${confirmed.length})`} bandeau>
             <ul className={LISTE}>
               {confirmed.map((quote) => (
                 <ConfirmedItem key={quote.id} quote={quote} {...ligne(quote.id)} recherche={recherche} />
@@ -229,37 +226,7 @@ function OffresSurMesure() {
           </Card>
         )}
 
-        <Card title="Suivi de mes offres">
-          {offers.length === 0 ? (
-            <Empty
-              text={
-                actif
-                  ? `Aucune offre ne correspond à « ${recherche.trim()} ».`
-                  : 'Vous n’avez pas encore envoyé d’offre.'
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[620px]">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-[0.12em] text-ink-soft border-b border-[rgba(31,42,55,0.08)]">
-                    <th className="pb-2 font-normal">Client</th>
-                    <th className="pb-2 font-normal">Demande</th>
-                    <th className="pb-2 font-normal">Net</th>
-                    <th className="pb-2 font-normal">Validité</th>
-                    <th className="pb-2 font-normal">Statut</th>
-                    <th className="pb-2 font-normal" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[rgba(31,42,55,0.06)]">
-                  {offers.map(({ quote, offer }) => (
-                    <OfferRow key={offer.id} quote={quote} offerId={offer.id} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+        <Suivi quotes={all} recherche={recherche} />
       </div>
     </ChefPage>
   )
@@ -992,38 +959,6 @@ function ConfirmedItem({ quote, recherche, ...ligne }: { quote: Quote } & Ligne)
 }
 
 /* ── Une ligne du suivi ───────────────────────────────────────────────────── */
-
-function OfferRow({ quote, offerId }: { quote: Quote; offerId: string }) {
-  const withdraw = useWithdrawOffer()
-  const offer = quote.offers.find((o) => o.id === offerId)
-  if (!offer) return null
-  const active = offer.status === 'sent' || offer.status === 'viewed'
-
-  return (
-    <tr>
-      <td className="py-3 font-semibold text-navy">{quote.client?.name ?? 'Client'}</td>
-      <td className="py-3 text-ink-mid">{quote.title}</td>
-      <td className="tabular-nums py-3 font-semibold text-navy">{offer.netCents != null ? centsToEuros(offer.netCents) : '—'}</td>
-      <td className="tabular-nums py-3 text-xs text-ink-soft">
-        {active ? `jusqu'au ${dayLabel(offer.validUntil)}` : '—'}
-      </td>
-      <td className="py-3">
-        <OfferBadge status={offer.status} />
-      </td>
-      <td className="py-3 text-right">
-        {active && (
-          <button
-            disabled={withdraw.isPending}
-            onClick={() => withdraw.mutate({ quoteId: quote.id, offerId: offer.id })}
-            className="hit text-xs font-semibold text-ink-soft hover:text-red-700 disabled:opacity-60"
-          >
-            {withdraw.isError ? 'Réessayer' : 'Retirer'}
-          </button>
-        )}
-      </td>
-    </tr>
-  )
-}
 
 function Row({
   label,

@@ -200,7 +200,7 @@ function BandeauPrestation({
         autres={autres}
       >
         Demande pour le <strong className="font-semibold text-navy">{quand}</strong>
-        {portions > 0 ? ` · ${portions} portions` : ''}
+        {portions > 0 ? ` · ${portions.toLocaleString('fr-FR')} portions` : ''}
         {limite ? (
           <>
             {' · '}à accepter avant le <strong className="font-semibold text-navy">{limite}</strong>

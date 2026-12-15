@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import {
   ArrowLeft,
+  ArrowUpRight,
   ChevronDown,
   EyeOff,
   Headset,
@@ -84,6 +86,8 @@ export default function Thread({
 
   const isSupport = conversation.type === 'support'
   const { counterpart } = conversation
+  // Seul un client reçoit une vitrine : celle du batch cooker à qui il écrit.
+  const showcase = !isSupport ? (counterpart.showcasePath ?? null) : null
 
   return (
     <section className="flex h-[72vh] min-h-[520px] flex-col rounded-2xl border border-[rgba(31,42,55,0.06)] bg-paper p-5 lg:p-6">
@@ -98,11 +102,43 @@ export default function Thread({
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-amber">
-            {isSupport ? <Headset className="h-5 w-5" aria-hidden /> : initials(counterpart.name)}
-          </span>
+          {showcase ? (
+            // Client : la photo ouvre la vitrine du batch cooker.
+            <Link
+              href={showcase}
+              aria-label={`Voir la vitrine de ${counterpart.name}`}
+              className={cn(AVATAR, AVATAR_LINK)}
+            >
+              {initials(counterpart.name)}
+            </Link>
+          ) : clientCard ? (
+            // Batch cooker : la photo ouvre la fiche du foyer, comme le nom.
+            <button
+              type="button"
+              onClick={() => setShowCard((v) => !v)}
+              aria-expanded={showCard}
+              aria-label={`Fiche du foyer de ${counterpart.name}`}
+              className={cn(AVATAR, AVATAR_LINK)}
+            >
+              {initials(counterpart.name)}
+            </button>
+          ) : (
+            <span className={AVATAR}>
+              {isSupport ? <Headset className="h-5 w-5" aria-hidden /> : initials(counterpart.name)}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
-            {clientCard ? (
+            {showcase ? (
+              <Link
+                href={showcase}
+                className="group inline-flex max-w-full items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+              >
+                <span className="truncate font-display text-lg font-bold text-navy underline-offset-4 group-hover:text-amber-ink group-hover:underline">
+                  {counterpart.name}
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+              </Link>
+            ) : clientCard ? (
               <button
                 type="button"
                 onClick={() => setShowCard((v) => !v)}
@@ -235,6 +271,12 @@ export default function Thread({
     </section>
   )
 }
+
+const AVATAR =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-amber'
+/** Une photo cliquable : anneau ambre au survol et au focus clavier. */
+const AVATAR_LINK =
+  'transition-shadow hover:ring-2 hover:ring-amber hover:ring-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber focus-visible:ring-offset-2'
 
 /** Des bulles qui alternent gauche et droite, aux largeurs de vrais messages. */
 export function BubblesSkeleton() {

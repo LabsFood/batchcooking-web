@@ -16,17 +16,27 @@ import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 
 type Tone = 'success' | 'error' | 'info'
 
+/**
+ * A24 (MajorD, 08/12) : un geste réversible se défait depuis son message.
+ * « Annuler » reste 8 secondes ; jamais sur une suppression.
+ */
+export interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 interface ToastItem {
   id: number
   tone: Tone
   title: string
   description?: string
+  action?: ToastAction
 }
 
 interface ToastApi {
-  success: (title: string, description?: string) => void
+  success: (title: string, description?: string, action?: ToastAction) => void
   error: (title: string, description?: string) => void
-  info: (title: string, description?: string) => void
+  info: (title: string, description?: string, action?: ToastAction) => void
 }
 
 const ToastContext = createContext<ToastApi | null>(null)
@@ -53,15 +63,21 @@ const COLOR: Record<Tone, string> = {
 export default function Toaster({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
 
-  const push = useCallback((tone: Tone, title: string, description?: string) => {
-    setItems((prev) => [...prev.slice(-3), { id: Date.now() + Math.random(), tone, title, description }])
-  }, [])
+  const push = useCallback(
+    (tone: Tone, title: string, description?: string, action?: ToastAction) => {
+      setItems((prev) => [
+        ...prev.slice(-3),
+        { id: Date.now() + Math.random(), tone, title, description, action },
+      ])
+    },
+    [],
+  )
 
   const api = useMemo<ToastApi>(
     () => ({
-      success: (t, d) => push('success', t, d),
+      success: (t, d, a) => push('success', t, d, a),
       error: (t, d) => push('error', t, d),
-      info: (t, d) => push('info', t, d),
+      info: (t, d, a) => push('info', t, d, a),
     }),
     [push],
   )
@@ -79,7 +95,7 @@ export default function Toaster({ children }: { children: ReactNode }) {
             <Toast.Root
               key={t.id}
               // Une erreur attend d'être lue ; une réussite s'efface toute seule.
-              duration={t.tone === 'error' ? Infinity : 5000}
+              duration={t.tone === 'error' ? Infinity : t.action ? 8000 : 5000}
               onOpenChange={(open) => !open && dismiss(t.id)}
               className="flex items-start gap-3 rounded-2xl bg-paper p-4 shadow-[0_18px_50px_-18px_rgba(31,42,55,0.4)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:slide-in-from-right-4 data-[swipe=end]:animate-out data-[swipe=end]:fade-out-0"
             >
@@ -92,6 +108,15 @@ export default function Toaster({ children }: { children: ReactNode }) {
                   </Toast.Description>
                 )}
               </div>
+              {t.action && (
+                <Toast.Action
+                  altText={t.action.label}
+                  onClick={t.action.onClick}
+                  className="shrink-0 self-center rounded-full border-[1.5px] border-[rgba(31,42,55,0.16)] px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:border-navy"
+                >
+                  {t.action.label}
+                </Toast.Action>
+              )}
               <Toast.Close
                 aria-label="Fermer"
                 className="shrink-0 text-ink-soft transition-colors hover:text-navy"

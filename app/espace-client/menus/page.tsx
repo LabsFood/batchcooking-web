@@ -38,7 +38,7 @@ import { useDiets } from '@/lib/api/referentials'
 
 function DashboardMenusInner() {
   const reserveMode = useSearchParams().get('reserve') === '1'
-  const filters = useMenuFilters()
+  const filters = useMenuFilters(undefined, 'mois')
   const [open, setOpen] = useState<WeekCard | null>(null)
   const [tiroir, setTiroir] = useState(false)
   const diets = useDiets([])

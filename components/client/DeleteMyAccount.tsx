@@ -22,11 +22,10 @@ import { track } from '@/lib/analytics'
    `DELETE /me`, et parce que rien ne ramènera le compte, il demande
    confirmation en nommant ce qui va se passer — pas après, avant.
 
-   Trois issues à distinguer, parce qu'elles ne veulent pas dire la même chose :
+   Deux issues :
 
-   - le compte part entièrement ;
-   - des prestations passées le référencent, il reste alors anonymisé — on le
-     dit, sinon la personne croira que sa demande a échoué ;
+   - le compte est archivé (MajorD 08/12) : plus de connexion, gardé le temps
+     de la conservation légale puis effacé ;
    - une prestation est encore ouverte : l'API refuse et liste lesquelles.
 
    Après une suppression réussie, la session Clerk n'a plus d'objet : on la
@@ -95,12 +94,8 @@ export default function DeleteMyAccount() {
               track('account_deletion_completed', { outcome: r.outcome })
               setOuvert(false)
               toast.success(
-                r.outcome === 'anonymised'
-                  ? 'Votre compte a été anonymisé'
-                  : 'Votre compte a été supprimé',
-                r.outcome === 'anonymised'
-                  ? 'Des prestations passées le référençaient : la ligne reste, vidée de vos coordonnées.'
-                  : 'Vous ne pouvez plus vous connecter avec cet email.',
+                'Votre compte a été supprimé',
+                'Vous ne pouvez plus vous connecter avec cet email.',
               )
               await signOut()
               router.push('/')
@@ -111,9 +106,9 @@ export default function DeleteMyAccount() {
         pending={supprimer.isPending}
         tone="danger"
         title="Supprimer votre compte ?"
-        lead="Votre accès est supprimé : vous ne pourrez plus vous connecter avec cet email, et rien ne le ramènera."
-        detail="Si des prestations passées vous référencent, votre ligne reste mais vidée de votre nom, de votre email et de votre téléphone. Tant qu’une prestation est en cours, la suppression est refusée et nous vous dirons laquelle."
-        confirmLabel="Supprimer définitivement"
+        lead="Votre accès est supprimé : vous ne pourrez plus vous connecter avec cet email."
+        detail="Vos allergies et préférences sont effacées tout de suite. Vos réservations, messages et factures sont gardés le temps exigé par la loi, puis effacés (voir notre politique de confidentialité). Tant qu’une prestation est en cours, la suppression est refusée et nous vous dirons laquelle."
+        confirmLabel="Supprimer mon compte"
       />
     </>
   )
@@ -121,7 +116,7 @@ export default function DeleteMyAccount() {
 
 /** « BK-1042 · 3 novembre · confirmée · comme client » — ce qu'il faut pour la retrouver. */
 function ligne(b: BlockingBooking): string {
-  const bouts = [b.reference ?? b.id]
+  const bouts = [b.reference ?? 'Réservation sans référence']
   if (b.startsAt) {
     bouts.push(
       new Date(b.startsAt).toLocaleDateString('fr-FR', {
