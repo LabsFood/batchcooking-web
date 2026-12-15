@@ -1,3 +1,27 @@
+## [1.13.0](https://github.com/LabsFood/batchcooking-web/compare/v1.12.0...v1.13.0) (2026-12-15)
+
+### Features
+
+* **auth:** connexion avec Google sur l'inscription et la connexion ([c67033e](https://github.com/LabsFood/batchcooking-web/commit/c67033eb795b8868ca74b81a8be03c30665d9954))
+* **confiance:** paiement rassurant, versements datés, « Annuler » après une action ([#158](https://github.com/LabsFood/batchcooking-web/issues/158)) ([8bcb6a5](https://github.com/LabsFood/batchcooking-web/commit/8bcb6a542f0a8bd4ec14c3f7e59c9ff0f5663fe6))
+* **messagerie:** la photo et le nom ouvrent la vitrine du batch cooker ([8b3f02c](https://github.com/LabsFood/batchcooking-web/commit/8b3f02ca6d02bd80fa3adee4c1d5eef054cdcc54))
+* **offres:** offre libre du batch cooker ([f3147bd](https://github.com/LabsFood/batchcooking-web/commit/f3147bd80ad6beb2a01574104de8ef23503d43bf))
+* **offres:** suivi complet (demandes, offres, offres libres) et cartes contrastées ([23bf8a6](https://github.com/LabsFood/batchcooking-web/commit/23bf8a6b850b2705fdd53ce927c706d802c73f9a))
+* **sessions:** le client accepte ou refuse la proposition du batch cooker ([8dd3a8b](https://github.com/LabsFood/batchcooking-web/commit/8dd3a8b630b5a16655d3e742483cbbd0d4debf08))
+
+### Bug Fixes
+
+* **agenda:** un jour passé n'affiche plus d'erreur, et page 404 de la marque ([#163](https://github.com/LabsFood/batchcooking-web/issues/163)) ([2311125](https://github.com/LabsFood/batchcooking-web/commit/2311125cec0fadd2baad39c2c5741a3ae17217f9))
+* **api:** ne relire que ce qui a changé ([8096de3](https://github.com/LabsFood/batchcooking-web/commit/8096de3666c223a2de08e7c25f56240adc51049a))
+* **comptes:** suppression = archivage, portions au format français côté batch cooker ([a2062f3](https://github.com/LabsFood/batchcooking-web/commit/a2062f3dc04f7f2b729a5d5a68a6eac2ecb8dfe2))
+* **errors:** erreurs du navigateur vers Sentry seul ([#162](https://github.com/LabsFood/batchcooking-web/issues/162)) ([467a9ab](https://github.com/LabsFood/batchcooking-web/commit/467a9abd3a3d5d867499b0fee9c1d0d4f7eed832))
+* **menu:** liste au mois en cours par défaut, fiche sans « non réservable en ligne » ([64942aa](https://github.com/LabsFood/batchcooking-web/commit/64942aa92df10650b3af47109668f537dd6633b5))
+* **menu:** semaine affichée après hydratation ([#159](https://github.com/LabsFood/batchcooking-web/issues/159)) ([5853631](https://github.com/LabsFood/batchcooking-web/commit/58536314de188cd8d954b14d9f5677bed2557cc7))
+* **notifications:** plus de mention technique au pied des cloches ([#161](https://github.com/LabsFood/batchcooking-web/issues/161)) ([bbf56ca](https://github.com/LabsFood/batchcooking-web/commit/bbf56ca0e313cb219e6037888d1d32a71706774f))
+* **offres:** contour terracotta au survol du choix formule / offre libre ([54d5578](https://github.com/LabsFood/batchcooking-web/commit/54d5578fa442e2fd90d8efcf9cf70dc975133b0b))
+* **session:** récapitulatif sans « TTC » ni « 0,00 € de TVA » en franchise ([#165](https://github.com/LabsFood/batchcooking-web/issues/165)) ([2a6d9e8](https://github.com/LabsFood/batchcooking-web/commit/2a6d9e88ad0a356017875abd17585efc207998ac))
+* **urssaf:** communes de naissance lues via l'API Lab’s Food ([#160](https://github.com/LabsFood/batchcooking-web/issues/160)) ([6b77224](https://github.com/LabsFood/batchcooking-web/commit/6b77224f47c7ca425d127d016ce63f69cda98fdd))
+
 ## [1.12.0](https://github.com/LabsFood/batchcooking-web/compare/v1.11.0...v1.12.0) (2026-12-08)
 
 ### Features
