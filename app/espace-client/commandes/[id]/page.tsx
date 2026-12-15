@@ -131,6 +131,10 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const documents = (b.documents ?? []).filter((d) => d.kind !== 'withdrawal-form')
 
   const ttc = euros(b.amountTtc ?? b.priceCents)
+  /* Régime de TVA du batch cooker, lu dans son identité légale. En franchise en base
+     (art. 293 B du CGI), aucune TVA n'est facturée : ni « TTC », ni « 0,00 € de TVA ». */
+  const vatMention = b.chef?.legalIdentity?.vat ?? null
+  const franchiseTva = !!vatMention?.startsWith('TVA non applicable')
   /* Les courses ont leur ligne : l'API les facture à part depuis le 17/10, et
      elles disparaîtraient dans un total. */
   const prestation = euros(b.priceCents)
@@ -487,10 +491,20 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     {lignesEnPlus.map((l) => (
                       <Row key={l.label} label={l.label} value={euros(l.cents) ?? ''} info={l.info} />
                     ))}
-                    <Row label="Total TTC" value={ttc} />
+                    <Row label={franchiseTva ? 'Total' : 'Total TTC'} value={ttc} />
                   </>
                 ) : (
-                  <Row label="Prestation TTC" value={ttc} />
+                  <Row label={franchiseTva ? 'Prestation' : 'Prestation TTC'} value={ttc} />
+                )}
+                {/* Franchise en base : pas de TVA du tout. « TTC » et « 0,00 € de TVA »
+                    laissaient croire à un taux de 0 % (MajorD, 15/12). */}
+                {franchiseTva && (
+                  <Row
+                    label="TVA"
+                    value="non applicable"
+                    sub
+                    info="Votre batch cooker bénéficie de la franchise en base de TVA (article 293 B du CGI) : il ne facture pas de TVA, le prix affiché est le prix final."
+                  />
                 )}
                 {creditImmediat && credit && (
                   <Row
@@ -501,7 +515,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   />
                 )}
                 {/* Rien de réglé : pas de « Déjà réglé 0,00 € », le client croirait avoir payé (06/12). */}
-                {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={paye} />}
+                {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={`− ${paye}`} />}
                 {creditImmediat
                   ? reste && <Row label="Reste à charge" value={reste} bold />
                   : resteAPayer && (
@@ -513,18 +527,16 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     )}
               </ul>
               {/* HT, TVA et TTC (règle de MajorD) : le régime vient de l'identité légale du
-                  batch cooker, jamais d'un taux codé ici. */}
-              {ttc && b.chef?.legalIdentity?.vat && (
+                  batch cooker, jamais d'un taux codé ici. La franchise a sa ligne plus haut. */}
+              {ttc && vatMention && !franchiseTva && (
                 <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                  {b.chef.legalIdentity.vat.startsWith('TVA non applicable')
-                    ? `Dont ${ttc} HT et 0,00 € de TVA (TVA non applicable, article 293 B du CGI).`
-                    : `${b.chef.legalIdentity.vat} : le détail HT, taux de TVA et TTC figure sur la facture.`}
+                  {`${vatMention} : le détail HT, taux de TVA et TTC figure sur la facture.`}
                 </p>
               )}
               {!creditImmediat && credit && (
                 <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                  Votre attestation fiscale annuelle vous ouvrira {credit} de crédit
-                  d’impôt sur cette prestation.
+                  Cette prestation vous donne droit à {credit} de crédit d’impôt. Le montant
+                  figurera sur votre attestation fiscale annuelle.
                 </p>
               )}
               {b.shoppingByClient && (
@@ -796,17 +808,22 @@ function Row({
   value,
   bold,
   accent,
+  sub,
   info,
 }: {
   label: string
   value: string
   bold?: boolean
   accent?: boolean
+  /** Ligne de détail sous un total, en retrait et plus petite. */
+  sub?: boolean
   /** L'explication de la ligne, dans un popover (lot 4). */
   info?: string
 }) {
   return (
-    <li className="flex items-baseline justify-between gap-3">
+    <li
+      className={`flex items-baseline justify-between gap-3 ${sub ? '!mt-0.5 pl-3 text-xs' : ''}`}
+    >
       <span className="inline-flex items-center gap-1 text-ink-soft">
         {label}
         {info && <InfoPopover label={`Qu’est-ce que « ${label} » ?`}>{info}</InfoPopover>}
