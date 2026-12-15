@@ -231,7 +231,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
             <div
               role="group"
               aria-label="Partir de"
-              className="grid grid-cols-2 gap-1 rounded-2xl bg-cream-soft p-1"
+              className="grid grid-cols-2 gap-1 rounded-full bg-cream-soft p-1"
             >
               {(
                 [
@@ -244,8 +244,11 @@ function Formulaire({ onClose }: { onClose: () => void }) {
                   type="button"
                   onClick={() => setMode(valeur)}
                   aria-pressed={mode === valeur}
-                  className={`rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors ${
-                    mode === valeur ? 'bg-paper text-navy shadow-sm' : 'text-ink-mid hover:text-navy'
+                  // Survol : contour terracotta, comme les autres choix du site.
+                  className={`rounded-full border px-3 py-2 text-[13px] font-semibold transition-colors hover:border-terra focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terra ${
+                    mode === valeur
+                      ? 'border-transparent bg-paper text-navy shadow-sm'
+                      : 'border-transparent text-ink-mid hover:text-navy'
                   }`}
                 >
                   {libelle}
