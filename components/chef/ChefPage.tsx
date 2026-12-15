@@ -28,18 +28,34 @@ export function Card({
   action,
   children,
   className = '',
+  bandeau = false,
 }: {
   title?: string
   action?: ReactNode
   children: ReactNode
   className?: string
+  /**
+   * Contour plus marqué et titre sur un bandeau teinté, pour qu'une carte se
+   * détache du fond (page Offres sur-mesure, MajorD 15/12).
+   */
+  bandeau?: boolean
 }) {
   return (
     <section
-      className={`card-shell rounded-2xl p-5 lg:p-6 ${className}`}
+      className={`card-shell rounded-2xl p-5 lg:p-6 ${
+        bandeau
+          ? 'overflow-hidden border-[color:var(--line-strong)] shadow-[0_1px_2px_rgba(31,42,55,0.06),0_12px_30px_-16px_rgba(31,42,55,0.30)]'
+          : ''
+      } ${className}`}
     >
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-4">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${
+            bandeau
+              ? '-mx-5 -mt-5 mb-4 border-b border-[color:var(--line-strong)] bg-cream-soft px-5 py-3.5 lg:-mx-6 lg:-mt-6 lg:px-6'
+              : 'mb-4'
+          }`}
+        >
           {title && (
             <h2 className="min-w-0 font-display text-lg font-bold text-navy">{title}</h2>
           )}
