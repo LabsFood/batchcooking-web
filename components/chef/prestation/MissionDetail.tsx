@@ -133,6 +133,20 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
 
         {m.request?.state === 'awaiting_chef' && <RequestAnswer booking={m} />}
 
+        {/* ── Une proposition attend le client (15/12) : rien ne bouge avant ── */}
+        {m.proposal?.state === 'awaiting' && m.status === 'pending' && (
+          <Card className="!border-amber/40 !bg-amber-soft/50">
+            <p className="flex items-start gap-2 font-display text-base font-bold text-navy">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-ink" aria-hidden />
+              Votre proposition attend la réponse du client
+            </p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-mid">
+              Il a jusqu’au {longDate(m.proposal.acceptBy)} à {hour(m.proposal.acceptBy)} pour
+              l’accepter. Sans réponse, la proposition tombe et le créneau est libéré.
+            </p>
+          </Card>
+        )}
+
         {/* ── Un report attend une réponse ──────────────────────────────── */}
         {report && (
           <Card className="!border-amber/40 !bg-amber-soft/50">
@@ -349,8 +363,9 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
                   <span className="inline-flex items-center gap-1 rounded-full bg-navy/10 px-2.5 py-1 text-[11px] font-semibold text-navy">
                     Menu figé
                     <InfoPopover label="Pourquoi le menu est-il figé ?">
-                      À 3 jours de la prestation, le menu est figé : les plats ne changent
-                      plus, sauf un plat à remplacer pour une allergie du client.
+                      À 3 jours de la prestation, le menu est figé (une session confirmée
+                      plus tard garde 24 heures, jusqu’à 12 heures avant) : les plats ne
+                      changent plus, sauf un plat à remplacer pour une allergie du client.
                     </InfoPopover>
                   </span>
                 ) : undefined

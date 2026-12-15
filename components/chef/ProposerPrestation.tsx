@@ -30,9 +30,10 @@ import { track } from '@/lib/analytics'
    chez vous jeudi prochain ? » — et jusqu'ici il fallait demander au client
    d'aller le saisir lui-même.
 
-   Ce n'est pas une réservation imposée : elle naît en attente de paiement, et
-   **c'est le client qui l'accepte en la payant**, dans les 72 heures. Le
-   créneau est tenu pendant ce temps. L'écran le dit, parce qu'un batch cooker
+   Ce n'est pas une réservation imposée : elle naît en attente, et **c'est le
+   client qui l'accepte ou la refuse** (MajorD, 15/12), dans les 72 heures et au
+   plus tard 12 heures avant le début ; acceptée, elle se règle après la séance.
+   Le créneau est tenu pendant ce temps. L'écran le dit, parce qu'un batch cooker
    qui croit avoir bloqué sa journée et voit la prestation disparaître
    trois jours plus tard ne recommencera pas.
 
@@ -159,7 +160,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
           track('chef_booking_proposed', { persons: personnes })
           toast.success(
             'Proposition envoyée',
-            'Votre client la confirme en la payant. Le créneau est tenu 72 heures.',
+            'Votre client l’accepte ou la refuse dans les 72 heures. D’ici là, le créneau lui est réservé.',
           )
           onClose()
         },
@@ -185,7 +186,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
             <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
               {mode === 'libre'
                 ? 'Votre client reçoit l’offre dans ses demandes sur mesure et l’accepte, ou la refuse, avant qu’elle n’expire.'
-                : 'Votre client la confirme en la payant, dans les 72 heures. D’ici là, le créneau lui est réservé.'}
+                : 'Votre client l’accepte ou la refuse dans les 72 heures, et la règle après la séance. D’ici là, le créneau lui est réservé.'}
             </p>
           </div>
           <button

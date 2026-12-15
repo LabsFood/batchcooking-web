@@ -99,7 +99,10 @@ export default function DashboardOverviewPage() {
   const etape = prochaine ? FLOW.indexOf(prochaine.status as (typeof FLOW)[number]) : -1
 
   /** Une prestation `pending` non réglée tient son créneau 72 h, puis tombe. */
-  const aRegler = toutes.find((b) => b.status === 'pending' && !b.paidCents && !b.request) ?? null
+  const aRegler =
+    toutes.find((b) => b.status === 'pending' && !b.paidCents && !b.request && !b.proposal) ?? null
+  /** Une proposition du batch cooker (15/12) : le client répond avant de régler quoi que ce soit. */
+  const proposee = toutes.find((b) => b.proposal?.state === 'awaiting') ?? null
 
   const terminees = toutes.filter((b) => b.status === 'completed' || b.status === 'delivered')
   const platsCuisines = terminees.reduce((n, b) => n + bookingPortions(b), 0)
@@ -132,6 +135,31 @@ export default function DashboardOverviewPage() {
   return (
     <div className="space-y-6">
       {/* ── Ce qui attend un geste ─────────────────────────────────────── */}
+      {proposee && (
+        <Link
+          href={`/espace-client/commandes/${proposee.id}`}
+          className="group flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-amber/50 bg-[var(--warn-soft)] px-5 py-3.5 transition-colors hover:border-amber"
+        >
+          <span className="min-w-0 flex-1 basis-72 text-sm leading-relaxed text-navy">
+            <span className="font-semibold">
+              {proposee.chef?.displayName?.split(' ')[0] ?? 'Votre batch cooker'} vous propose une
+              session
+            </span>{' '}
+            le {longDate(proposee.startsAt)}
+            {proposee.serviceOffer?.name ? `, formule ${proposee.serviceOffer.name}` : ''}. Elle
+            attend votre réponse : le créneau est tenu jusqu’au{' '}
+            {longDate(proposee.proposal?.acceptBy)} à {hour(proposee.proposal?.acceptBy)}.
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-navy">
+            Voir la proposition
+            {/* action secondaire : la flèche avance de 2 px */}
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </span>
+        </Link>
+      )}
       {aRegler && (
         <Link
           href={`/espace-client/commandes/${aRegler.id}/paiement`}
@@ -211,6 +239,8 @@ export default function DashboardOverviewPage() {
               <p className="mt-4 max-w-[65ch] text-xs leading-relaxed text-white/55">
                 {prochaine.status === 'pending' && prochaine.request
                   ? 'Votre demande attend la réponse du batch cooker (48 heures). Rien n’est prélevé avant la fin de la session.'
+                  : prochaine.proposal?.state === 'awaiting'
+                  ? 'Votre batch cooker vous propose cette session : acceptez-la pour la confirmer, vous la réglerez après la séance.'
                   : prochaine.status === 'pending'
                   ? 'C’est le paiement qui confirme la session. Le créneau est tenu 72 heures.'
                   : dejaReglee
@@ -459,7 +489,7 @@ function SessionRow({ booking: o }: { booking: Booking }) {
   const d = new Date(o.startsAt)
   const mois = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
   const jourSemaine = d.toLocaleDateString('fr-FR', { weekday: 'long' })
-  const aPayer = o.status === 'pending' && !o.paidCents && !o.request
+  const aPayer = o.status === 'pending' && !o.paidCents && !o.request && !o.proposal
 
   return (
     <Link href={`/espace-client/commandes/${o.id}`} className="row-link group">

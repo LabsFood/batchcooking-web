@@ -42,6 +42,7 @@ import { EnTeteCommande } from '@/components/client/commande/EnTeteCommande'
 import { EtMaintenant } from '@/components/client/commande/EtMaintenant'
 import { TicketSession } from '@/components/client/commande/TicketSession'
 import { TitreCarte } from '@/components/client/commande/TitreCarte'
+import { PropositionChef } from '@/components/client/commande/PropositionChef'
 import { longDate } from '@/components/client/commande/suite'
 import { useGroceries } from '@/lib/api/groceries'
 import { useAisles } from '@/lib/api/referentials'
@@ -190,7 +191,8 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
     b.amountTtc != null ? euros(Math.max(0, b.amountTtc - (b.paidCents ?? 0))) : null
 
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
-  const aRegler = b.status === 'pending' && !b.request
+  // Une proposition du batch cooker s'accepte d'abord, et se règle après la séance.
+  const aRegler = b.status === 'pending' && !b.request && !b.proposal
   const arretee = b.status === 'cancelled' || b.status === 'disputed'
   /* Une demande (CGV V1) se paie après la session : tant que rien n'est prélevé,
      le reste à payer se dit comme tel. */
@@ -208,7 +210,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const annulable =
     ((b.status === 'pending' && !b.paidCents) || b.status === 'confirmed') &&
     // CGV V1 : pendant le délai, la rétractation (gratuite) passe devant l'annulation.
-    !retractation?.open
+    !retractation?.open &&
+    // Une proposition se refuse avec son bouton, plus haut (15/12).
+    b.proposal?.state !== 'awaiting'
 
   /** Un report proposé par le batch cooker attend une réponse. */
   const report =
@@ -298,6 +302,9 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
         </section>
       )}
 
+      {/* ── Une proposition du batch cooker attend votre réponse ────────── */}
+      <PropositionChef booking={b} />
+
       {/* ── À régler ─────────────────────────────────────────────────────── */}
       {aRegler && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber/40 bg-amber-soft/60 p-5">
@@ -345,7 +352,8 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-navy/10 px-2.5 py-1 text-xs font-semibold text-navy">
                     Menu figé
                     <InfoPopover label="Pourquoi le menu est-il figé ?">
-                      À 3 jours de la prestation, le menu est figé : vos plats ne changent
+                      À 3 jours de la prestation, le menu est figé (une session confirmée
+                      plus tard garde 24 heures, jusqu’à 12 heures avant) : vos plats ne changent
                       plus, et votre batch cooker les cuisine tels que vous les avez choisis.
                       Seul un plat devenu incompatible avec une allergie déclarée peut être
                       remplacé.

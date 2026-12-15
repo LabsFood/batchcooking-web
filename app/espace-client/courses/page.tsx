@@ -535,7 +535,8 @@ function Reponse({
                     : `À terminer au plus tard ${limite}`}
                 <InfoPopover label="Pourquoi cette date limite ?">
                   Jusqu’à midi la veille de la prestation, vous pouvez modifier votre
-                  liste autant de fois que vous voulez. Ensuite, elle est figée : votre
+                  liste autant de fois que vous voulez. Une session confirmée plus tard garde
+                  12 heures, jusqu’à 12 heures avant son début. Ensuite, elle est figée : votre
                   batch cooker achète ce qu’elle contient.
                 </InfoPopover>
               </p>

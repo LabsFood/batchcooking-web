@@ -67,13 +67,16 @@ import { cn } from '@/lib/utils'
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** CGV V1 : une demande (`request`) ne se règle qu'après la session. */
-const aRegler = (b: Booking) => b.status === 'pending' && !b.request
+const aRegler = (b: Booking) => b.status === 'pending' && !b.request && !b.proposal
+/** Une proposition du batch cooker (15/12) : à accepter ou refuser avant de régler quoi que ce soit. */
+const propositionARepondre = (b: Booking) => b.proposal?.state === 'awaiting' && b.status === 'pending'
 const carteAEnregistrer = (b: Booking) => b.request?.state === 'awaiting_card' && b.status === 'pending'
 const reportARepondre = (b: Booking) =>
   b.reschedule?.status === 'pending' && b.reschedule.proposedBy === 'chef' && isBookingOpen(b)
 
 /** Ce qui attend un geste du client. */
-const aFaire = (b: Booking) => aRegler(b) || carteAEnregistrer(b) || reportARepondre(b)
+const aFaire = (b: Booking) =>
+  aRegler(b) || propositionARepondre(b) || carteAEnregistrer(b) || reportARepondre(b)
 
 /** L'étiquette lue sur la carte : c'est elle que le menu Statut filtre. */
 const etiquette = (b: Booking) =>
@@ -150,7 +153,8 @@ function MesSessions() {
 
   // La plus urgente : le règlement dont le créneau expire le premier, puis la carte, puis le report.
   const urgentes = [...toutes.filter(aFaire)].sort((a, b) => {
-    const rang = (x: Booking) => (aRegler(x) ? 0 : carteAEnregistrer(x) ? 1 : 2)
+    const rang = (x: Booking) =>
+      aRegler(x) || propositionARepondre(x) ? 0 : carteAEnregistrer(x) ? 1 : 2
     return (
       rang(a) - rang(b) ||
       (echeance(a) ?? Infinity) - (echeance(b) ?? Infinity) ||
@@ -309,6 +313,22 @@ function BandeauSession({ b, autres }: { b: Booking; autres: { n: number; voir: 
           </>
         ) : null}
         .
+      </BandeauAFaire>
+    )
+  }
+  if (propositionARepondre(b)) {
+    return (
+      <BandeauAFaire
+        Icon={CalendarClock}
+        titre={`${chef ?? 'Votre batch cooker'} vous propose une session`}
+        action={{ label: 'Voir la proposition', href: `/espace-client/commandes/${b.id}` }}
+        autres={autres}
+      >
+        <strong className="font-semibold cap-first text-navy">{quand}</strong>
+        {b.serviceOffer?.name ? `, formule ${b.serviceOffer.name}` : ''}. Elle attend votre
+        réponse : le créneau est tenu jusqu’au{' '}
+        <strong className="font-semibold text-navy">{longDate(b.proposal?.acceptBy)}</strong>, et
+        se règle après la séance.
       </BandeauAFaire>
     )
   }

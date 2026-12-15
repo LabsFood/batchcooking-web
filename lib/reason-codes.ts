@@ -29,7 +29,7 @@ export const REASON_TEXT = {
     'Déclarez les allergènes du plat, ou la mention « aucun des 14 allergènes ».',
   // BLK-32, décision du 13/11 : la photo bloque la publication.
   PHOTO_MISSING: 'Une vraie photo du plat est nécessaire pour publier, pas une image générée.',
-  MENU_FROZEN: 'À 3 jours de la prestation, le menu est figé.',
+  MENU_FROZEN: 'Le menu est figé : les plats ne changent plus avant la prestation.',
   // Recettes lot 3.
   EAT_BEFORE_CLOSED:
     'Les dates « à manger avant » se modifient jusqu’à 24 h après la fin de la prestation.',
@@ -238,6 +238,11 @@ export const REASON_TEXT = {
   STRIPE_ONBOARDING_INCOMPLETE:
     'Terminez d’abord l’ouverture de votre compte de paiement Stripe, dans Rémunération.',
   TOO_EARLY: 'L’arrivée s’enregistre à partir de 2 h avant le début de la prestation.',
+  // Propositions d'un batch cooker (15/12).
+  PROPOSAL_TOO_LATE:
+    'Une proposition s’envoie au moins 24 heures avant le début : choisissez un créneau plus lointain.',
+  PROPOSAL_EXPIRED: 'Le délai pour répondre à cette proposition est passé : elle est annulée.',
+  NOT_A_PROPOSAL: 'Cette session n’attend plus de réponse. Rechargez la page.',
   // Codes que certains écrans traduisent déjà eux-mêmes : le texte ici sert partout ailleurs.
   AMOUNT_MISMATCH: 'Le montant a changé entre-temps. Rechargez la page, puis réessayez.',
   BOOKING_NOT_DUE: 'Cette prestation se règle une fois réalisée. Revenez après la session.',
