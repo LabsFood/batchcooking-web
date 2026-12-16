@@ -18,6 +18,8 @@ export interface ContractTerms {
   cgvText: string
   deboursMandateText: string
   earlyExecutionText: string
+  /** Le reste de l'article 15, derrière le ⓘ de la case (16/12). */
+  earlyExecutionHelp?: string
 }
 
 export type ContractGap = 'CGV' | 'DEBOURS_MANDATE' | 'EARLY_EXECUTION'
