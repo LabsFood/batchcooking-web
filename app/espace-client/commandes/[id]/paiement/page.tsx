@@ -186,32 +186,41 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
   const declare = useDeclareCesu(data.bookingId)
   const settle = useSettleWithUrssaf(data.bookingId)
   const link = useRequestUrssafLink(data.bookingId)
-  const pending = checkout.isPending || declare.isPending || settle.isPending
 
   /* CGV V1 : une réservation posée par le batch cooker ou l'équipe n'a pas
-     encore les cases du client. Tout départ de paiement répond alors 409
-     `CONTRACT_CONSENT_REQUIRED` : on montre les cases demandées, on les
-     enregistre, puis le client relance son paiement. */
+     encore les cases du client. `payment-options` les liste (`consentGaps`) :
+     elles s'affichent dans le récapitulatif, juste au-dessus du bouton, et le
+     même clic les enregistre puis lance le règlement (MajorD, 16/12). Un 409
+     `CONTRACT_CONSENT_REQUIRED` reste rattrapé, au cas où la liste a changé. */
   const terms = useMeProfile().data?.contractTerms
   const consent = useBookingConsents()
-  const [gaps, setGaps] = useState<ContractGap[]>([])
+  const [gaps, setGaps] = useState<ContractGap[]>(data.consentGaps ?? [])
   const [ticks, setTicks] = useState<Ticks>({})
+  const pending = checkout.isPending || declare.isPending || settle.isPending || consent.isPending
+  const casesOk = gaps.length === 0 || (!!terms && allTicked(gaps, ticks))
   const caughtGaps = (cause: unknown) => {
     const g = consentGaps(cause instanceof ApiError ? cause.body : null)
     if (!g) return false
     setGaps(g.missing)
+    setError('Cochez les cases ci-dessus pour continuer.')
     return true
   }
-  function saveConsents() {
-    if (!terms) return
+  /** Enregistre les cases cochées, puis lance `action`. */
+  function withConsents(action: () => void) {
+    if (gaps.length === 0) return action()
+    if (!terms || !allTicked(gaps, ticks)) return
+    setError(null)
     consent.mutate(
       { id: data.bookingId, consents: consentsOf(terms, ticks) },
       {
         onSuccess: () => {
           setGaps([])
-          setError(null)
+          action()
         },
-        onError: (cause) => setError(errorText(cause, 'Les cases n’ont pas été enregistrées. Réessayez.')),
+        onError: (cause) => {
+          setConfirming(false)
+          setError(errorText(cause, 'Les cases n’ont pas été enregistrées. Réessayez.'))
+        },
       },
     )
   }
@@ -286,21 +295,6 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-navy lg:text-4xl">
           Régler la prestation
         </h1>
-        {terms && gaps.length > 0 && (
-          <div className="mt-4 space-y-3 rounded-2xl border border-amber/40 bg-amber-soft/60 p-4">
-            <p className="text-sm font-semibold text-navy">
-              Avant de payer, acceptez les conditions de cette prestation
-            </p>
-            <ContractBoxes terms={terms} gaps={gaps} ticks={ticks} onChange={setTicks} missing={gaps} />
-            <button
-              onClick={saveConsents}
-              disabled={consent.isPending || !allTicked(gaps, ticks)}
-              className="btn btn-primary text-xs disabled:opacity-60"
-            >
-              Valider, puis payer avec obligation de paiement
-            </button>
-          </div>
-        )}
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-mid">
           <span className="inline-flex items-center gap-1.5">
             <ChefHat className="h-4 w-4 text-amber" /> {data.chef.displayName}
@@ -528,19 +522,32 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
             }
           />
 
+          {terms && gaps.length > 0 && method && (
+            <div className="mt-5 space-y-2">
+              <p className="text-xs font-semibold text-white">Avant de confirmer, cochez :</p>
+              <ContractBoxes
+                terms={terms}
+                gaps={gaps}
+                ticks={ticks}
+                onChange={setTicks}
+                presentation="sombre"
+              />
+            </div>
+          )}
+
           {method === 'card' && (
-            <button onClick={payByCard} disabled={pending} className="btn btn-amber mt-5 w-full justify-center text-sm disabled:opacity-60">
-              {checkout.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+            <button onClick={() => withConsents(payByCard)} disabled={pending || !casesOk} className="btn btn-amber mt-5 w-full justify-center text-sm disabled:opacity-60">
+              {checkout.isPending || consent.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
               Payer {euros(remaining)} par carte
             </button>
           )}
           {method === 'cesu' && (
             <button
-              onClick={declareCesu}
-              disabled={pending || cesuTooHigh || cesuEmpty}
+              onClick={() => withConsents(declareCesu)}
+              disabled={pending || cesuTooHigh || cesuEmpty || !casesOk}
               className="btn btn-amber mt-5 w-full justify-center text-sm disabled:opacity-60"
             >
-              {declare.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {(declare.isPending || consent.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
               Déclarer mes titres
             </button>
           )}
@@ -552,8 +559,8 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
                   Lab’s Food s’occupe de l’inscription et de la gestion administrative de la demande : rien n’est encaissé ici.
                 </p>
                 <div className="mt-3 flex gap-2">
-                  <button onClick={confirmAdvance} disabled={pending} className="btn btn-amber flex-1 justify-center text-xs disabled:opacity-60">
-                    {settle.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <button onClick={() => withConsents(confirmAdvance)} disabled={pending || !casesOk} className="btn btn-amber flex-1 justify-center text-xs disabled:opacity-60">
+                    {(settle.isPending || consent.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
                     Oui, je confirme
                   </button>
                   <button onClick={() => setConfirming(false)} className="px-3 text-xs font-semibold text-white/70 hover:text-white">
@@ -564,7 +571,7 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
             ) : (
               <button
                 onClick={() => setConfirming(true)}
-                disabled={pending || !chosen?.available}
+                disabled={pending || !chosen?.available || !casesOk}
                 className="btn btn-amber mt-5 w-full justify-center text-sm disabled:opacity-60"
               >
                 Confirmer la prestation

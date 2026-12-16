@@ -73,6 +73,8 @@ export interface PaymentOptions {
   savedCards: { brand: string | null; last4: string }[]
   /** CGV V1 : le moyen choisi à la réservation, présélectionné. */
   chosenMethod?: PaymentMethodId | null
+  /** Les cases du contrat encore à cocher avant de payer, montrées près du bouton (16/12). */
+  consentGaps?: import('./contract').ContractGap[]
   /**
    * Recettes lot 6 : les courses, un second montant réglé à part, par carte seulement.
    * `null` quand le batch cooker ne fait pas les courses.
