@@ -111,14 +111,18 @@ export function consentGaps(body: unknown): { missing: ContractGap[]; version: s
     : null
 }
 
-/** `POST /me/bookings/{id}/consents` — une réservation posée par le chef ou un admin. */
+/**
+ * `POST /me/bookings/{id}/consents` — une réservation posée par le chef ou un admin.
+ * Le corps est `ContractConsentsDto` lui-même (`version`, `cgv`…), sans enveloppe :
+ * `{ consents }` répond 400 « property consents should not exist ».
+ */
 export function useBookingConsents() {
   const apiFetch = useApiFetch()
   const qc = useQueryClient()
   const meKey = useMeKey()
   return useMutation({
     mutationFn: ({ id, consents }: { id: string; consents: ContractConsents }) =>
-      apiFetch<Booking>(`/me/bookings/${id}/consents`, { method: 'POST', body: { consents } }),
+      apiFetch<Booking>(`/me/bookings/${id}/consents`, { method: 'POST', body: consents }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] }),
   })
 }
