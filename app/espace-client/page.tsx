@@ -21,6 +21,7 @@ import { useConversations } from '@/lib/api/messaging'
 import { previewOf } from '@/components/messaging/format'
 import CulinaryMap from '@/components/dashboard/CulinaryMap'
 import BienDemarrer from '@/components/client/BienDemarrer'
+import AvanceAActiver, { useAvanceAActiver } from '@/components/client/AvanceAActiver'
 import { Prix, PrixLigne } from '@/components/shared/Prix'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { cn } from '@/lib/utils'
@@ -132,6 +133,18 @@ export default function DashboardOverviewPage() {
     (prochaine.paidCents ?? 0) > 0 &&
     (prochaine.paidCents ?? 0) >= (prochaine.amountTtc ?? prochaine.priceCents)
 
+  /** Session confirmée, à régler après la séance : l'avance immédiate est-elle à activer ? */
+  const aReglerApres =
+    prochaine != null &&
+    prochaine.status !== 'pending' &&
+    prochaine.proposal?.state !== 'awaiting' &&
+    !dejaReglee
+  const joursAvance = useAvanceAActiver(
+    aReglerApres ? prochaine?.chef?.id : undefined,
+    prochaine?.startsAt,
+    maintenant.getTime(),
+  )
+
   return (
     <div className="space-y-6">
       {/* ── Ce qui attend un geste ─────────────────────────────────────── */}
@@ -236,17 +249,21 @@ export default function DashboardOverviewPage() {
               {/* L'avancement, de gauche à droite. */}
               <Avancement etape={etape} />
 
-              <p className="mt-4 max-w-[65ch] text-xs leading-relaxed text-white/55">
-                {prochaine.status === 'pending' && prochaine.request
-                  ? 'Votre demande attend la réponse du batch cooker (48 heures). Rien n’est prélevé avant la fin de la session.'
-                  : prochaine.proposal?.state === 'awaiting'
-                  ? 'Votre batch cooker vous propose cette session : acceptez-la pour la confirmer, vous la réglerez après la séance.'
-                  : prochaine.status === 'pending'
-                  ? 'C’est le paiement qui confirme la session. Le créneau est tenu 72 heures.'
-                  : dejaReglee
-                    ? 'Cette session est réglée : vous n’avez plus rien à payer.'
-                    : 'Cette session se règle à l’issue de la prestation : vous choisirez votre moyen de paiement à ce moment-là.'}
-              </p>
+              {joursAvance != null ? (
+                <AvanceAActiver jours={joursAvance} />
+              ) : (
+                <p className="mt-4 max-w-[65ch] text-xs leading-relaxed text-white/55">
+                  {prochaine.status === 'pending' && prochaine.request
+                    ? 'Votre demande attend la réponse du batch cooker (48 heures). Rien n’est prélevé avant la fin de la session.'
+                    : prochaine.proposal?.state === 'awaiting'
+                    ? 'Votre batch cooker vous propose cette session : acceptez-la pour la confirmer, vous la réglerez après la séance.'
+                    : prochaine.status === 'pending'
+                    ? 'C’est le paiement qui confirme la session. Le créneau est tenu 72 heures.'
+                    : dejaReglee
+                      ? 'Cette session est réglée : vous n’avez plus rien à payer.'
+                      : 'Cette session se règle à l’issue de la prestation : vous choisirez votre moyen de paiement à ce moment-là.'}
+                </p>
+              )}
             </div>
 
             {/* Le montant, puis ce qu'on peut faire. */}

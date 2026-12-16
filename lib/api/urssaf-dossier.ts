@@ -51,6 +51,15 @@ export interface MyUrssafDossier {
   ibanLast4: string | null
   /** Tout sauf l'IBAN. */
   dossier: Omit<UrssafDossierInput, 'iban'> | null
+  /**
+   * Où en est l'avance immédiate auprès de l'URSSAF : `active` depuis `since`
+   * (une session doit commencer après), `pending` tant que le client n'a pas
+   * confirmé l'e-mail de l'URSSAF. Null ou absent : on ne sait pas, rien à dire.
+   */
+  advance?: {
+    state: 'to_register' | 'pending' | 'active' | 'blocked'
+    since: string | null
+  } | null
 }
 
 const useKey = () => [...useMeKey(), 'profile', 'urssaf-dossier'] as const
