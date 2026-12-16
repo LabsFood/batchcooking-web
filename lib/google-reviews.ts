@@ -1,108 +1,140 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Les avis de la fiche Google de Lab’s Food (Places API, version « New »).
+   Les avis de la fiche Google de Lab’s Food, lus avec l'API Google Business
+   Profile (accès du propriétaire de la fiche).
 
-   Lu côté serveur seulement : la clé ne quitte jamais le serveur. Rien n'est
-   gardé en cache (décision de MajorD, 16/12) : les conditions de Google pour
-   l'Europe n'autorisent à stocker que le Place ID, pas le contenu des avis.
-   Pour limiter le coût, l'accueil ne demande les avis que lorsque la section
-   approche de l'écran, et la route se limite par adresse IP.
+   Pourquoi pas la Places API : pour un compte facturé en Europe, Google y
+   renvoie la note et le nombre d'avis, mais jamais le texte des avis (constaté
+   le 16/12, même sur des lieux très connus). Business Profile donne au
+   propriétaire tous ses avis, gratuitement.
 
-   Les avis sont rendus tels que Google les donne : ni tri, ni filtre, ni
-   retouche (conditions de Google ; Code de la consommation, L111-7-2).
+   Lu côté serveur seulement : les secrets OAuth ne quittent jamais le serveur.
+   Les règles Business Profile permettent de garder le contenu jusqu'à 30 jours
+   pour les performances : la route le garde 1 h en mémoire.
+
+   On montre les 5 avis les plus récents, tels que Google les donne : ni filtre,
+   ni retouche, aucun retiré (Code de la consommation, L111-7-2 et D111-17).
    ───────────────────────────────────────────────────────────────────────────── */
 
-const FIELDS = ['rating', 'userRatingCount', 'googleMapsUri', 'googleMapsLinks', 'reviews'].join(',')
 const TIMEOUT_MS = 8000
+/** Cartes en liste : 5 au plus (règle de MajorD). */
+export const NOMBRE_AVIS = 5
 
 export type AvisGoogle = {
   id: string
-  auteur: { nom: string; profil?: string; photo?: string }
+  auteur: { nom: string; photo?: string }
   note?: number
-  /** « il y a 3 semaines », écrit par Google dans la langue demandée. */
-  quand?: string
+  /** Date de publication (ISO), affichée « décembre 2026 ». */
+  publie?: string
   texte?: string
   /** Le texte dans sa langue d'origine, quand Google l'a traduit. */
   original?: string
   traduit: boolean
-  lienMaps?: string
-  /** Mois de la visite : Google demande de l'afficher pour la France. */
-  visite?: { annee: number; mois: number }
 }
 
 export type FicheGoogle = {
   note?: number
   nombre?: number
-  lienFiche?: string
   lienTousLesAvis?: string
   lienLaisserUnAvis?: string
   avis: AvisGoogle[]
 }
 
-type Texte = { text?: string; languageCode?: string }
-type ReponsePlaces = {
-  rating?: number
-  userRatingCount?: number
-  googleMapsUri?: string
-  googleMapsLinks?: { reviewsUri?: string; writeAReviewUri?: string }
+type Config = { clientId: string; clientSecret: string; refreshToken: string; lieu: string; placeId?: string }
+
+function config(): Config | null {
+  const clientId = process.env.GBP_CLIENT_ID
+  const clientSecret = process.env.GBP_CLIENT_SECRET
+  const refreshToken = process.env.GBP_REFRESH_TOKEN
+  const lieu = process.env.GBP_LOCATION
+  if (!clientId || !clientSecret || !refreshToken || !lieu) return null
+  return { clientId, clientSecret, refreshToken, lieu, placeId: process.env.GOOGLE_PLACE_ID }
+}
+
+async function jetonDAcces(c: Config): Promise<string> {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: c.clientId,
+      client_secret: c.clientSecret,
+      refresh_token: c.refreshToken,
+      grant_type: 'refresh_token',
+    }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`OAuth Google : ${res.status}`)
+  return ((await res.json()) as { access_token: string }).access_token
+}
+
+type ReponseAvis = {
+  averageRating?: number
+  totalReviewCount?: number
   reviews?: {
     name?: string
-    rating?: number
-    relativePublishTimeDescription?: string
-    text?: Texte
-    originalText?: Texte
-    authorAttribution?: { displayName?: string; uri?: string; photoUri?: string }
-    googleMapsUri?: string
-    visitDate?: { year?: number; month?: number }
+    reviewId?: string
+    reviewer?: { displayName?: string; profilePhotoUrl?: string; isAnonymous?: boolean }
+    starRating?: 'ONE' | 'TWO' | 'THREE' | 'FOUR' | 'FIVE' | 'STAR_RATING_UNSPECIFIED'
+    comment?: string
+    createTime?: string
   }[]
 }
 
-/** `null` : pas configuré (clé ou Place ID absents). Lève une erreur si Google ne répond pas. */
-export async function lireFicheGoogle(): Promise<FicheGoogle | null> {
-  const cle = process.env.GOOGLE_PLACES_API_KEY
-  const lieu = process.env.GOOGLE_PLACE_ID
-  if (!cle || !lieu) return null
+const ETOILES = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 } as const
 
+/** `null` : pas configuré. Lève une erreur si Google ne répond pas. */
+export async function lireFicheGoogle(): Promise<FicheGoogle | null> {
+  const c = config()
+  if (!c) return null
+  const jeton = await jetonDAcces(c)
+  // `GBP_LOCATION` : « accounts/123/locations/456 », donné par scripts/gbp-jeton.mjs.
   const res = await fetch(
-    `https://places.googleapis.com/v1/places/${encodeURIComponent(lieu)}?languageCode=fr&regionCode=FR`,
+    `https://mybusiness.googleapis.com/v4/${c.lieu}/reviews?pageSize=${NOMBRE_AVIS}&orderBy=${encodeURIComponent('updateTime desc')}`,
     {
-      headers: { 'X-Goog-Api-Key': cle, 'X-Goog-FieldMask': FIELDS },
+      headers: { Authorization: `Bearer ${jeton}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     },
   )
-  if (!res.ok) throw new Error(`Places API : ${res.status}`)
-  return versFiche((await res.json()) as ReponsePlaces)
+  if (!res.ok) throw new Error(`Business Profile : ${res.status}`)
+  return versFiche((await res.json()) as ReponseAvis, c.placeId)
 }
 
-function versFiche(r: ReponsePlaces): FicheGoogle {
+/** Google range une traduction et l'original dans le même texte, balisés. */
+export function separerTraduction(brut: string): { texte: string; original?: string } {
+  const ORIGINAL = '(Original)'
+  const TRADUIT = '(Translated by Google)'
+  if (brut.includes(ORIGINAL)) {
+    const [avant, apres] = brut.split(ORIGINAL)
+    return { texte: avant.replace(TRADUIT, '').trim(), original: apres.trim() }
+  }
+  if (brut.includes(TRADUIT)) {
+    const [avant, apres] = brut.split(TRADUIT)
+    return { texte: apres.trim(), original: avant.trim() || undefined }
+  }
+  return { texte: brut.trim() }
+}
+
+function versFiche(r: ReponseAvis, placeId?: string): FicheGoogle {
   return {
-    note: r.rating,
-    nombre: r.userRatingCount,
-    lienFiche: r.googleMapsUri,
-    lienTousLesAvis: r.googleMapsLinks?.reviewsUri ?? r.googleMapsUri,
-    lienLaisserUnAvis: r.googleMapsLinks?.writeAReviewUri,
-    avis: (r.reviews ?? []).map((a, i) => {
-      const traduit =
-        !!a.originalText?.text &&
-        !!a.text?.languageCode &&
-        a.originalText.languageCode !== a.text.languageCode
+    note: r.averageRating,
+    nombre: r.totalReviewCount,
+    lienTousLesAvis: placeId ? `https://www.google.com/maps/place/?q=place_id:${placeId}` : undefined,
+    lienLaisserUnAvis: placeId ? `https://search.google.com/local/writereview?placeid=${placeId}` : undefined,
+    avis: (r.reviews ?? []).slice(0, NOMBRE_AVIS).map((a, i) => {
+      const { texte, original } = a.comment ? separerTraduction(a.comment) : { texte: undefined, original: undefined }
+      const note = a.starRating && a.starRating in ETOILES ? ETOILES[a.starRating as keyof typeof ETOILES] : undefined
       return {
-        id: a.name ?? String(i),
+        id: a.reviewId ?? a.name ?? String(i),
         auteur: {
-          nom: a.authorAttribution?.displayName ?? 'Utilisateur Google',
-          profil: a.authorAttribution?.uri,
-          photo: a.authorAttribution?.photoUri,
+          nom: a.reviewer?.isAnonymous ? 'Utilisateur Google' : (a.reviewer?.displayName ?? 'Utilisateur Google'),
+          photo: a.reviewer?.isAnonymous ? undefined : a.reviewer?.profilePhotoUrl,
         },
-        note: a.rating,
-        quand: a.relativePublishTimeDescription,
-        texte: a.text?.text ?? a.originalText?.text,
-        original: traduit ? a.originalText?.text : undefined,
-        traduit,
-        lienMaps: a.googleMapsUri,
-        visite:
-          a.visitDate?.year && a.visitDate.month
-            ? { annee: a.visitDate.year, mois: a.visitDate.month }
-            : undefined,
+        note,
+        publie: a.createTime,
+        texte,
+        original,
+        traduit: !!original,
       }
     }),
   }

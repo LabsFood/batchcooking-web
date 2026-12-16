@@ -2,9 +2,11 @@
 
 const MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 
-/** « novembre 2026 » : Google ne donne que le mois et l'année de la visite. */
-export const moisDeVisite = (v: { annee: number; mois: number }) =>
-  MOIS.format(new Date(v.annee, v.mois - 1, 1))
+/** « décembre 2026 » : le mois de publication de l'avis. */
+export const moisDePublication = (iso: string) => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? undefined : MOIS.format(d)
+}
 
 /** « 4,9 » : une décimale, à la française. */
 export const noteFr = (n: number) =>

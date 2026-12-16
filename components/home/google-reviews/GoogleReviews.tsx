@@ -19,9 +19,9 @@ import { DEFILEMENT_MS, noteFr } from './format'
    6 s, et au doigt, aux flèches ou aux points. Le défilement s'arrête au survol,
    au toucher ou au clavier, et n'existe pas en mouvement réduit.
 
-   Les avis ne sont demandés qu'à l'approche de la section (chaque appel à
-   Google est facturé, rien n'est gardé en cache). Pas de réponse, pas d'avis,
-   ou pas de clé : la section ne s'affiche pas.
+   Les avis ne sont demandés qu'à l'approche de la section, à notre route
+   (/api/avis-google), qui les garde 1 h. Pas de réponse, pas d'avis, ou accès
+   Business Profile pas encore configuré : la section ne s'affiche pas.
    ───────────────────────────────────────────────────────────────────────────── */
 
 export default function GoogleReviews() {
@@ -102,9 +102,9 @@ function Section({ fiche }: { fiche: FicheGoogle }) {
             <InfoPopover label="Comment ces avis sont choisis">
               <b className="text-navy">Comment ces avis sont choisis</b>
               <br />
-              Google affiche ici {n} avis, classés selon leur pertinence. Lab’s Food ne les trie pas,
-              ne les modifie pas et n’en retire aucun. Google ne vérifie pas les avis, mais supprime
-              les faux quand il les repère.
+              Ce sont les {n} avis les plus récents de notre fiche Google, du plus récent au plus
+              ancien. Lab’s Food ne les trie pas, ne les modifie pas et n’en retire aucun. Google ne
+              vérifie pas les avis, mais supprime les faux quand il les repère.
             </InfoPopover>
           </p>
         </motion.div>
@@ -113,7 +113,7 @@ function Section({ fiche }: { fiche: FicheGoogle }) {
           <Resume fiche={fiche} />
 
           <div
-            className="min-w-0 flex-1"
+            className="flex min-w-0 flex-1 flex-col"
             onMouseEnter={tenir}
             onMouseLeave={relacher}
             onFocus={tenir}
@@ -126,12 +126,12 @@ function Section({ fiche }: { fiche: FicheGoogle }) {
               role="region"
               aria-roledescription="carrousel"
               aria-label="Avis Google"
-              className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden lg:[mask-image:linear-gradient(90deg,#000_90%,transparent)]"
+              className="flex flex-1 snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden lg:[mask-image:linear-gradient(90deg,#000_90%,transparent)]"
             >
               {fiche.avis.map((avis, i) => (
                 <div
                   key={avis.id}
-                  className="w-[88%] shrink-0 snap-start sm:w-[calc(50%-10px)] lg:w-[calc(46%-10px)]"
+                  className="w-[88%] shrink-0 snap-start [&>article]:h-full sm:w-[calc(50%-10px)] lg:w-[calc(46%-10px)]"
                   aria-roledescription="avis"
                   aria-label={`${i + 1} sur ${n}`}
                 >

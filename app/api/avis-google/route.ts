@@ -1,40 +1,38 @@
-import { NextResponse, type NextRequest } from 'next/server'
-import { lireFicheGoogle } from '@/lib/google-reviews'
+import { NextResponse } from 'next/server'
+import { lireFicheGoogle, type FicheGoogle } from '@/lib/google-reviews'
 
-/* Les avis Google de l'accueil, relus chez Google à chaque appel (aucun cache,
-   voir lib/google-reviews.ts). Chaque appel est facturé : on en accepte au plus
-   LIMITE par adresse IP et par fenêtre. Le compteur vit dans le processus :
-   assez pour arrêter une boucle ou un robot, pas un garde-fou de facturation
-   (c'est le quota journalier fixé dans Google Cloud). */
+/* Les avis Google de l'accueil (API Business Profile, voir lib/google-reviews.ts).
+   Gardés 1 h en mémoire, ce que les règles Business Profile permettent (30 jours
+   au plus) : un visiteur ne déclenche presque jamais d'appel à Google, et le
+   quota (300 requêtes par minute) reste loin. Un échec est gardé 5 min, pour ne
+   pas relancer Google à chaque visite pendant une panne. */
 
-const LIMITE = 10
-const FENETRE_MS = 10 * 60 * 1000
-const appels = new Map<string, { n: number; depuis: number }>()
+const DUREE_MS = 60 * 60 * 1000
+const DUREE_ECHEC_MS = 5 * 60 * 1000
 
-function tropDAppels(ip: string) {
-  const maintenant = Date.now()
-  if (appels.size > 5000) appels.clear()
-  const c = appels.get(ip)
-  if (!c || maintenant - c.depuis > FENETRE_MS) {
-    appels.set(ip, { n: 1, depuis: maintenant })
-    return false
-  }
-  c.n += 1
-  return c.n > LIMITE
+let memoire: { fiche: FicheGoogle | null; jusqua: number } | null = null
+let enCours: Promise<FicheGoogle | null> | null = null
+
+async function fiche(): Promise<FicheGoogle | null> {
+  if (memoire && Date.now() < memoire.jusqua) return memoire.fiche
+  enCours ??= lireFicheGoogle()
+    .then((f) => {
+      memoire = { fiche: f, jusqua: Date.now() + DUREE_MS }
+      return f
+    })
+    .catch((e) => {
+      console.error('[avis-google]', e)
+      memoire = { fiche: null, jusqua: Date.now() + DUREE_ECHEC_MS }
+      return null
+    })
+    .finally(() => {
+      enCours = null
+    })
+  return enCours
 }
 
-const SANS_CACHE = { 'Cache-Control': 'no-store' }
-
-export async function GET(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'inconnue'
-  if (tropDAppels(ip)) return new NextResponse(null, { status: 429, headers: SANS_CACHE })
-
-  try {
-    const fiche = await lireFicheGoogle()
-    if (!fiche) return new NextResponse(null, { status: 404, headers: SANS_CACHE })
-    return NextResponse.json(fiche, { headers: SANS_CACHE })
-  } catch (e) {
-    console.error('[avis-google]', e)
-    return new NextResponse(null, { status: 502, headers: SANS_CACHE })
-  }
+export async function GET() {
+  const f = await fiche()
+  if (!f || f.avis.length === 0) return new NextResponse(null, { status: 404 })
+  return NextResponse.json(f, { headers: { 'Cache-Control': 'public, max-age=300' } })
 }
