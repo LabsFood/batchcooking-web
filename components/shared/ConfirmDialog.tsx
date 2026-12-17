@@ -61,7 +61,7 @@ export default function ConfirmDialog({
             e.preventDefault()
             action.current?.focus()
           }}
-          className="fixed left-1/2 top-1/2 z-[80] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-paper p-6 shadow-[0_24px_60px_-20px_rgba(31,42,55,0.3)] focus:outline-none"
+          className="fixed left-1/2 top-1/2 z-[80] max-h-[90vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-paper p-6 shadow-[0_24px_60px_-20px_rgba(31,42,55,0.3)] focus:outline-none"
         >
           <Dialog.Title className="font-display text-lg font-bold leading-snug text-navy">
             {title}

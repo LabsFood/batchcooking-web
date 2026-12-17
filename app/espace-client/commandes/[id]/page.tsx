@@ -8,7 +8,6 @@ import { fade } from '@/lib/motion'
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarClock,
   Camera,
   FileText,
   Info,
@@ -21,17 +20,13 @@ import {
   UtensilsCrossed,
   XCircle,
 } from 'lucide-react'
-import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { PaymentInvoiceList, PaymentInvoicesInfo } from '@/components/shared/PaymentInvoiceList'
 import { useToast } from '@/components/shared/Toaster'
 import {
   euros,
-  hour,
   useConfirmBookingCard,
-  useAnswerReschedule,
   useMissionShoppingList,
   useMyBooking,
-  useUpdateMyBooking,
   type Booking,
   type BookingPhoto,
 } from '@/lib/api/bookings'
@@ -43,7 +38,10 @@ import { EtMaintenant } from '@/components/client/commande/EtMaintenant'
 import { TicketSession } from '@/components/client/commande/TicketSession'
 import { TitreCarte } from '@/components/client/commande/TitreCarte'
 import { PropositionChef } from '@/components/client/commande/PropositionChef'
-import { longDate } from '@/components/client/commande/suite'
+import { AnnulerPrestation } from '@/components/client/commande/AnnulerPrestation'
+import { FraisAnnulation } from '@/components/client/commande/FraisAnnulation'
+import { ProposerReport } from '@/components/shared/report/ProposerReport'
+import { ReponseReport } from '@/components/shared/report/ReponseReport'
 import { useGroceries } from '@/lib/api/groceries'
 import { useAisles } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
@@ -123,8 +121,6 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   const toast = useToast()
   const courses = useMissionShoppingList(b.id)
   const groceries = useGroceries(b.id, 'client')
-  const update = useUpdateMyBooking()
-  const repondre = useAnswerReschedule('client')
   const [aAnnuler, setAAnnuler] = useState(false)
   const document = useBookingDocument()
   const retractation = b.withdrawal ?? null
@@ -218,11 +214,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
     // Une proposition se refuse avec son bouton, plus haut (15/12).
     b.proposal?.state !== 'awaiting'
 
-  /** Un report proposé par le batch cooker attend une réponse. */
-  const report =
-    b.reschedule?.status === 'pending' && b.reschedule.proposedBy === 'chef'
-      ? b.reschedule
-      : null
+  const nomChef = b.chef?.displayName ?? 'Votre batch cooker'
 
   const groupes = courses.data?.groups ?? []
   // Les rayons en vigueur (l'API), dans l'ordre du magasin, à défaut la liste fixe.
@@ -246,65 +238,8 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
       </Suspense>
 
 
-      {/* ── Une demande de report attend votre réponse ──────────────────── */}
-      {report && (
-        <section className="rounded-2xl border border-amber/40 bg-amber-soft/60 p-5">
-          <p className="flex items-start gap-2 font-display text-base font-bold text-navy">
-            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-deep" aria-hidden />
-            Votre batch cooker propose un autre horaire
-          </p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-ink-mid">
-            Au lieu du {longDate(report.from)} à {hour(report.from)}, il propose le{' '}
-            <strong className="font-semibold text-navy">
-              {longDate(report.to)} à {hour(report.to)}
-            </strong>
-            . La durée, le prix et ce qui est payé ne changent pas.
-          </p>
-          {report.expiresAt && (
-            <p className="mt-1 text-[12px] text-ink-soft">
-              Sans réponse avant le {longDate(report.expiresAt)}, la prestation garde
-              son heure.
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              onClick={() =>
-                repondre.mutate(
-                  { id: b.id, decision: 'accepted' },
-                  {
-                    onSuccess: () => toast.success('Nouvel horaire accepté'),
-                    onError: (e) =>
-                      toast.error(
-                        'La réponse n’a pas été enregistrée',
-                        apiMessage(e),
-                      ),
-                  },
-                )
-              }
-              disabled={repondre.isPending}
-              className="btn btn-primary text-xs"
-            >
-              Accepter ce nouvel horaire
-            </button>
-            <button
-              onClick={() =>
-                repondre.mutate(
-                  { id: b.id, decision: 'declined' },
-                  {
-                    onSuccess: () =>
-                      toast.info('Horaire refusé', 'La prestation garde son heure.'),
-                    onError: () => toast.error('La réponse n’a pas été enregistrée'),
-                  },
-                )
-              }
-              disabled={repondre.isPending}
-              className="btn btn-outline text-xs"
-            >
-              Garder l’horaire prévu
-            </button>
-          </div>
-        </section>
-      )}
+      {/* ── Un report proposé par le batch cooker attend votre réponse (17/12) ── */}
+      <ReponseReport booking={b} side="client" autre={nomChef} />
 
       {/* ── Une proposition du batch cooker attend votre réponse ────────── */}
       <PropositionChef booking={b} />
@@ -616,6 +551,13 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
             />
           </div>
 
+          {/* Reports (17/12) : proposer une autre date, ou suivre sa proposition. */}
+          <ProposerReport booking={b} side="client" autre={nomChef} />
+
+          {b.cancellationCharge && (
+            <FraisAnnulation bookingId={b.id} charge={b.cancellationCharge} />
+          )}
+
           <Link
             href={`/espace-client/messages?booking=${b.id}`}
             className="flex items-center gap-3 rounded-2xl border border-mint-ink/15 bg-mint px-4 py-3.5 transition-colors hover:border-mint-ink/40"
@@ -649,36 +591,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
         </aside>
       </div>
 
-      <ConfirmDialog
-        open={aAnnuler}
-        onClose={() => setAAnnuler(false)}
-        onConfirm={() =>
-          update.mutate(
-            { id: b.id, patch: { status: 'cancelled' } },
-            {
-              onSuccess: () => {
-                setAAnnuler(false)
-                toast.success('Prestation annulée', 'Votre batch cooker est prévenu.')
-              },
-              onError: (e) =>
-                toast.error(
-                  'L’annulation a été refusée',
-                  apiMessage(e),
-                ),
-            },
-          )
-        }
-        pending={update.isPending}
-        tone="danger"
-        title="Annuler cette prestation ?"
-        lead={`Le créneau du ${longDate(b.startsAt)} est libéré, et votre batch cooker est prévenu.`}
-        detail={
-          b.status === 'pending'
-            ? 'Rien n’a été réglé : il n’y a rien à rembourser.'
-            : 'Une prestation déjà commencée ne peut plus être annulée — celle-ci ne l’est pas encore.'
-        }
-        confirmLabel="Annuler la prestation"
-      />
+      <AnnulerPrestation booking={b} open={aAnnuler} onClose={() => setAAnnuler(false)} />
     </div>
   )
 }
