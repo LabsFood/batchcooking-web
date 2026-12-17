@@ -31,7 +31,8 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
     // l'API alors que Clerk est connecté ne doit PAS rediriger : le login
     // renverrait aussitôt ici (session active) → boucle infinie.
     if (isReady && !isAuthenticated) {
-      router.replace('/auth/login?next=/espace-client')
+      // La page demandée, pas seulement l'accueil de l'espace.
+      router.replace(`/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
       return
     }
     // Un batch cooker a son propre espace : on l'y envoie au lieu de lui

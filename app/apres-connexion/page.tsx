@@ -7,6 +7,7 @@ import { Loader2, RotateCw } from 'lucide-react'
 import Logo from '@/components/shared/Logo'
 import { useAuth } from '@/lib/auth-context'
 import { useTooLong } from '@/lib/use-too-long'
+import { prendreRetour } from '@/lib/auth/retour'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Aiguillage après connexion.
@@ -38,8 +39,15 @@ export default function AfterLoginPage() {
       router.replace('/auth/login')
       return
     }
-    if (role === 'chef') router.replace('/espace-chef')
-    else if (role) router.replace('/espace-client')
+    if (!role) return
+    // Une destination gardée par la connexion (une réservation commencée…),
+    // sauf l'espace client pour un batch cooker : son layout le renverrait.
+    const retour = prendreRetour()
+    if (retour && !(role === 'chef' && retour.startsWith('/espace-client'))) {
+      router.replace(retour)
+      return
+    }
+    router.replace(role === 'chef' ? '/espace-chef' : '/espace-client')
   }, [isReady, isAuthenticated, role, router])
 
   // Connecté mais le rôle n'arrive pas : l'espace client est le cas général,
