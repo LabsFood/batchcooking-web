@@ -47,6 +47,8 @@ const TITRES: Record<string, string> = {
     'Vos recettes sont passées au nouveau format : quelques lignes sont à vérifier.',
   // Le client fait ses courses (29/11) : sa liste ne lui est pas envoyée, elle l'attend.
   'shopping_list.ready': 'Votre liste de courses est prête',
+  // MajorD 17/12 : le batch cooker a changé les plats, le client est prévenu.
+  'booking.meals_changed': 'Votre batch cooker a changé les plats de votre session.',
   // Recettes lot 3 (LF-0272) : la session est réalisée.
   'conservation.ready': 'Votre session est réalisée : voici jusqu’à quand manger vos plats.',
   // Recettes lot 4 (LF-0285) : les rappels de la liste de courses.
@@ -111,6 +113,7 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   ingredient_validated: () => '/espace-chef/ingredients',
   ingredient_merged: () => '/espace-chef/ingredients',
   recipes_migrated: () => '/espace-chef/recettes',
+  'booking.meals_changed': (id) => `/espace-client/commandes/${id}`,
   'conservation.ready': () => '/espace-client/conservation',
   'shopping_list.reminder_send': () => '/espace-chef/prestations',
   'shopping_list.reminder_answer': () => '/espace-client/courses',

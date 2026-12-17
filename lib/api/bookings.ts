@@ -605,6 +605,31 @@ export function useAdvanceBooking() {
   })
 }
 
+/**
+ * `PUT /chef/bookings/{id}/meals` — le batch cooker change les plats (MajorD,
+ * 17/12) : en attente ou confirmée, jusqu'au gel du menu, parmi ses plats
+ * publiés. Le client est prévenu ; le prix ne bouge pas ; un plat gardé garde
+ * ses portions. Un plat en conflit d'allergie reste au client d'accepter.
+ */
+export function useSetChefBookingMeals() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: ({ id, mealIds }: { id: string; mealIds: string[] }) =>
+      apiFetch<Booking>(`/chef/bookings/${id}/meals`, {
+        method: 'PUT',
+        body: { meals: mealIds.map((mealId) => ({ mealId })) },
+      }),
+    onSuccess: (b) => {
+      qc.setQueryData([...meKey, 'chef-booking', b.id], b)
+      qc.invalidateQueries({ queryKey: [...meKey, 'chef-bookings'] })
+      // La liste de courses suit les plats.
+      qc.invalidateQueries({ queryKey: [...meKey, 'mission'] })
+    },
+  })
+}
+
 /* ── Les photos d'une prestation ───────────────────────────────────────────── */
 
 /**
