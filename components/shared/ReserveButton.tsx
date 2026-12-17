@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth-context'
 import { useReservationGate } from '@/lib/reservation-gate-context'
+import { garderChoix } from '@/lib/reservation/choix-en-attente'
 import { cn } from '@/lib/utils'
 
 type ReserveButtonProps = {
@@ -80,6 +81,8 @@ export default function ReserveButton({
     if (isAuthenticated) {
       router.push(target)
     } else {
+      // Filet si la connexion perd l'adresse : la réservation reprend ce choix.
+      if (!href) garderChoix({ chef, offer, meals })
       gate.open(target)
     }
   }
