@@ -92,6 +92,19 @@ const TITRES: Record<string, string> = {
   'booking.proposal_accepted': 'Votre client a accepté la session proposée.',
   'booking.proposal_declined': 'Votre client a refusé la session proposée.',
   'booking.proposal_expired': 'Une session proposée est restée sans réponse : elle est annulée.',
+  // Reports (17/12) : l'un propose, l'autre répond ; l'équipe peut déplacer elle-même.
+  'booking.reschedule_proposed': 'Une autre date est proposée pour votre session : acceptez-la ou refusez-la.',
+  'booking.reschedule_proposed_late':
+    'Report de dernière minute proposé : répondez dans les 12 h, sinon la session garde sa date.',
+  'booking.reschedule_accepted': 'La nouvelle date est acceptée : la session est déplacée.',
+  'booking.reschedule_declined': 'La nouvelle date est refusée : la session garde sa date.',
+  'booking.reschedule_expired': 'Le report proposé est resté sans réponse : la session garde sa date.',
+  'booking.rescheduled_by_team': 'L’équipe Lab’s Food a déplacé votre session.',
+  'groceries.moved': 'La session est déplacée : l’empreinte des courses sera reposée avant la nouvelle date.',
+  // Frais d'annulation tardive (CGV art. 16, 17/12).
+  'booking.cancellation_fee_on_hold':
+    'Motif grave noté : envoyez votre justificatif sous 5 jours, rien n’est débité d’ici là.',
+  'booking.cancellation_fee_due': 'Des frais d’annulation sont à régler.',
   // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
   'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
 }
@@ -137,6 +150,8 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
   'service_offer.admin_changed': () => '/espace-chef/tarifs',
+  'booking.cancellation_fee_on_hold': (id) => `/espace-client/commandes/${id}`,
+  'booking.cancellation_fee_due': (id) => `/espace-client/commandes/${id}`,
   'booking.proposed': (id) => `/espace-client/commandes/${id}`,
   'booking.proposal_accepted': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.proposal_declined': (id) => `/espace-chef/prestations?prestation=${id}`,
@@ -152,6 +167,14 @@ const PARTAGES = new Set([
   'groceries.captured',
   'booking.cancelled',
   'booking.proposal_expired',
+  // Reports (17/12) : envoyés à l'un ou l'autre, chacun va à sa fiche.
+  'booking.reschedule_proposed',
+  'booking.reschedule_proposed_late',
+  'booking.reschedule_accepted',
+  'booking.reschedule_declined',
+  'booking.reschedule_expired',
+  'booking.rescheduled_by_team',
+  'groceries.moved',
 ])
 
 export const notificationHref = (
