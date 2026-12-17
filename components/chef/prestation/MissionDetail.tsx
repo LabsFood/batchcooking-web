@@ -46,6 +46,7 @@ import { RecipeSheetDialog } from './RecipeSheetDialog'
 import { ShoppingEditor } from './ShoppingEditor'
 import { quandCourt } from './outils'
 import { ConservationCard } from './ConservationCard'
+import { ModifierPlats } from './ModifierPlats'
 import { EtapeSuivante } from './EtapeSuivante'
 import { Timeline } from './Timeline'
 import { deroule } from './deroule'
@@ -368,7 +369,10 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
                       changent plus, sauf un plat à remplacer pour une allergie du client.
                     </InfoPopover>
                   </span>
-                ) : undefined
+                ) : (
+                  // MajorD 17/12 : le batch cooker change les plats jusqu'au gel.
+                  <ModifierPlats booking={m} />
+                )
               }
             >
               {(m.meals?.length ?? 0) === 0 ? (
