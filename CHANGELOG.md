@@ -1,3 +1,21 @@
+## [1.14.0](https://github.com/LabsFood/batchcooking-web/compare/v1.13.0...v1.14.0) (2026-12-19)
+
+### Features
+
+* **accueil:** « Avance immédiate à activer sous N jours » avant la session ([7410fd6](https://github.com/LabsFood/batchcooking-web/commit/7410fd62a24e322e03f22d1616870d655a005599))
+* **accueil:** afficher les avis Google de la fiche Lab’s Food ([#169](https://github.com/LabsFood/batchcooking-web/issues/169)) ([b3835bb](https://github.com/LabsFood/batchcooking-web/commit/b3835bbb6ca9fd360a39ff77596430338ee61e86))
+* **accueil:** lire les avis Google via l'API Business Profile ([#170](https://github.com/LabsFood/batchcooking-web/issues/170)) ([496a547](https://github.com/LabsFood/batchcooking-web/commit/496a5476a19715e6b9ab1b37413b69f1f0765ab5))
+* **paiement:** les cases du contrat dans le récapitulatif, un seul clic ([#172](https://github.com/LabsFood/batchcooking-web/issues/172)) ([000131c](https://github.com/LabsFood/batchcooking-web/commit/000131ca512dc6b167f181914fdbb20a977f473f))
+* **prestations:** « Modifier les plats » dans la fiche prestation du batch cooker ([#174](https://github.com/LabsFood/batchcooking-web/issues/174)) ([b26f8d3](https://github.com/LabsFood/batchcooking-web/commit/b26f8d3fb13dd6e10629efcee2e00580c2e70760))
+* **prestations:** reports à l'heure libre, frais d'annulation tardive ([#175](https://github.com/LabsFood/batchcooking-web/issues/175)) ([5acee68](https://github.com/LabsFood/batchcooking-web/commit/5acee68e7e8f20399400109279e3d3efbafa4541))
+
+### Bug Fixes
+
+* **analytics:** suivre booking_requested sur les offres et propositions acceptées ([#167](https://github.com/LabsFood/batchcooking-web/issues/167)) ([051fc1a](https://github.com/LabsFood/batchcooking-web/commit/051fc1a1b1be8aac0a1b6a5126914f37e6174a7a))
+* **connexion:** garder la destination et les plats choisis pendant la connexion ([#173](https://github.com/LabsFood/batchcooking-web/issues/173)) ([fc41141](https://github.com/LabsFood/batchcooking-web/commit/fc4114178396231903dd60f0392e2e0a29ddd1b1))
+* **deps:** corriger les alertes de sécurité des dépendances ([#168](https://github.com/LabsFood/batchcooking-web/issues/168)) ([11a4c3d](https://github.com/LabsFood/batchcooking-web/commit/11a4c3d3f838aa744b1d340fbf9f65bdc661aed4))
+* **paiement:** envoyer les cases du contrat sans enveloppe ([#171](https://github.com/LabsFood/batchcooking-web/issues/171)) ([c1a80bf](https://github.com/LabsFood/batchcooking-web/commit/c1a80bfa0516686c3dae66b995818181f743c439))
+
 ## [1.13.0](https://github.com/LabsFood/batchcooking-web/compare/v1.12.0...v1.13.0) (2026-12-15)
 
 ### Features
