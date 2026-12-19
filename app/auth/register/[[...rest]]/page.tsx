@@ -7,6 +7,7 @@ import AuthLayout from '@/components/auth/AuthLayout'
 import AuthSkeleton from '@/components/shared/AuthSkeleton'
 import { clerkAuthAppearance } from '@/lib/clerk-appearance'
 import ClerkWidgetGate from '@/components/shared/ClerkWidgetGate'
+import { avecRetour, destinationConnexion } from '@/lib/auth/retour'
 import { Hint } from '@/components/shared/Hint'
 import RattachementFiscal, {
   rememberPendingDeclaration,
@@ -17,7 +18,10 @@ const IMAGE =
 
 function RegisterInner() {
   const params = useSearchParams()
-  const next = params.get('next') || '/espace-client'
+  /* Gardée pour les étapes de Clerk (code de vérification de l'e-mail), qui
+     changent d'adresse sans garder `?next=` : voir `lib/auth/retour.ts`. */
+  const [next] = useState(() => destinationConnexion(params, '/auth/register', '/espace-client'))
+  const versConnexion = avecRetour('/auth/login', next === '/espace-client' ? null : next)
   // Monaco (06/12) : gardée ici, envoyée à l'API une fois le compte ouvert.
   const [rattache, setRattache] = useState(false)
 
@@ -59,7 +63,7 @@ function RegisterInner() {
           </p>
           <p>
             Déjà un compte ?{' '}
-            <Link href="/auth/login" className="font-semibold text-amber-ink underline-offset-4 hover:underline">
+            <Link href={versConnexion} className="font-semibold text-amber-ink underline-offset-4 hover:underline">
               Se connecter
             </Link>
           </p>
@@ -87,7 +91,12 @@ function RegisterInner() {
       </div>
 
       <ClerkWidgetGate>
-        <SignUp appearance={clerkAuthAppearance} signInUrl="/auth/login" forceRedirectUrl={next} />
+        <SignUp
+          appearance={clerkAuthAppearance}
+          signInUrl={versConnexion}
+          forceRedirectUrl={next}
+          signInForceRedirectUrl={next}
+        />
       </ClerkWidgetGate>
     </AuthLayout>
   )

@@ -5,7 +5,6 @@ import Link from 'next/link'
 import {
   AlertTriangle,
   ArrowLeft,
-  CalendarClock,
   ClipboardList,
   Clock,
   FileText,
@@ -19,7 +18,6 @@ import {
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import DocDialog from '@/components/chef/documents/DocDialog'
-import { useToast } from '@/components/shared/Toaster'
 import { refLabel, useAllergens, useDiets } from '@/lib/api/referentials'
 import {
   bookingPortions,
@@ -29,9 +27,7 @@ import {
   hour,
   longDate,
   slot,
-  useAnswerReschedule,
   useChefBooking,
-  useProposeReschedule,
   type Booking,
 } from '@/lib/api/bookings'
 import { personnesLabel } from '@/lib/offres/supplements'
@@ -39,13 +35,16 @@ import { InfoPopover } from '@/components/shared/InfoPopover'
 import { PaymentInvoiceList } from '@/components/shared/PaymentInvoiceList'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { useDishes } from '@/lib/api/chef-catalog'
-import { RequestAnswer, RescheduleCard } from './Echanges'
+import { RequestAnswer } from './Echanges'
+import { ProposerReport } from '@/components/shared/report/ProposerReport'
+import { ReponseReport } from '@/components/shared/report/ReponseReport'
 import { ShoppingCard } from './ShoppingCard'
 import { PhotosCard } from './PhotosCard'
 import { RecipeSheetDialog } from './RecipeSheetDialog'
 import { ShoppingEditor } from './ShoppingEditor'
 import { quandCourt } from './outils'
 import { ConservationCard } from './ConservationCard'
+import { ModifierPlats } from './ModifierPlats'
 import { EtapeSuivante } from './EtapeSuivante'
 import { Timeline } from './Timeline'
 import { deroule } from './deroule'
@@ -53,10 +52,7 @@ import { deroule } from './deroule'
 // ── Le détail ───────────────────────────────────────────────────────────────
 
 export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
-  const toast = useToast()
   const query = useChefBooking(id)
-  const proposer = useProposeReschedule('chef')
-  const repondre = useAnswerReschedule('chef')
   const diets = useDiets()
   const allergens = useAllergens()
 
@@ -107,17 +103,6 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
   const ttc = euros(m.amountTtc ?? m.priceCents)
   const etapes = deroule(m)
 
-  /** Un report proposé par le client attend notre réponse. */
-  const report =
-    m.reschedule?.status === 'pending' && m.reschedule.proposedBy === 'client'
-      ? m.reschedule
-      : null
-  /** Celui qu'on a proposé soi-même, et qui attend le client. */
-  const enAttente =
-    m.reschedule?.status === 'pending' && m.reschedule.proposedBy === 'chef'
-      ? m.reschedule
-      : null
-
   return (
     <ChefPage
       title={m.client?.name ?? 'Prestation'}
@@ -147,55 +132,10 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
           </Card>
         )}
 
-        {/* ── Un report attend une réponse ──────────────────────────────── */}
-        {report && (
-          <Card className="!border-amber/40 !bg-amber-soft/50">
-            <p className="flex items-start gap-2 font-display text-base font-bold text-navy">
-              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-ink" aria-hidden />
-              Le client propose un autre horaire
-            </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-mid">
-              Au lieu du {longDate(report.from)} à {hour(report.from)}, il propose le{' '}
-              <strong className="font-semibold text-navy">
-                {longDate(report.to)} à {hour(report.to)}
-              </strong>
-              . La durée et le prix ne changent pas.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                onClick={() =>
-                  repondre.mutate(
-                    { id: m.id, decision: 'accepted' },
-                    {
-                      onSuccess: () => toast.success('Nouvel horaire accepté'),
-                      onError: () => toast.error('La réponse n’a pas été enregistrée'),
-                    },
-                  )
-                }
-                disabled={repondre.isPending}
-                className="btn btn-primary text-xs"
-              >
-                Accepter
-              </button>
-              <button
-                onClick={() =>
-                  repondre.mutate(
-                    { id: m.id, decision: 'declined' },
-                    {
-                      onSuccess: () =>
-                        toast.info('Horaire refusé', 'La prestation garde son heure.'),
-                      onError: () => toast.error('La réponse n’a pas été enregistrée'),
-                    },
-                  )
-                }
-                disabled={repondre.isPending}
-                className="btn btn-outline text-xs"
-              >
-                Garder l’horaire prévu
-              </button>
-            </div>
-          </Card>
-        )}
+        {/* ── Un report proposé par le client attend une réponse (17/12) ── */}
+        <div className="mb-5 empty:hidden">
+          <ReponseReport booking={m} side="chef" autre={m.client?.name ?? 'Le client'} />
+        </div>
 
         {/* Courses annulées (06/12) : l'alerte qu'on ne peut pas manquer, en tête. */}
         {m.groceries?.cancelledAt && m.status !== 'cancelled' && (
@@ -368,7 +308,10 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
                       changent plus, sauf un plat à remplacer pour une allergie du client.
                     </InfoPopover>
                   </span>
-                ) : undefined
+                ) : (
+                  // MajorD 17/12 : le batch cooker change les plats jusqu'au gel.
+                  <ModifierPlats booking={m} />
+                )
               }
             >
               {(m.meals?.length ?? 0) === 0 ? (
@@ -454,9 +397,7 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
             </Card>
 
             {/* Déplacer la prestation */}
-            {(m.status === 'confirmed' || m.status === 'shopping') && !report && (
-              <RescheduleCard booking={m} enAttente={enAttente} />
-            )}
+            <ProposerReport booking={m} side="chef" autre={m.client?.name ?? 'le client'} />
 
             <Card title="Le client">
               <p className="flex items-center gap-2 text-sm font-semibold text-navy">

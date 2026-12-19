@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { AnimatePresence } from 'framer-motion'
@@ -33,6 +33,7 @@ import { reasonText } from '@/lib/reason-codes'
 import { AllergyDeclaration } from '@/components/client/AllergyDeclaration'
 import { AlerteAllergenes } from '@/components/client/AlerteAllergenes'
 import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reservation/alertes'
+import { adresseReservation, lireChoix, oublierChoix } from '@/lib/reservation/choix-en-attente'
 import { personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
 import { offerEuros, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
 import { track } from '@/lib/analytics'
@@ -53,9 +54,22 @@ function ReservationFlow() {
 
   // La page publique et la carte d'un chef arrivent ici avec leur choix deja
   // fait : on reprend au bon endroit plutot que de le redemander.
-  const initialMeals = (params.get('meals') || '').split(',').filter(Boolean)
-  const chefParam = params.get('chef')
-  const offerParam = params.get('offer')
+  // Si la connexion a perdu l'adresse, le choix gardé avant elle (17/12,
+  // LF-2026-0002). Lu une fois ; l'adresse le reporte aussitôt, voir plus bas.
+  const [repris] = useState(() =>
+    params.get('chef') || params.get('meals') ? null : lireChoix(),
+  )
+  const initialMeals = repris
+    ? repris.meals
+    : (params.get('meals') || '').split(',').filter(Boolean)
+  const chefParam = repris?.chef ?? params.get('chef')
+  const offerParam = repris?.offer ?? params.get('offer')
+  useEffect(() => {
+    // Arrivé par l'adresse ou repris, le choix gardé a servi : on l'efface.
+    oublierChoix()
+    // Repris, il passe dans l'adresse : il survit ainsi à un rechargement.
+    if (repris) router.replace(adresseReservation(repris), { scroll: false })
+  }, [repris, router])
 
   const [chef, setChef] = useState<WeekCard | null>(null)
   const [step, setStep] = useState<StepId>('chef')
@@ -320,7 +334,8 @@ function ReservationFlow() {
       },
       {
         onSuccess: (b) => {
-          track('booking_requested', { persons, meals: selectedMeals.length, extraMeals, moyen })
+          oublierChoix()
+          track('booking_requested', { origine: 'formulaire', persons, meals: selectedMeals.length, extraMeals, moyen })
           enregistrerCarte(b.id)
         },
         onError: (e) => {

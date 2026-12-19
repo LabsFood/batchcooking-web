@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useApiBlob, useApiFetch } from './client'
+import { track } from '@/lib/analytics'
 import { useMeKey } from './keys'
 import { pushPhoto } from './photos'
 import type { Reheating } from './chef-catalog'
@@ -68,14 +69,55 @@ export interface BookingPhoto {
   createdAt?: string
 }
 
+/** Pourquoi on déplace (17/12) : montré à l'autre partie et à l'équipe. */
+export type RescheduleReason = 'health' | 'family' | 'travel' | 'other'
+
+export const RESCHEDULE_REASON_LABEL: Record<RescheduleReason, string> = {
+  health: 'Santé',
+  family: 'Imprévu familial',
+  travel: 'Déplacement',
+  other: 'Autre',
+}
+
 export interface Reschedule {
   id: string
-  proposedBy: 'client' | 'chef'
+  /** `admin` : l'équipe Lab’s Food a déplacé la prestation (sans limite, 17/12). */
+  proposedBy: 'client' | 'chef' | 'admin'
   from: string
   to: string
   status: 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired'
+  /** `late` : proposé à moins de 48 h du début (lot 2), 12 h pour répondre. */
+  kind?: 'standard' | 'late'
+  reason?: RescheduleReason | null
+  reasonNote?: string | null
   expiresAt: string | null
   decidedAt: string | null
+  proposedAt?: string
+}
+
+/** Le motif tel qu'on le lit : « Autre : travaux » quand il est précisé. */
+export function reasonLabel(r: Pick<Reschedule, 'reason' | 'reasonNote'>): string | null {
+  if (!r.reason) return null
+  return r.reason === 'other' && r.reasonNote
+    ? `Autre : ${r.reasonNote}`
+    : RESCHEDULE_REASON_LABEL[r.reason]
+}
+
+/** Frais d'annulation tardive (CGV art. 16) : montants figés à l'annulation. */
+export interface CancellationCharge {
+  id: string
+  status: 'due' | 'processing' | 'paid' | 'failed' | 'waived'
+  shareBps: number
+  baseCents: number
+  amountTtcCents: number
+  vatRateBps: number | null
+  amountHtCents: number
+  amountVatCents: number
+  cancelledAt: string
+  waivedAt: string | null
+  /** Motif grave déclaré : rien n'est débité avant cette date (art. 16.5). */
+  holdUntil: string | null
+  claimedReason?: string | null
 }
 
 /** Une prestation, telle que `/me/bookings` et `/chef/bookings` la rendent. */
@@ -140,6 +182,14 @@ export interface Booking {
   meals?: BookingMeal[] | null
   photos?: BookingPhoto[] | null
   reschedule?: Reschedule | null
+  /** Détail : les reports, du plus récent au plus ancien (équipe comprise). */
+  rescheduleHistory?: Reschedule[]
+  /** Détail : ce qui reste possible — un report ordinaire par partie, un tardif par prestation. */
+  rescheduleAllowance?: { client: boolean; chef: boolean; late: boolean }
+  /** Détail : les jours où une nouvelle heure peut tomber maintenant ; `null` : plus de report. */
+  rescheduleWindow?: { kind: 'standard' | 'late'; earliest: string; latest: string } | null
+  /** Détail : les frais d'une annulation tardive, s'il y en a. */
+  cancellationCharge?: CancellationCharge | null
   /** Vue batch cooker : ce que le client ne peut pas manger. */
   allergies?: string[] | null
   diets?: string[] | null
@@ -604,6 +654,31 @@ export function useAdvanceBooking() {
   })
 }
 
+/**
+ * `PUT /chef/bookings/{id}/meals` — le batch cooker change les plats (MajorD,
+ * 17/12) : en attente ou confirmée, jusqu'au gel du menu, parmi ses plats
+ * publiés. Le client est prévenu ; le prix ne bouge pas ; un plat gardé garde
+ * ses portions. Un plat en conflit d'allergie reste au client d'accepter.
+ */
+export function useSetChefBookingMeals() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: ({ id, mealIds }: { id: string; mealIds: string[] }) =>
+      apiFetch<Booking>(`/chef/bookings/${id}/meals`, {
+        method: 'PUT',
+        body: { meals: mealIds.map((mealId) => ({ mealId })) },
+      }),
+    onSuccess: (b) => {
+      qc.setQueryData([...meKey, 'chef-booking', b.id], b)
+      qc.invalidateQueries({ queryKey: [...meKey, 'chef-bookings'] })
+      // La liste de courses suit les plats.
+      qc.invalidateQueries({ queryKey: [...meKey, 'mission'] })
+    },
+  })
+}
+
 /* ── Les photos d'une prestation ───────────────────────────────────────────── */
 
 /**
@@ -661,8 +736,10 @@ function invalidateReschedule(qc: QueryClient, meKey: readonly unknown[]) {
 
 /**
  * Une prestation confirmée se déplace quand un côté propose et l'autre
- * confirme. Rien ne bouge dans les 48 dernières heures — ni l'horaire actuel,
- * ni le nouveau. Sans réponse, la prestation garde son heure.
+ * confirme (17/12) : à plus de 48 h, un report par partie, 48 h pour répondre ;
+ * à moins de 48 h et jusqu'à 2 h avant, un seul report tardif, 12 h pour répondre.
+ * L'heure est libre, à l'heure pile ; seule une autre prestation du batch cooker
+ * la bloque. Sans réponse, la prestation garde son heure.
  */
 export function useProposeReschedule(side: 'client' | 'chef') {
   const apiFetch = useApiFetch()
@@ -670,10 +747,20 @@ export function useProposeReschedule(side: 'client' | 'chef') {
   const meKey = useMeKey()
   const racine = side === 'chef' ? '/chef/bookings' : '/me/bookings'
   return useMutation({
-    mutationFn: ({ id, startsAt }: { id: string; startsAt: string }) =>
+    mutationFn: ({
+      id,
+      startsAt,
+      reason,
+      reasonNote,
+    }: {
+      id: string
+      startsAt: string
+      reason: RescheduleReason
+      reasonNote?: string
+    }) =>
       apiFetch<Reschedule>(`${racine}/${id}/reschedule`, {
         method: 'POST',
-        body: { startsAt },
+        body: { startsAt, reason, ...(reason === 'other' && { reasonNote }) },
       }),
     onSuccess: () => invalidateReschedule(qc, meKey),
   })
@@ -724,7 +811,11 @@ export function useAnswerProposal() {
         method: 'POST',
         body: accept ? (consents ?? {}) : {},
       }),
-    onSuccess: () => invalidateReschedule(qc, meKey),
+    onSuccess: (_data, { accept }) => {
+      // Accepter confirme la session : elle compte comme une réservation dans le tunnel.
+      if (accept) track('booking_requested', { origine: 'proposition' })
+      invalidateReschedule(qc, meKey)
+    },
   })
 }
 
@@ -1511,5 +1602,97 @@ export function useCreateChefBooking() {
       qc.invalidateQueries({ queryKey: [...meKey, 'chef-bookings'] })
       qc.invalidateQueries({ queryKey: [...meKey, 'agenda'] })
     },
+  })
+}
+
+/**
+ * Les autres prestations du batch cooker sur une journée (17/12) : les heures
+ * qu'un report ne peut pas prendre. Rien d'autre n'est lu de son agenda.
+ */
+export function useRescheduleBusy(
+  side: 'client' | 'chef',
+  id: string,
+  from: string | null,
+  to: string | null,
+) {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  const racine = side === 'chef' ? '/chef/bookings' : '/me/bookings'
+  return useQuery({
+    queryKey: [...meKey, 'reschedule-busy', side, id, from, to],
+    queryFn: () =>
+      apiFetch<{ busy: { startsAt: string; endsAt: string }[] }>(
+        `${racine}/${id}/reschedule/busy?from=${encodeURIComponent(from!)}&to=${encodeURIComponent(to!)}`,
+      ),
+    enabled: !!from && !!to,
+  })
+}
+
+/** Ce que coûterait une annulation maintenant (CGV art. 16), HT, taux et TTC de l'API. */
+export interface CancellationTerms {
+  charge: boolean
+  reason: string | null
+  shareBps: number
+  amountTtcCents: number
+  vatRateBps: number | null
+  amountHtCents: number
+  amountVatCents: number
+  halfFrom: string
+  fullFrom: string
+  card: { brand: string | null; last4: string | null } | null
+}
+
+export function useCancellationTerms(id: string, enabled: boolean) {
+  const apiFetch = useApiFetch()
+  const meKey = useMeKey()
+  return useQuery({
+    queryKey: [...meKey, 'cancellation-terms', id],
+    queryFn: () => apiFetch<CancellationTerms>(`/me/bookings/${id}/cancellation-terms`),
+    enabled,
+    // Le montant change à 48 h et à 24 h : relu à chaque ouverture.
+    staleTime: 0,
+  })
+}
+
+/** Annuler (17/12) : le montant affiché est renvoyé, le motif grave suspend le débit 5 jours. */
+export function useCancelMyBooking() {
+  const apiFetch = useApiFetch()
+  const qc = useQueryClient()
+  const meKey = useMeKey()
+  return useMutation({
+    mutationFn: ({
+      id,
+      acknowledgedCancellationCents,
+      seriousReason,
+    }: {
+      id: string
+      acknowledgedCancellationCents?: number
+      seriousReason?: string
+    }) =>
+      apiFetch<Booking>(`/me/bookings/${id}`, {
+        method: 'PATCH',
+        body: {
+          status: 'cancelled',
+          ...(acknowledgedCancellationCents != null && { acknowledgedCancellationCents }),
+          ...(seriousReason && { seriousReason }),
+        },
+      }),
+    onSuccess: (b) => {
+      qc.setQueryData([...meKey, 'booking', b.id], b)
+      void qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
+      void qc.invalidateQueries({ queryKey: [...meKey, 'booking', b.id] })
+    },
+  })
+}
+
+/** Régler des frais d'annulation refusés sur la carte : la page Stripe. */
+export function useCancellationFeeCheckout() {
+  const apiFetch = useApiFetch()
+  return useMutation({
+    mutationFn: ({ id, successUrl, cancelUrl }: { id: string; successUrl: string; cancelUrl: string }) =>
+      apiFetch<{ sessionId: string; url: string }>(`/me/bookings/${id}/cancellation-fee/checkout`, {
+        method: 'POST',
+        body: { successUrl, cancelUrl },
+      }),
   })
 }
