@@ -109,6 +109,8 @@ const TITRES: Record<string, string> = {
   'booking.cancellation_fee_due': 'Des frais d’annulation sont à régler.',
   // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
   'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
+  'chef_statement.ready': 'Votre relevé du mois est disponible',
+  'chef_subscription.invoice_ready': 'Votre facture d’abonnement est disponible',
   'chef_subscription.payment_failed':
     'Votre abonnement n’a pas pu être prélevé : réglez le mois dans Mode de rémunération.',
 }
@@ -155,6 +157,8 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
   'service_offer.admin_changed': () => '/espace-chef/tarifs',
+  'chef_statement.ready': () => '/espace-chef/revenus',
+  'chef_subscription.invoice_ready': () => '/espace-chef/revenus',
   'chef_subscription.payment_failed': () => '/espace-chef/remuneration',
   'booking.cancellation_fee_on_hold': (id) => `/espace-client/commandes/${id}`,
   'booking.cancellation_fee_due': (id) => `/espace-client/commandes/${id}`,

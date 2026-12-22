@@ -15,6 +15,7 @@ import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import { useToast } from '@/components/shared/Toaster'
 import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
+import { RelevesEtFactures } from '@/components/chef/paiements/RelevesEtFactures'
 import { VersBanque } from '@/components/chef/paiements/VersBanque'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { apiMessage } from '@/lib/api/messages'
@@ -45,6 +46,7 @@ import {
      déjà reçu par Lab’s Food, virement sous 2 jours ouvrés) ;
    - **le détail de chaque montant** : TTC, TVA (10 %), HT, part Lab’s Food,
      frais CESU, net ;
+   - **le relevé de chaque mois** et la facture d'abonnement ;
    - **les autofactures** à télécharger ;
    - **les paiements CESU** des clients, en lecture seule : le rapprochement
      bancaire les solde ;
@@ -178,6 +180,9 @@ export default function ChefEarningsPage() {
           )}
           <VersBanque />
         </Card>
+
+        {/* ── Le mois en un coup d'œil : relevé et facture d'abonnement ── */}
+        <RelevesEtFactures />
 
         {/* ── Mes autofactures ─────────────────────────────────────────── */}
         <Card title="Mes autofactures">
