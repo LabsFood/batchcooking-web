@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7
-FROM node:24.22.1-alpine3.24 AS deps
+FROM node:24.24.0-alpine3.24 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:24.22.1-alpine3.24 AS builder
+FROM node:24.24.0-alpine3.24 AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -52,7 +52,7 @@ ENV NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 
 RUN npm run build
 
-FROM node:24.22.1-alpine3.24 AS runtime
+FROM node:24.24.0-alpine3.24 AS runtime
 WORKDIR /app
 
 # Racines eMudhra (emSign) retirées (compromission de l'AC, 31/10/2026). Le serveur
