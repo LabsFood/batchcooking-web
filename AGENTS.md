@@ -51,6 +51,7 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 |-------|---------|
 | Fiche recette (batch cooker) | `components/chef/recipes/DishForm.tsx` + `dish-form/` |
 | Menus et recettes (batch cooker) | `components/chef/recipes/catalogue/` |
+| Palier et abonnement (batch cooker) | `components/chef/palier/` ; données et paiements dans `lib/api/chef-subscription.ts`, rien n'est calculé à l'écran |
 | Prestations (batch cooker) | `components/chef/prestation/` |
 | Menus de la semaine (public et client) | `components/menu/` ; `ChefMenuBrowser.tsx` ne fait que reexporter |
 | Reservation (client) | `components/client/reservation/` |

@@ -19,6 +19,9 @@ import {
   LifeBuoy,
   Lock,
 } from 'lucide-react'
+import { nomPalier } from '@/components/chef/palier/format'
+import { useMeProfile } from '@/lib/api/me-profile'
+import type { ChefProfile } from '@/lib/api/types'
 import {
   EspaceMobileNav,
   EspaceSidebar,
@@ -144,8 +147,11 @@ function useNavCounts(): Record<string, number> {
 }
 
 /** La navigation du batch cooker : ses pastilles, et ce qui reste fermé avant validation. */
-function useChefNav(): { groups: NavGroup[]; candidate: boolean } {
+function useChefNav(): { groups: NavGroup[]; candidate: boolean; palier?: string } {
   const counts = useNavCounts()
+  const profil = useMeProfile().data
+  const tierLabel =
+    profil?.profileType === 'chef' ? (profil.profile as ChefProfile | null)?.tierLabel : undefined
   const { candidate } = useChefApproved()
 
   const groups: NavGroup[] = CHEF_NAV.map((g) => ({
@@ -160,7 +166,7 @@ function useChefNav(): { groups: NavGroup[]; candidate: boolean } {
     })),
   }))
 
-  return { groups, candidate }
+  return { groups, candidate, palier: tierLabel && nomPalier(tierLabel) }
 }
 
 /** Ce que le menu grisé veut dire, au-dessus des entrées. */
@@ -176,7 +182,7 @@ function LockedNote() {
 /* ── Barre latérale ───────────────────────────────────────────────────────── */
 
 export function ChefSidebar() {
-  const { groups, candidate } = useChefNav()
+  const { groups, candidate, palier } = useChefNav()
 
   return (
     <EspaceSidebar
@@ -185,6 +191,7 @@ export function ChefSidebar() {
       note={candidate ? <LockedNote /> : undefined}
       accent
       settingsHref="/espace-chef/parametres"
+      statut={palier}
     />
   )
 }
@@ -192,7 +199,7 @@ export function ChefSidebar() {
 /* ── Barre basse mobile (mobile-first § 8) ────────────────────────────────── */
 
 export function ChefMobileNav() {
-  const { groups, candidate } = useChefNav()
+  const { groups, candidate, palier } = useChefNav()
   const toutes = groups.flatMap((g) => g.items)
   const entree = (href: string, label: string): NavItem => {
     const source = toutes.find((i) => i.href === href)!
@@ -227,6 +234,7 @@ export function ChefMobileNav() {
       accountLinks={CHEF_ACCOUNT_LINKS}
       accountHint
       accent
+      statut={palier}
     />
   )
 }

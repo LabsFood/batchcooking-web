@@ -191,6 +191,20 @@ export const REASON_TEXT = {
     'C’est le client qui choisit le plat de remplacement : proposez-lui en un dans la messagerie.',
   COMMISSION_UNPAID:
     'Une commission n’a pas pu être prélevée : vous ne pouvez pas prendre de nouvelle prestation tant qu’elle n’est pas réglée. Vérifiez votre mandat SEPA dans Rémunération, ou écrivez-nous.',
+  // « Mon palier » (22/12).
+  CHEF_PAUSED: 'Votre activité est en pause : reprenez-la d’abord, dans Mode de rémunération.',
+  CHEF_NOT_PAUSED: 'Votre activité n’est pas en pause. Rechargez la page.',
+  TIER_GRID_OFF: 'Les paliers ne sont pas ouverts au choix pour le moment.',
+  TIER_NOT_SELF_SERVE: 'Votre palier est fixé avec l’équipe Lab’s Food : écrivez-nous pour en changer.',
+  SUBSCRIPTION_UNCHANGED: 'C’est déjà votre abonnement.',
+  COMMITMENT_RUNNING:
+    'Votre engagement est en cours : ce palier se prend avec engagement. Sans engagement, il sera possible à la fin de vos 12 mois.',
+  SUBSCRIPTION_UNPAID:
+    'Un mois d’abonnement reste à régler : réglez-le dans Mode de rémunération, puis changez de palier.',
+  SUBSCRIPTION_JUST_PAID: 'Votre paiement vient d’arriver. Rechargez la page.',
+  PAYMENT_IN_PROGRESS:
+    'Un paiement est déjà en cours. Patientez un instant, puis rechargez la page.',
+  NOTHING_TO_PAY: 'Il ne reste aucun mois à régler. Rechargez la page.',
   CONTENT_NOT_OWNED: 'Ce contenu ne vous appartient pas : vous ne pouvez pas le modifier.',
   DISH_SUSPENDED:
     'Ce plat est suspendu par Lab’s Food. Corrigez-le d’après le motif indiqué, puis publiez-le à nouveau.',

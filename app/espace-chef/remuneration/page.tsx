@@ -18,6 +18,7 @@ import {
 import ChefPage, { Card } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import ChefLegalForm from '@/components/chef/ChefLegalForm'
+import MonPalier from '@/components/chef/palier/MonPalier'
 import MoyensAcceptes from '@/components/chef/paiements/MoyensAcceptes'
 import { StripeGuide, StripeProgress, StripeVirementsLigne } from '@/components/chef/StripeOnboarding'
 import { useToast } from '@/components/shared/Toaster'
@@ -203,6 +204,9 @@ function PayoutMode() {
     >
       <div className="space-y-5">
         <ApprovalGate quoi="Votre déclaration s’enregistre" />
+
+        {/* ── Le palier, sa commission, l'abonnement (MajorD, 22/12) ─────── */}
+        <MonPalier />
 
         {/* ── La voie de déclaration ───────────────────────────────────── */}
         <Card
