@@ -31,7 +31,7 @@ Le repo couvre trois surfaces :
 ## Démarrage rapide
 
 ```bash
-nvm use            # Node 24.22.1 (.nvmrc)
+nvm use            # Node 24.24.0 (.nvmrc)
 npm install        # installe aussi les hooks Husky (scripts.prepare)
 cp .env.example .env.local
 # renseigner au minimum les clés Clerk et NEXT_PUBLIC_API_URL
@@ -190,7 +190,7 @@ Hooks Husky, installés automatiquement par `npm install` :
 
 ## Déploiement
 
-Image Docker multi-stage ([Dockerfile](Dockerfile)) basée sur `node:24.22.1-alpine3.24`,
+Image Docker multi-stage ([Dockerfile](Dockerfile)) basée sur `node:24.24.0-alpine3.24`,
 exploitant la sortie `standalone` de Next.js, exécutée par un utilisateur non
 root et exposant le **port 3000**.
 
