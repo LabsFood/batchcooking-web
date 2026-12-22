@@ -47,6 +47,8 @@ const TITRES: Record<string, string> = {
     'Vos recettes sont passées au nouveau format : quelques lignes sont à vérifier.',
   // Le client fait ses courses (29/11) : sa liste ne lui est pas envoyée, elle l'attend.
   'shopping_list.ready': 'Votre liste de courses est prête',
+  // La version finale : figée par le batch cooker, la même des deux côtés.
+  'shopping_list.final_sent': 'Votre batch cooker a envoyé la version finale de votre liste de courses',
   // MajorD 17/12 : le batch cooker a changé les plats, le client est prévenu.
   'booking.meals_changed': 'Votre batch cooker a changé les plats de votre session.',
   // Recettes lot 3 (LF-0272) : la session est réalisée.
@@ -115,6 +117,7 @@ export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle not
 const LIENS: Record<string, (subjectId: string) => string> = {
   'shopping_list.sent': () => '/espace-client/courses',
   'shopping_list.ready': () => '/espace-client/courses',
+  'shopping_list.final_sent': () => '/espace-client/courses',
   'shopping_list.updated': () => '/espace-client/courses',
   'shopping_list.final_received': () => '/espace-chef/prestations',
   'shopping_list.marks_updated': () => '/espace-chef/prestations',
