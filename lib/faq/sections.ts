@@ -104,7 +104,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Qui sont les batch cookers ?',
         reponse: {
           texte:
-            'Des cuisiniers vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
+            'Des professionnels de la cuisine, vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
         },
       },
       {
@@ -112,7 +112,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Est-ce disponible près de chez moi ?',
         reponse: {
           texte:
-            'Indiquez votre code postal pour voir les batch cookers qui se déplacent chez vous. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
+            'Sur la page « Menu et tarifs », choisissez votre région ou cherchez votre ville pour voir les batch cookers qui s’y déplacent. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
         },
       },
     ],

@@ -30,7 +30,7 @@ import {
   type Booking,
   type BookingPhoto,
 } from '@/lib/api/bookings'
-import { aisleLabel, REGULATED_ALLERGENS } from '@/lib/recipe-fields'
+import { aisleLabel, displayQuantity, REGULATED_ALLERGENS } from '@/lib/recipe-fields'
 import { allergiesDeclarees } from '@/lib/allergenes'
 import { useMeProfile } from '@/lib/api/me-profile'
 import type { ClientProfile } from '@/lib/api/types'
@@ -382,9 +382,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                             {l.optional && <OptionalBadge />}
                           </span>
                           <span className="shrink-0 text-xs tabular-nums text-ink-soft">
-                            {l.qty > 0
-                              ? `${l.qty.toLocaleString('fr-FR')} ${l.unit}`.trim()
-                              : l.unit}
+                            {displayQuantity(l.qty > 0 ? l.qty : null, l.unit)}
                           </span>
                         </li>
                       ))}

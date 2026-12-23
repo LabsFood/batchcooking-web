@@ -188,8 +188,8 @@ export function MenuFilterToolbar({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Un chef, une ville, un plat…"
-          aria-label="Rechercher un chef, une ville ou un plat"
+          placeholder="Un batch cooker, une ville, un plat…"
+          aria-label="Rechercher un batch cooker, une ville ou un plat"
           className="h-11 w-full rounded-xl border border-[var(--line)] bg-cream-soft/50 pl-10 pr-3 text-sm text-navy placeholder:text-ink-soft focus:border-amber focus:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-amber/40"
         />
       </div>

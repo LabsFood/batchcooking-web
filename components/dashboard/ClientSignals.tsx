@@ -42,7 +42,7 @@ const PAGES: { href: string; label: string; Icon: PaletteItem['Icon']; keywords:
   { href: '/espace-client/frigo', label: 'Mon frigo', Icon: Refrigerator, keywords: 'conservation rechauffage congelation duree temperature manger avant' },
   { href: '/espace-client/personnalisation', label: 'Demande sur-mesure', Icon: ClipboardList, keywords: 'devis brief special' },
   { href: '/espace-client/statistiques', label: 'Mes statistiques', Icon: Globe2, keywords: 'economies pays carte culinaire' },
-  { href: '/espace-client/messages', label: 'Messagerie', Icon: MessageCircle, keywords: 'messages chef discussion' },
+  { href: '/espace-client/messages', label: 'Messagerie', Icon: MessageCircle, keywords: 'messages batch cooker chef discussion' },
   { href: '/espace-client/profil', label: 'Profil et goûts', Icon: UserCircle2, keywords: 'allergies preferences piment foyer regime' },
   { href: '/espace-client/profil/artemis', label: 'Ce qu’Artemis retient', Icon: BookHeart, keywords: 'memoire gouts avis messages oublier' },
   { href: '/espace-client/compte', label: 'Mon compte', Icon: CreditCard, keywords: 'adresse moyens de paiement' },
@@ -111,7 +111,7 @@ export function useClientAlerts(): { alerts: Alert[]; loading: boolean } {
         id: 'quotes:priced',
         tone: 'todo',
         title: `${chiffres} devis chiffré${chiffres > 1 ? 's' : ''} vous attend${chiffres > 1 ? 'ent' : ''}`,
-        detail: 'Un chef a répondu à votre demande sur-mesure.',
+        detail: 'Un batch cooker a répondu à votre demande sur-mesure.',
         href: '/espace-client/personnalisation',
         cta: 'Lire la proposition',
       })
@@ -149,7 +149,7 @@ export function useClientAlerts(): { alerts: Alert[]; loading: boolean } {
         tone: 'todo',
         title: 'Vos goûts ne sont pas renseignés',
         detail:
-          'Allergies, régimes, ce que vous n’aimez pas : c’est ce qui permet au chef d’adapter ses plats.',
+          'Allergies, régimes, ce que vous n’aimez pas : c’est ce qui permet au batch cooker d’adapter ses plats.',
         href: '/espace-client/profil',
         cta: 'Renseigner mes goûts',
       })

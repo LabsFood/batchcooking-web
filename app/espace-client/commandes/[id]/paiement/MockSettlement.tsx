@@ -417,7 +417,7 @@ export default function MockSettlement({ id }: { id: string }) {
                     ? 'Ne fermez pas cette page.'
                     : 'Ne fermez pas cette page, la redirection est en cours.'
                   : isAdvance
-                    ? 'Votre chef est réglé par l’URSSAF. Vous n’avancez rien et vous n’attendez pas l’année prochaine.'
+                    ? 'Votre batch cooker est réglé par l’URSSAF. Vous n’avancez rien et vous n’attendez pas l’année prochaine.'
                     : 'Vous finalisez le paiement chez Stripe, puis revenez ici. Lab’s Food ne voit jamais vos coordonnées bancaires.'}
               </p>
             </div>
@@ -574,9 +574,9 @@ function NotFound() {
 function TooEarly({ date, href }: { date: string; href: string }) {
   return (
     <Shell>
-      <h1 className="font-display text-2xl font-bold text-navy">La prestation n’a pas eu lieu</h1>
+      <h1 className="font-display text-2xl font-bold text-navy">Le règlement n’est pas encore ouvert</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-mid">
-        Le règlement s’ouvre une fois votre chef passé, le {date}. Rien ne vous est demandé avant.
+        Le règlement s’ouvre une fois votre batch cooker passé, le {date}. Rien ne vous est demandé avant.
       </p>
       <Link href={href} className="btn btn-primary mt-6 text-xs">
         <ArrowLeft className="h-4 w-4" />

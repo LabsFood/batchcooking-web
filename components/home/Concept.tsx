@@ -67,7 +67,7 @@ export default function Concept() {
               <div className="relative col-span-5 row-span-2 rounded-2xl overflow-hidden">
                 <Image
                   src="https://images.unsplash.com/photo-1466637574441-749b8f19452f?w=900&auto=format&fit=crop"
-                  alt="Cuisinier à domicile"
+                  alt="Batch cooker à domicile"
                   fill
                   sizes="(min-width: 1024px) 600px, 100vw"
                   className="object-cover hover:scale-105 transition-transform duration-700"

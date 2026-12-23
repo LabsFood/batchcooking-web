@@ -67,7 +67,7 @@ const FONTS = [
     role: 'Corps de texte & UI',
     usage: 'Corps, labels, boutons, navigation, formulaires, légendes',
     weight: '400 / 500 / 600 / 700',
-    specimen: 'Un chef professionnel à votre domicile.',
+    specimen: 'Un batch cooker à votre domicile.',
     note: 'Geometric sans-serif · Très lisible à toutes les tailles',
     css: "font-family: 'Montserrat', sans-serif; font-weight: 500;",
   },

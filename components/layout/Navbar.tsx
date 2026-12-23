@@ -232,7 +232,7 @@ export default function Navbar() {
               {isReady && isAuthenticated ? (
                 <Link href={spaceHref} onClick={() => setMobileOpen(false)} className="btn btn-outline justify-center w-full">
                   <LayoutDashboard className="w-4 h-4" />
-                  {role === 'chef' ? 'Mon espace chef' : 'Mon espace client'}
+                  {role === 'chef' ? 'Mon espace batch cooker' : 'Mon espace client'}
                 </Link>
               ) : (
                 <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="btn btn-outline justify-center w-full">

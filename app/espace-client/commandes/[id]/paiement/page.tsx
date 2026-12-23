@@ -724,7 +724,7 @@ function NotFound() {
 function TooEarly({ date, bookingId }: { date: string; bookingId: string }) {
   return (
     <Shell>
-      <h1 className="font-display text-2xl font-bold text-navy">La prestation n’a pas eu lieu</h1>
+      <h1 className="font-display text-2xl font-bold text-navy">Le règlement n’est pas encore ouvert</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-mid">
         Le règlement s’ouvre une fois votre batch cooker passé, le {date}. Rien ne vous est demandé avant.
       </p>

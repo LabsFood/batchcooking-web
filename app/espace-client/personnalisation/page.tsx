@@ -96,7 +96,7 @@ const STATUS_DOT: Record<QuoteStatus, string> = {
   closed: 'bg-ink-soft',
 }
 
-const DIETS = ['Végétarien', 'Vegan', 'Sans-gluten', 'Sans-lactose', 'Halal', 'Casher', 'High-protein']
+const DIETS = ['Végétarien', 'Vegan', 'Sans-gluten', 'Sans-lactose', 'Halal', 'Casher', 'Riche en protéines']
 const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
 /** Un jour à `n` jours d'ici, en date locale, au format des champs date. */

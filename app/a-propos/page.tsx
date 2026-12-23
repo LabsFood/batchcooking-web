@@ -27,7 +27,7 @@ const VALUES = [
     Icon: Sprout,
     title: 'Du fait maison, vraiment',
     text:
-      'Pas de plats sous vide ni de livraison-robot. Une cuisinière, votre cuisine, vos goûts — la semaine entière préparée sous vos yeux.',
+      'Pas de plats sous vide ni de livraison-robot. Un batch cooker, votre cuisine, vos goûts : la semaine entière préparée sous vos yeux.',
   },
   {
     Icon: Globe2,
@@ -90,7 +90,7 @@ export default function AProposPage() {
             <div className="relative overflow-hidden aspect-[4/5] rounded-lg">
               <Image
                 src="/images/ivyNewPic.jpeg"
-                alt="Ivy Siyaptze, cheffe et fondatrice de Lab's Food"
+                alt="Ivy Siyaptze, batch cooker et fondatrice de Lab's Food"
                 fill
                 sizes="(min-width: 1024px) 40vw, 100vw"
                 preload
@@ -136,7 +136,7 @@ export default function AProposPage() {
             </h2>
             <p className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-navy">
               <ChefHat className="h-4 w-4 text-amber-ink" aria-hidden />
-              Ingénieure devenue cheffe à domicile
+              Ingénieure devenue batch cooker
             </p>
           </div>
 

@@ -26,7 +26,7 @@ import {
   type ShoppingMark,
 } from '@/lib/api/bookings'
 import { ApiError } from '@/lib/api/client'
-import { aisleLabel, displayQuantity } from '@/lib/recipe-fields'
+import { aisleLabel, displayQuantity, unitLabel } from '@/lib/recipe-fields'
 import { listeEnTexte } from '@/lib/courses/export'
 import { ShoppingListPdfButton } from '@/components/shared/ShoppingListPdfButton'
 import OptionalBadge from '@/components/shared/OptionalBadge'
@@ -728,7 +728,7 @@ function Reponse({
                                   aria-label={`Quantité de ${l.name} déjà chez vous`}
                                   className="input-base w-24 py-1 text-[13px]"
                                 />
-                                <span className="text-xs text-ink-soft">{l.unit}</span>
+                                <span className="text-xs text-ink-soft">{unitLabel(l.unit, l.qty)}</span>
                                 <InfoPopover label="Comment marche la quantité déjà chez moi ?">
                                   Indiquez ce qu’il vous reste : votre batch cooker
                                   n’achète que la différence. Une quantité égale ou

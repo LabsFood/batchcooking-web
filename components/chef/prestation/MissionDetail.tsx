@@ -253,17 +253,6 @@ export function MissionDetail({
                 Ouvrir la messagerie
               </Link>
             </Card>
-
-            {/* Ce qui n'existe toujours pas (le mandat de débours, lui, est en place :
-                bloc « Courses » de la prestation). */}
-            <Card title="Pas encore disponible">
-              <p className="text-[13px] leading-relaxed text-ink-mid">
-                La checklist d’hygiène — <strong className="font-semibold text-navy">N/A</strong>
-              </p>
-              <p className="mt-2.5 text-[12px] leading-relaxed text-ink-soft">
-                Elle attend un cadrage, pas du code : son contenu.
-              </p>
-            </Card>
           </aside>
         </div>
       </div>

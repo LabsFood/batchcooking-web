@@ -36,7 +36,7 @@ const STEPS = [
     Anim: SteamingPot,
     title: 'Le batch cooker cuisine chez vous',
     description:
-      'Deux à trois heures de cuisine, une semaine de repas au frigo, la cuisine rendue propre. Il ne reste qu’à réchauffer.',
+      'Entre deux et quatre heures de cuisine selon la formule, une semaine de repas au frigo, la cuisine rendue propre. Il ne reste qu’à réchauffer.',
   },
 ]
 

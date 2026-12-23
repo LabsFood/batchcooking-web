@@ -38,7 +38,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodSpec> = {
     label: 'Avance immédiate',
     tagline: 'Rien à régler ici',
     detail:
-      'Vous confirmez la prestation, c’est tout. L’URSSAF déduit le crédit d’impôt, prélève le reste sur le compte de votre rattachement et règle votre chef directement. Aucune carte, aucune avance, rien à attendre l’année prochaine.',
+      'Vous confirmez la prestation, c’est tout. L’URSSAF déduit le crédit d’impôt, prélève le reste sur le compte de votre rattachement et règle votre batch cooker directement. Aucune carte, aucune avance, rien à attendre l’année prochaine.',
     circuit: 'direct',
   },
   card: {
@@ -54,7 +54,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodSpec> = {
     label: 'CESU préfinancé',
     tagline: 'Vos titres d’abord, le solde par carte',
     detail:
-      'Vous déclarez le montant de titres remis au chef ; seul le reste passe par la carte. Les titres non utilisés restent valables.',
+      'Vous déclarez le montant de titres remis au batch cooker ; seul le reste passe par la carte. Les titres non utilisés restent valables.',
     circuit: 'direct',
   },
 }
@@ -170,7 +170,7 @@ export function settlementFor(
       dueNow: round2(total - titres),
       debitedLater: 0,
       creditLater: credit,
-      deductionLabel: 'Titres CESU remis au chef',
+      deductionLabel: 'Titres CESU remis au batch cooker',
     }
   }
 

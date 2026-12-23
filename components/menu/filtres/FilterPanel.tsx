@@ -44,8 +44,8 @@ function FilterPanel({ filters }: { filters: MenuFilters }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Un chef, une ville, un plat…"
-            aria-label="Rechercher un chef, une ville ou un plat"
+            placeholder="Un batch cooker, une ville, un plat…"
+            aria-label="Rechercher un batch cooker, une ville ou un plat"
             className="input-base py-3 pl-11"
           />
         </div>

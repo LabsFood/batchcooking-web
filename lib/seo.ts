@@ -6,7 +6,7 @@ export const SITE_NAME = "Lab's Food"
 export const SITE_TITLE = "Batch cooking à domicile : repas de la semaine | Lab's Food"
 // 155 caractères au plus : au-delà, Google coupe la description.
 export const SITE_DESCRIPTION =
-  "Un cuisinier vient chez vous et prépare vos repas de la semaine en 2 heures. Dès 25 € après crédit d'impôt, avance immédiate Urssaf. Partout en France."
+  "Un batch cooker cuisine chez vous vos repas de la semaine en une session. Dès 25 € après crédit d'impôt, avance immédiate Urssaf. Partout en France."
 
 /**
  * Visuel social par défaut. C'est un PNG versionné plutôt qu'un `ImageResponse`

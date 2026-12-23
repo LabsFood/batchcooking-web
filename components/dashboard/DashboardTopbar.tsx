@@ -15,7 +15,7 @@ const TITLES: Record<string, { title: string; sub?: string }> = {
   },
   '/espace-client/menus': {
     title: 'Menus et plats',
-    sub: 'Les cartes de la semaine, chef par chef.',
+    sub: 'Les cartes de la semaine de nos batch cookers.',
   },
   '/espace-client/ma-semaine': {
     title: 'Votre menu de la semaine',
@@ -43,11 +43,11 @@ const TITLES: Record<string, { title: string; sub?: string }> = {
   },
   '/espace-client/personnalisation': {
     title: 'Demande sur-mesure',
-    sub: 'Décrivez ce que vous voulez, un chef vous chiffre.',
+    sub: 'Décrivez ce que vous voulez, un batch cooker vous répond avec un prix.',
   },
   '/espace-client/messages': {
     title: 'Messagerie',
-    sub: 'Vos échanges avec vos chefs et avec le support.',
+    sub: 'Vos échanges avec vos batch cookers et avec le support.',
   },
   '/espace-client/profil': {
     title: 'Profil et goûts',
