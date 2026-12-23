@@ -16,6 +16,7 @@ import {
 } from '@/components/menu/ChefMenuBrowser'
 import { useChefPublic, weekLabel, type WeekCard, type PublicServiceOffer } from '@/lib/api/menus'
 import { useAllergens, useDiets } from '@/lib/api/referentials'
+import { allergiesDeclarees } from '@/lib/allergenes'
 import {
   bookingCardUrls,
   useChefPaymentMethods,
@@ -64,6 +65,7 @@ function ReservationFlow() {
     : (params.get('meals') || '').split(',').filter(Boolean)
   const chefParam = repris?.chef ?? params.get('chef')
   const offerParam = repris?.offer ?? params.get('offer')
+  const planParam = params.get('plan')
   useEffect(() => {
     // Arrivé par l'adresse ou repris, le choix gardé a servi : on l'efface.
     oublierChoix()
@@ -112,7 +114,11 @@ function ReservationFlow() {
   /** L'instant exact envoyé à l'API. `''` tant qu'aucun créneau n'est retenu. */
   const [creneauIso, setCreneauIso] = useState('')
   /** `null` : les personnes que l'offre comprend, sans supplément par surprise. */
-  const [personnesChoisies, setPersonnesChoisies] = useState<number | null>(null)
+  const [personnesChoisies, setPersonnesChoisies] = useState<number | null>(() => {
+    // Le menu de la semaine arrive avec ses personnes.
+    const n = Number(params.get('persons'))
+    return Number.isInteger(n) && n >= 1 && n <= 20 ? n : null
+  })
   /** Les plats au-delà de ce que l'offre comprend. L'API les facture. */
   const [extraMeals, setExtraMeals] = useState(0)
   // Préremplie depuis le profil tant que le client n'y touche pas.
@@ -205,7 +211,9 @@ function ReservationFlow() {
   const prix = tarif.data ?? null
 
   const allergenes = useAllergens()
-  const alertes = alertesAllergenes(meals, clientProfile?.allergies ?? [], refusAllergenes)
+  // Un mot libre qui nomme un des quatorze (« lait ») compte aussi, comme dans l'API.
+  const allergies = clientProfile ? allergiesDeclarees(clientProfile, allergenes) : null
+  const alertes = alertesAllergenes(meals, allergies?.codes ?? [], refusAllergenes)
   const alerteALire = aAccepter(alertes, platsAcceptes)
 
   const creer = useCreateBooking()
@@ -321,6 +329,8 @@ function ReservationFlow() {
         addressCity: city,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         shoppingByClient: coursesParMoi,
+        // Le menu de la semaine est réservé, et ses « J'ai déjà » suivent dans la liste.
+        ...(planParam && chef?.chef.id === chefParam ? { mealPlanId: planParam } : {}),
         paymentMethod: moyen,
         ...(terms ? { consents: consentsOf(terms, ticks) } : {}),
         ...(selectedMeals.length > 0

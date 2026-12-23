@@ -1,43 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ClipboardList,
-  Clock,
-  FileText,
-  Info,
-  MapPin,
-  RotateCw,
-  UserRound,
-  Users,
-  UtensilsCrossed,
-} from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Clock, RotateCw, UserRound } from 'lucide-react'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import DocDialog from '@/components/chef/documents/DocDialog'
-import { refLabel, useAllergens, useDiets } from '@/lib/api/referentials'
-import {
-  bookingPortions,
-  bookingLabel,
-  bookingStatusTone,
-  euros,
-  hour,
-  longDate,
-  slot,
-  useChefBooking,
-  type Booking,
-} from '@/lib/api/bookings'
-import { personnesLabel } from '@/lib/offres/supplements'
+import { bookingPortions, hour, longDate, useChefBooking, type Booking } from '@/lib/api/bookings'
 import { InfoPopover } from '@/components/shared/InfoPopover'
-import { PaymentInvoiceList } from '@/components/shared/PaymentInvoiceList'
-import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
+import { AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { useDishes } from '@/lib/api/chef-catalog'
 import { RequestAnswer } from './Echanges'
 import { ProposerReport } from '@/components/shared/report/ProposerReport'
 import { ReponseReport } from '@/components/shared/report/ReponseReport'
+import { ArtemisRetient } from './ArtemisRetient'
+import { ASavoir } from './ASavoir'
+import { Documents } from './Documents'
+import { PlanCarte } from './PlanCarte'
+import { Reperes } from './Reperes'
 import { ShoppingCard } from './ShoppingCard'
 import { PhotosCard } from './PhotosCard'
 import { RecipeSheetDialog } from './RecipeSheetDialog'
@@ -46,15 +26,27 @@ import { quandCourt } from './outils'
 import { ConservationCard } from './ConservationCard'
 import { ModifierPlats } from './ModifierPlats'
 import { EtapeSuivante } from './EtapeSuivante'
-import { Timeline } from './Timeline'
-import { deroule } from './deroule'
 
 // ── Le détail ───────────────────────────────────────────────────────────────
 
-export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }) {
+export function MissionDetail({
+  id,
+  onBack,
+  onPlan,
+  voirCourses,
+}: {
+  id: string
+  onBack: () => void
+  onPlan: () => void
+  /** Venu d'une tâche de l'accueil : la carte « Liste de courses » s'amène sous les yeux. */
+  voirCourses?: boolean
+}) {
   const query = useChefBooking(id)
-  const diets = useDiets()
-  const allergens = useAllergens()
+  const versCourses = useRef<HTMLDivElement>(null)
+  const charge = query.isSuccess
+  useEffect(() => {
+    if (voirCourses && charge) versCourses.current?.scrollIntoView({ block: 'start' })
+  }, [voirCourses, charge])
 
   const [fiche, setFiche] = useState<{ dishId: string; nom: string } | null>(null)
   const [courses, setCourses] = useState(false)
@@ -98,10 +90,6 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
 
   const m = query.data
   const portions = bookingPortions(m)
-  const net = euros(m.netCents)
-  const commission = euros(m.commissionCents)
-  const ttc = euros(m.amountTtc ?? m.priceCents)
-  const etapes = deroule(m)
 
   return (
     <ChefPage
@@ -154,144 +142,13 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-5">
-            {/* ── Les repères ─────────────────────────────────────────── */}
-            <Card>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <span className={`status ${bookingStatusTone(m.status)}`}>
-                    {bookingLabel(m, 'chef')}
-                  </span>
-                  <p className="mt-2 font-display text-xl font-bold cap-first text-navy">
-                    {longDate(m.startsAt) ?? 'Date à confirmer'}
-                  </p>
-                  <p className="text-sm text-ink-mid">{slot(m) ?? 'Horaire à confirmer'}</p>
-                </div>
-                {net && (
-                  <div className="text-right">
-                    <p className="text-xs uppercase tracking-wide text-ink-soft">
-                      {m.commissionEstimated ? 'Net estimé' : 'Net perçu'}
-                    </p>
-                    <p className="font-display text-2xl font-bold text-navy">{net}</p>
-                    {ttc && commission && (
-                      <p className="text-xs text-ink-soft">
-                        Client {ttc} · commission {commission}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
+            <Reperes booking={m} />
 
-              {/* Le déroulé en cinq étapes (06/12, N° 2b). */}
-              {etapes && (
-                <div className="mt-5 border-t border-[rgba(31,42,55,0.08)] pt-5">
-                  <Timeline etapes={etapes} />
-                </div>
-              )}
+            <PlanCarte booking={m} onOpen={onPlan} />
 
-              <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-[rgba(31,42,55,0.08)] pt-4 sm:grid-cols-2">
-                <Info2
-                  icon={<MapPin className="h-4 w-4" />}
-                  label="Adresse"
-                  value={
-                    m.addressLine
-                      ? `${m.addressLine}${m.city ? `, ${m.city}` : ''}`
-                      : (m.city ?? 'Non communiquée')
-                  }
-                />
-                {m.persons != null && (
-                  <Info2
-                    icon={<Users className="h-4 w-4" />}
-                    label="Personnes"
-                    value={`${personnesLabel(m.persons)}${
-                      m.extraPersonsCents ? ` · supplément ${euros(m.extraPersonsCents)}` : ''
-                    }`}
-                  />
-                )}
-                <Info2
-                  icon={<UtensilsCrossed className="h-4 w-4" />}
-                  label="Portions"
-                  value={
-                    portions > 0
-                      ? `${portions.toLocaleString('fr-FR')} portions en tout${
-                          m.extraPortionsCents ? ` · supplément ${euros(m.extraPortionsCents)}` : ''
-                        }`
-                      : 'Non précisé'
-                  }
-                />
-                <Info2
-                  icon={<ClipboardList className="h-4 w-4" />}
-                  label="Courses"
-                  value={
-                    m.shoppingByClient
-                      ? 'Faites par le client'
-                      : m.shoppingFeeCents
-                        ? `À votre charge · forfait ${euros(m.shoppingFeeCents)}`
-                        : 'À votre charge'
-                  }
-                />
-                <Info2
-                  icon={<Clock className="h-4 w-4" />}
-                  label="Arrivée"
-                  value={
-                    m.arrivedAt ? `Pointée à ${hour(m.arrivedAt)}` : 'Pas encore pointée'
-                  }
-                />
-              </dl>
+            <ASavoir booking={m} />
 
-              {m.commissionEstimated && net && (
-                <p className="mt-3 flex items-start gap-2 text-[12px] leading-relaxed text-ink-soft">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                  Ce net est une estimation tant que la prestation n’est pas
-                  entièrement payée : la commission se fixe au paiement.
-                </p>
-              )}
-            </Card>
-
-            {/* ── Consignes et allergies ─────────────────────────────── */}
-            {(m.notes ||
-              m.allergyCheck ||
-              (m.allergies?.length ?? 0) > 0 ||
-              (m.diets?.length ?? 0) > 0) && (
-                <Card title="Ce qu’il faut savoir">
-                  {m.allergyCheck && (
-                    <p className="mb-3">
-                      <AllergyBadge check={m.allergyCheck} reasons={m.allergyCheckReasons} />
-                    </p>
-                  )}
-                  {m.notes ? (
-                    <p className="rounded-xl bg-cream-soft px-4 py-3 text-sm leading-relaxed text-ink">
-                      {m.notes}
-                    </p>
-                  ) : (
-                    <p className="text-sm text-ink-soft">Aucune consigne particulière.</p>
-                  )}
-                  {((m.allergies?.length ?? 0) > 0 || (m.diets?.length ?? 0) > 0) && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {(m.allergies ?? []).map((a) => (
-                        <span
-                          key={a}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[12px] font-semibold text-red-700"
-                        >
-                          <AlertTriangle className="h-3 w-3" aria-hidden />
-                          {refLabel(allergens, a)}
-                        </span>
-                      ))}
-                      {(m.diets ?? []).map((d) => (
-                        <span
-                          key={d}
-                          className="rounded-full bg-mint/50 px-3 py-1 text-[12px] text-mint-ink"
-                        >
-                          {refLabel(diets, d)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <p className="mt-2.5 text-[12px] leading-relaxed text-ink-soft">
-                    Lues au moment où vous ouvrez cette fiche : le client peut les
-                    changer dans son profil.
-                  </p>
-                </Card>
-              )}
+            <ArtemisRetient booking={m} />
 
             {(m.allergyConflicts?.length ?? 0) > 0 && <ChefConflicts booking={m} />}
 
@@ -353,13 +210,15 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
             {(m.meals?.length ?? 0) > 0 && <ConservationCard booking={m} onFiche={setFiche} />}
 
             {/* ── La liste de courses ─────────────────────────────────── */}
-            <ShoppingCard
-              missionId={m.id}
-              groceriesOpen={
-                m.status === 'confirmed' || m.status === 'shopping' || m.status === 'cooking'
-              }
-              onOpenFull={() => setCourses(true)}
-            />
+            <div ref={versCourses} className="scroll-mt-24">
+              <ShoppingCard
+                missionId={m.id}
+                groceriesOpen={
+                  m.status === 'confirmed' || m.status === 'shopping' || m.status === 'cooking'
+                }
+                onOpenFull={() => setCourses(true)}
+              />
+            </div>
 
             {/* ── Les photos ─────────────────────────────────────────── */}
             {(m.status === 'cooking' ||
@@ -373,28 +232,7 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
             {/* L'étape suivante, la date passée, « Signaler un problème » (06/12). */}
             <EtapeSuivante booking={m} />
 
-            <Card title="Documents">
-              <ul className="space-y-2">
-                <DocRow
-                  icon={<ClipboardList className="h-4 w-4" />}
-                  label="Liste de courses"
-                  detail="Calculée depuis vos recettes · modifiable"
-                  onClick={() => setCourses(true)}
-                />
-                {(m.meals ?? []).map((bm) => (
-                  <DocRow
-                    key={bm.mealId}
-                    icon={<FileText className="h-4 w-4" />}
-                    label={`Fiche — ${bm.name ?? 'plat'}`}
-                    detail={`${bm.portions.toLocaleString('fr-FR')} portions`}
-                    onClick={() => setFiche({ dishId: bm.mealId, nom: bm.name ?? 'ce plat' })}
-                  />
-                ))}
-              </ul>
-              <div className="mt-3 empty:hidden">
-                <PaymentInvoiceList side="chef" bookingId={m.id} heading="Factures" />
-              </div>
-            </Card>
+            <Documents booking={m} onCourses={() => setCourses(true)} onFiche={setFiche} />
 
             {/* Déplacer la prestation */}
             <ProposerReport booking={m} side="chef" autre={m.client?.name ?? 'le client'} />
@@ -455,63 +293,15 @@ export function MissionDetail({ id, onBack }: { id: string; onBack: () => void }
   )
 }
 
-function Info2({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-}) {
-  return (
-    <div className="flex gap-2.5">
-      <span className="mt-0.5 shrink-0 text-amber-ink" aria-hidden>
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs uppercase tracking-wide text-ink-soft">{label}</dt>
-        <dd className="text-[13px] font-medium text-navy">{value}</dd>
-      </div>
-    </div>
-  )
-}
-
-function DocRow({
-  icon,
-  label,
-  detail,
-  onClick,
-}: {
-  icon: React.ReactNode
-  label: string
-  detail: string
-  onClick: () => void
-}) {
-  return (
-    <li>
-      <button
-        onClick={onClick}
-        className="flex w-full items-center gap-3 rounded-xl border border-[rgba(31,42,55,0.08)] px-3 py-2.5 text-left transition-colors hover:border-[rgba(31,42,55,0.2)] hover:bg-cream-soft"
-      >
-        <span
-          aria-hidden
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-navy"
-        >
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold text-navy">{label}</span>
-          <span className="block text-xs text-ink-soft">{detail}</span>
-        </span>
-      </button>
-    </li>
-  )
-}
-
 /** Les plats de remplacement : mes plats publiés, lus seulement quand il en faut. */
 function ChefConflicts({ booking }: { booking: Booking }) {
   const dishes = useDishes()
   const published = (dishes.data ?? []).filter((d) => d.status === 'published')
-  return <AllergyConflicts booking={booking} side="chef" candidates={published} />
+  const [maintenant] = useState(() => new Date())
+  const terminee =
+    ['cancelled', 'delivered', 'completed'].includes(booking.status) ||
+    new Date(booking.endsAt) <= maintenant
+  return (
+    <AllergyConflicts booking={booking} side="chef" candidates={published} terminee={terminee} />
+  )
 }

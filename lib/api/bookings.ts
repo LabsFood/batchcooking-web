@@ -193,6 +193,13 @@ export interface Booking {
   /** Vue batch cooker : ce que le client ne peut pas manger. */
   allergies?: string[] | null
   diets?: string[] | null
+  /** Vue batch cooker, détail : « Votre cuisine » du client ; `equipment` à `null` sans réponse. */
+  kitchen?: {
+    equipment: { code: string; label: string; available: boolean }[] | null
+    notes: string | null
+  }
+  /** Vue batch cooker, détail : « À prévoir pour la prochaine session », ses notes reprises ici. */
+  clientNotes?: { id: string; text: string; createdAt: string }[]
   /** Recettes lot 1 : `verified` seulement quand plus rien n'est à vérifier à la main. */
   allergyCheck?: AllergyCheck
   allergyCheckReasons?: AllergyReason[]
@@ -256,9 +263,21 @@ export interface BookingProposal {
 export type RequestPaymentMethod = 'cb' | 'avance_immediate' | 'cesu'
 export type RequestState = 'awaiting_card' | 'awaiting_chef' | 'accepted' | 'refused' | 'expired'
 
+/** `authentication` : la vérification 3D Secure n'a pas abouti. */
+export type CardFailureReason = 'authentication' | 'declined' | 'other'
+
 export interface BookingRequest {
   paymentMethod: RequestPaymentMethod
   state: RequestState | null
+  /**
+   * Annulée avant que la carte soit enregistrée : le batch cooker ne l'a jamais reçue,
+   * alors que `state` dit `refused` (23/12). Absent d'une API plus ancienne.
+   */
+  neverSent?: boolean
+  /** Jusqu'à quand la carte peut être enregistrée ; `null` ensuite. */
+  cardDeadline?: string | null
+  /** Le dernier refus de la banque, tant qu'aucune carte n'est enregistrée. */
+  cardFailure?: { at: string; reason: CardFailureReason } | null
   card: { brand: string | null; last4: string } | null
   requestedAt: string | null
   /** La limite de réponse du batch cooker : 48 h après la demande, au plus tard le début. */
@@ -307,6 +326,7 @@ export function bookingLabel(
   const state = b.request?.state
   if (state && state !== 'accepted' && (b.status === 'pending' || b.status === 'cancelled')) {
     if (side === 'chef' && state === 'awaiting_chef') return 'À accepter'
+    if (side === 'client' && b.request?.neverSent) return 'Non envoyée'
     return REQUEST_STATE_LABEL[state]
   }
   return bookingStatusText(b.status)
@@ -417,6 +437,8 @@ export interface NewBooking {
   meals?: { mealId: string; portions?: number }[]
   /** Les plats signalés (allergènes) que le client réserve quand même. */
   acknowledgedMealIds?: string[]
+  /** Le menu de la semaine d'où vient la réservation : ses « J'ai déjà » suivent. */
+  mealPlanId?: string
   /** CGV V1 : les cases cochées, exigées à partir du 21/11/2026. */
   consents?: import('./contract').ContractConsents
   /**
@@ -496,7 +518,10 @@ export function useCreateBooking() {
   return useMutation({
     mutationFn: (body: NewBooking) =>
       apiFetch<Booking>('/me/bookings', { method: 'POST', body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
+      return qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
+    },
   })
 }
 
@@ -904,6 +929,8 @@ export interface PricingRules {
   /** Points de base : `1500` = 15 %. */
   commissionBps: number
   taxCreditBps: number
+  /** La TVA comprise dans le prix que paie le client. */
+  saleVatRateBps?: number
   /** Recettes lot 6 : le plafond du Budget Courses et le forfait courses conseillé, en centimes. */
   groceries?: { budgetMaxCents: number; recommendedShoppingFeeMinCents: number }
   /** La règle de la console, suivie par une offre que le batch cooker n'a pas réglée (29/11). */

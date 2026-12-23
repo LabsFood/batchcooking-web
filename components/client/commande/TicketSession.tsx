@@ -161,6 +161,7 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
 function lignePaiement(b: Booking): string {
   const r = b.request!
   const carte = carteLabel(r.card)
+  if (r.neverSent) return 'Aucune carte enregistrée'
   if (r.paymentMethod === 'cb') {
     if (!carte) return 'Carte bancaire à enregistrer'
     if (r.chargedAt) return `${carte}, débitée le ${jourCourt(r.chargedAt)}`

@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/client'
 import { useReplaceConflictingMeal, type Booking } from '@/lib/api/bookings'
 import { useAllergens } from '@/lib/api/referentials'
 import type { AllergyCheck, AllergyReason } from '@/lib/api/types'
+import { peutRemplacer, type AllergenesDuPlat, type AllergiesDeclarees } from '@/lib/allergenes'
 import { REASON_TEXT, reasonText } from '@/lib/reason-codes'
 
 /**
@@ -54,10 +55,9 @@ export function AllergyBadge({
   )
 }
 
-interface Candidate {
+interface Candidate extends AllergenesDuPlat {
   id: string
   name: string
-  allergens: string[]
 }
 
 /**
@@ -68,21 +68,37 @@ interface Candidate {
  * Deux cas (29/11) : une allergie déclarée après la validation du menu, le plat est à
  * remplacer ; un plat réservé en connaissance de cause, il est seulement signalé et
  * peut être remplacé.
+ *
+ * Un plat de remplacement ne contient AUCUN des allergènes du client, pas seulement
+ * ceux du plat remplacé, et ses allergènes sont connus (cahier du 23/12).
  */
 export function AllergyConflicts({
   booking,
   side,
   candidates,
+  allergies = null,
+  terminee = false,
 }: {
   booking: Booking
   side: 'client' | 'chef'
   candidates: Candidate[]
+  /** Toutes les allergies du client ; `null` : pas encore lues, on ne propose rien. */
+  allergies?: AllergiesDeclarees | null
+  /** La session est passée : l'alerte reste à lire, plus rien ne se remplace. */
+  terminee?: boolean
 }) {
   const conflicts = booking.allergyConflicts ?? []
   const allergens = useAllergens()
   const label = (code: string) => allergens.find((a) => a.code === code)?.label ?? code
   const aRemplacer = conflicts.filter((c) => !c.acknowledged)
   const acceptes = conflicts.filter((c) => c.acknowledged)
+
+  // La fiche du client, plus les conflits que l'API nomme : une demande sur-mesure porte
+  // ses propres allergies, que la fiche n'a pas.
+  const aEviter = allergies && {
+    ...allergies,
+    codes: [...new Set([...allergies.codes, ...conflicts.flatMap((c) => c.allergens)])],
+  }
 
   const lignes = (liste: typeof conflicts) =>
     liste.map((c) => (
@@ -93,11 +109,13 @@ export function AllergyConflicts({
         name={booking.meals?.find((m) => m.mealId === c.mealId)?.name ?? 'Un plat'}
         mealId={c.mealId}
         allergens={c.allergens.map(label)}
-        options={candidates.filter(
-          (d) =>
-            !booking.meals?.some((m) => m.mealId === d.id) &&
-            !d.allergens.some((a) => c.allergens.includes(a)),
-        )}
+        terminee={terminee}
+        options={
+          aEviter &&
+          candidates.filter(
+            (d) => !booking.meals?.some((m) => m.mealId === d.id) && peutRemplacer(d, aEviter),
+          )
+        }
       />
     ))
 
@@ -107,13 +125,19 @@ export function AllergyConflicts({
         <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[13px] text-red-900">
           <p className="flex flex-wrap items-center gap-1 font-semibold">
             <AlertTriangle className="h-4 w-4" aria-hidden />
-            {aRemplacer.length > 1 ? 'Des plats sont' : 'Un plat est'} à remplacer
-            <InfoPopover label="Pourquoi remplacer ce plat ?">
-              {side === 'client' ? 'Vous avez' : 'Le client a'} déclaré une allergie après la
-              validation du menu, et ce plat contient l’allergène. Il doit être remplacé ; c’est
-              possible même quand le menu est figé, pour ce plat seulement.
-              {side === 'chef' && ' C’est le client qui choisit le plat de remplacement.'}
-            </InfoPopover>
+            {terminee ? (
+              `${aRemplacer.length > 1 ? 'Des plats contiennent' : 'Un plat contient'} un allergène déclaré`
+            ) : (
+              <>
+                {aRemplacer.length > 1 ? 'Des plats sont' : 'Un plat est'} à remplacer
+                <InfoPopover label="Pourquoi remplacer ce plat ?">
+                  {side === 'client' ? 'Vous avez' : 'Le client a'} déclaré une allergie après la
+                  validation du menu, et ce plat contient l’allergène. Il doit être remplacé ; c’est
+                  possible même quand le menu est figé, pour ce plat seulement.
+                  {side === 'chef' && ' C’est le client qui choisit le plat de remplacement.'}
+                </InfoPopover>
+              </>
+            )}
           </p>
           {lignes(aRemplacer)}
         </div>
@@ -126,8 +150,8 @@ export function AllergyConflicts({
             <InfoPopover label="Que veut dire cette alerte ?">
               {side === 'client' ? 'Vous avez été prévenu' : 'Le client a été prévenu'} que ce
               plat contient un allergène déclaré, et l’a réservé quand même, par exemple pour
-              une autre personne. Le remplacer reste possible.
-              {side === 'chef' && ' En cas de doute, écrivez-lui avant la session.'}
+              une autre personne.{!terminee && ' Le remplacer reste possible.'}
+              {side === 'chef' && !terminee && ' En cas de doute, écrivez-lui avant la session.'}
             </InfoPopover>
           </p>
           {lignes(acceptes)}
@@ -144,13 +168,16 @@ function ConflictRow({
   mealId,
   allergens,
   options,
+  terminee,
 }: {
   bookingId: string
   side: 'client' | 'chef'
   name: string
   mealId: string
   allergens: string[]
-  options: Candidate[]
+  /** `null` : les allergies du client ne sont pas lues, aucun plat ne se propose. */
+  options: Candidate[] | null
+  terminee: boolean
 }) {
   const toast = useToast()
   const replace = useReplaceConflictingMeal('client')
@@ -160,7 +187,7 @@ function ConflictRow({
       <p>
         <span className="font-semibold">{name}</span> contient : {allergens.join(', ')}
       </p>
-      {side === 'chef' ? (
+      {terminee ? null : side === 'chef' ? (
         // La réservation est celle du client (06/12) : il choisit, le batch cooker suggère
         // et reçoit une alerte dès que le plat a changé.
         <p className="text-[12px]">
@@ -169,6 +196,11 @@ function ConflictRow({
             messagerie
           </Link>{' '}
           : vous serez prévenu dès qu’il l’aura remplacé.
+        </p>
+      ) : options === null ? (
+        <p className="text-[12px]">
+          Les plats de remplacement s’affichent dès que vos allergies sont lues. Si rien ne vient,
+          rechargez la page.
         </p>
       ) : options.length ? (
         <div className="flex flex-wrap gap-2">
@@ -210,7 +242,7 @@ function ConflictRow({
         </div>
       ) : (
         <p className="text-[12px]">
-          Aucun autre plat publié ne convient : écrivez au batch cooker depuis la messagerie.
+          Aucun autre plat publié n’est sûr pour vos allergies : écrivez au batch cooker depuis la messagerie.
         </p>
       )}
     </div>

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Check, Image as ImageIcon, Loader2, X } from 'lucide-react'
 import { countryLabel } from '@/lib/chef/countries'
-import { refLabel, useDiets, useDishCategories } from '@/lib/api/referentials'
+import { refLabel, useAllergens, useDiets, useDishCategories } from '@/lib/api/referentials'
 import {
   DISH_STATUS_LABEL,
   publishBlockers,
@@ -13,6 +13,7 @@ import {
   type MenuInput,
 } from '@/lib/api/chef-catalog'
 import { PERIODS, STATUS_STYLE } from './constantes'
+import { PastillesAllergenes } from './PastillesAllergenes'
 
 /**
  * Composer une carte, ou la reprendre : titre, accroche, courses et plats.
@@ -185,6 +186,7 @@ function DishPicker({
   onChange: (v: string[]) => void
 }) {
   const diets = useDiets()
+  const allergens = useAllergens()
   const categories = useDishCategories()
   const [query, setQuery] = useState('')
   const [place, setPlace] = useState<string | null>(null)
@@ -351,11 +353,11 @@ function DishPicker({
                           {refLabel(diets, x)}
                         </span>
                       ))}
-                      {d.allergensNone && (
-                        <span className="rounded-full bg-paper px-2 py-0.5 text-xs text-navy">
-                          Sans allergène
-                        </span>
-                      )}
+                      <PastillesAllergenes
+                        dish={d}
+                        libelles={allergens}
+                        confirmes={!!d.allergensVerifiedAt}
+                      />
                       {d.status === 'draft' && blockers.length > 0 && (
                         <span className="text-xs font-semibold text-amber-ink">
                           publier la carte le publiera : il manque {blockers.length} chose

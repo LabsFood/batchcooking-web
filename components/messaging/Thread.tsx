@@ -18,10 +18,12 @@ import {
   type Conversation,
   type Message,
 } from '@/lib/api/messaging'
+import { useDraftReply } from '@/lib/api/chef-assistant'
 import { cn } from '@/lib/utils'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import Attachments from './Attachments'
 import Composer from './Composer'
+import { ActionsDuBrouillon, BrouillonDeReponse } from './ReponsePreparee'
 import {
   contextLine,
   dateTimeLabel,
@@ -60,15 +62,37 @@ export default function Thread({
   const [showCard, setShowCard] = useState(false)
 
   const scroller = useRef<HTMLDivElement | null>(null)
-  const lastId = messages[messages.length - 1]?.id
+  const dernier = messages[messages.length - 1]
+  const lastId = dernier?.id
   const firstId = messages[0]?.id
   const heightBefore = useRef(0)
+
+  // Au dernier message du client, Artemis prépare une réponse que le batch cooker relit.
+  const aRepondre =
+    conversation.viewerRole === 'chef' &&
+    conversation.type === 'chef_client' &&
+    conversation.writable &&
+    dernier?.senderRole === 'client'
+  const preparee = useDraftReply(conversation.id, lastId ?? null, aRepondre).data
+  /** Le message pour lequel il a choisi : reprendre le brouillon, ou écrire le sien. */
+  const [choix, setChoix] = useState<{ message: string; depart: string } | null>(null)
+  const choisi = choix && choix.message === lastId ? choix : null
+  const brouillon =
+    aRepondre && !choisi && preparee?.status === 'ready' && preparee.text ? preparee : null
+  const choisir = (depart: string) => lastId && setChoix({ message: lastId, depart })
+  const propose = !!brouillon
 
   // Nouveau message en bas (ou fil qui vient de charger) : on suit.
   useEffect(() => {
     const el = scroller.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [lastId])
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+    // Une réponse est proposée : le message auquel elle répond reste sous les yeux.
+    const question = propose ? el.querySelector(`[data-message="${lastId}"]`) : null
+    if (question) {
+      el.scrollTop += question.getBoundingClientRect().top - el.getBoundingClientRect().top - 8
+    }
+  }, [lastId, propose])
 
   // Page plus ancienne ajoutée en haut : on garde sous les yeux ce qu'on lisait.
   useLayoutEffect(() => {
@@ -180,7 +204,7 @@ export default function Thread({
                   : '')
               }
             />
-            <Row label="Allergies" value={clientCard.allergies.join(', ') || 'Aucune'} />
+            <Row label="Allergies" value={clientCard.allergies.join(', ') || 'Aucune déclarée'} />
             <Row
               label="Régimes"
               value={clientCard.dietaryPreferences.join(', ') || 'Aucun'}
@@ -247,15 +271,26 @@ export default function Thread({
             ))}
           </div>
         ))}
+        {brouillon && <BrouillonDeReponse reponse={brouillon} />}
       </div>
 
       {/* Saisie */}
-      {conversation.writable ? (
+      {brouillon ? (
+        <ActionsDuBrouillon
+          key={lastId}
+          conversation={conversation}
+          texte={brouillon.text!}
+          onModifier={() => choisir(brouillon.text!)}
+          onEcrire={() => choisir('')}
+        />
+      ) : conversation.writable ? (
         <Composer
-          key={conversation.id}
+          key={`${conversation.id}${choisi?.depart ? `:${choisi.message}` : ''}`}
           conversation={conversation}
           placeholder={placeholder}
           canned={canned}
+          depart={choisi?.depart}
+          onEcrire={() => aRepondre && !choisi && choisir('')}
         />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(31,42,55,0.08)] pt-4">
@@ -315,7 +350,10 @@ function Bubble({ message, conversation }: { message: Message; conversation: Con
   const fromTeam = message.senderRole === 'support' && conversation.type === 'chef_client'
 
   return (
-    <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+    <div
+      data-message={message.id}
+      className={cn('flex', mine ? 'justify-end' : 'justify-start')}
+    >
       <div className={cn('max-w-[80%]', message.pending && 'opacity-60')}>
         {fromTeam && (
           <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-amber-ink">

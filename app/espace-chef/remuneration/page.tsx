@@ -68,7 +68,7 @@ const VOIES: { id: SapDeclarationType; titre: string; quoi: string; pour: string
     id: 'type_a_nova',
     titre: SAP_LABEL.type_a_nova,
     quoi: 'Vous déclarez votre activité de service à la personne en votre nom, avec un numéro NOVA obtenu auprès de la DDETS.',
-    pour: 'Lab’s Food facture vos clients et vous règle le prix net de vos prestations. Votre numéro NOVA sert à vérifier votre dossier.',
+    pour: 'Lab’s Food facture vos clients et vous verse le net de chaque prestation. Votre numéro NOVA sert à vérifier votre dossier.',
   },
 ]
 
@@ -323,7 +323,7 @@ function PayoutMode() {
                   </p>
                   <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
                     Votre attestation de coopérative est dans votre dossier. Lab’s Food facture
-                    vos clients et vous verse le prix net, comme pour tous les batch cookers.
+                    vos clients et vous verse le net de chaque prestation, comme pour tous les batch cookers.
                   </p>
                   <button onClick={() => ouvrir(true)} className="btn btn-outline mt-3 text-xs">
                     J’ai reçu ma propre déclaration

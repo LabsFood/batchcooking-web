@@ -1,19 +1,16 @@
 import { afterTaxFromClientPrice, type PricingRules } from '@/lib/api/bookings'
 import type { ServiceOfferInput } from '@/lib/api/service-offers'
+import { apercuDuPrix } from '@/lib/chef/argent'
 
-/* Les montants d'une offre, tels que l'écran « Mes tarifs » les montre. La
-   commission porte sur tout ce que paie le client, forfait courses compris
+/* Les montants d'une offre, tels que l'écran « Mes tarifs » les montre. La TVA et la
+   part de Lab’s Food portent sur tout ce que paie le client, forfait courses compris
    (recettes lot 6) : le net se calcule sur le total, pas sur la session seule. */
-
-/** Ce qui reste au batch cooker sur un montant client, commission déduite. */
-export const netApresCommission = (cents: number, rules: PricingRules) =>
-  Math.round((cents * (10000 - rules.commissionBps)) / 10000)
 
 /** Le forfait courses facturé : rien si le batch cooker ne les fait pas. */
 export const forfaitCourses = (o: Pick<ServiceOfferInput, 'shoppingIncluded' | 'shoppingFeeCents'>) =>
   o.shoppingIncluded ? (o.shoppingFeeCents ?? 0) : 0
 
-/** Les trois chiffres d'une offre : ce que paie le client, après crédit, le net. */
+/** Les trois chiffres d'une offre : ce que paie le client, après crédit, ce que le batch cooker encaisse. */
 export function montantsOffre(
   o: Pick<ServiceOfferInput, 'priceCents' | 'shoppingIncluded' | 'shoppingFeeCents'>,
   rules: PricingRules | undefined,
@@ -25,8 +22,8 @@ export function montantsOffre(
     courses,
     total,
     apresCredit: rules ? afterTaxFromClientPrice(total, rules) : null,
-    commission: rules ? total - netApresCommission(total, rules) : null,
-    net: rules ? netApresCommission(total, rules) : null,
+    /** HT, TVA, part de Lab’s Food et net encaissé. */
+    prix: rules ? apercuDuPrix(total, rules) : null,
   }
 }
 

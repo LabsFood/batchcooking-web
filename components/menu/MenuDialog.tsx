@@ -21,7 +21,11 @@ import {
   type WeekCard,
   type WeekDish,
 } from '@/lib/api/menus'
-import { useLanguages } from '@/lib/api/referentials'
+import { useMeProfile } from '@/lib/api/me-profile'
+import { useAllergens, useLanguages } from '@/lib/api/referentials'
+import type { ClientProfile } from '@/lib/api/types'
+import { allergiesDeclarees } from '@/lib/allergenes'
+import { REGULATED_ALLERGENS } from '@/lib/recipe-fields'
 import { lieuDuChef } from '@/lib/menu/lieu'
 import { Prix } from '@/components/shared/Prix'
 import {
@@ -94,6 +98,11 @@ export function MenuDialog({
    */
   maxDishesFixed?: boolean
 }) {
+  // Un visiteur n'a pas de fiche : la requête ne part que connecté.
+  const moi = useMeProfile().data
+  const reglementes = useAllergens(REGULATED_ALLERGENS)
+  const fiche = moi?.profileType === 'client' ? (moi.profile as ClientProfile | null) : null
+  const allergies = fiche ? allergiesDeclarees(fiche, reglementes) : null
   const [own, setOwn] = useState<string[]>([])
   const selected = controlled ?? own
   const setSelected = (ids: string[]) => (onSelectedChange ?? setOwn)(ids)
@@ -165,6 +174,7 @@ export function MenuDialog({
           disabled={full && !selected.includes(dish.id)}
           onToggle={() => toggle(dish.id)}
           dietLabel={dietLabel}
+          allergies={allergies}
         />
       ))}
     </ul>

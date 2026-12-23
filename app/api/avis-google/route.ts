@@ -33,6 +33,7 @@ async function fiche(): Promise<FicheGoogle | null> {
 
 export async function GET() {
   const f = await fiche()
-  if (!f || f.avis.length === 0) return new NextResponse(null, { status: 404 })
+  // Rien à montrer n'est pas une panne : 204, pour ne pas compter comme un échec dans Sentry.
+  if (!f || f.avis.length === 0) return new NextResponse(null, { status: 204 })
   return NextResponse.json(f, { headers: { 'Cache-Control': 'public, max-age=300' } })
 }

@@ -45,6 +45,12 @@ export const REASON_TEXT = {
     'Le client fait les courses lui-même pour cette prestation : il n’y a ni envoi ni étape courses.',
   PORTION_PRICE_WITHOUT_PORTIONS:
     'Le prix d’une portion en plus demande d’abord un nombre de portions comprises.',
+  // Mon frigo, les notes et « Ce qu'Artemis retient » (22/12).
+  FRIDGE_DISH_NOT_FOUND: 'Ce plat n’est plus dans votre frigo.',
+  MEMO_NOT_FOUND: 'Cette note est déjà supprimée.',
+  TOO_MANY_MEMOS: 'Vous avez déjà 20 notes en attente : cochez-en ou supprimez-en une.',
+  TASTE_NOTE_NOT_FOUND: 'Artemis l’a déjà oublié.',
+  CONSENT_REQUIRED: 'Le texte de l’accord a changé : rechargez la page pour le relire.',
   LIMIT_REACHED: 'Limite atteinte.',
   AI_FORMAT_INVALID:
     'La recette proposée ne respecte pas le format standard, même après plusieurs essais. Essayez une autre demande.',
@@ -89,6 +95,13 @@ export const REASON_TEXT = {
   MEAL_UNAVAILABLE:
     'Un des plats choisis n’est plus proposé. Retirez-le de votre sélection, puis réessayez.',
   SAME_PERSON: 'Vous ne pouvez pas réserver vos propres prestations.',
+  // Le menu de la semaine (/me/meal-plan).
+  MEAL_PLAN_NOT_FOUND: 'Ce menu n’existe plus : il a été réservé ou recommencé. Rechargez la page.',
+  MEAL_PLAN_ITEM_NOT_FOUND: 'Ce plat a changé entre-temps. Rechargez la page pour voir le menu à jour.',
+  MEAL_PLAN_FULL:
+    'Votre formule n’a pas de plat en plus. Remplacez un plat, ou changez de formule.',
+  NO_COMPATIBLE_DISH:
+    'Ce batch cooker n’a pas d’autre plat qui convienne à votre foyer.',
   CARD_ONLY_OUTSIDE_FRANCE:
     'À Monaco, la prestation se règle par carte bancaire, sauf si vous êtes fiscalement rattaché à la France (à indiquer dans votre compte).',
   URSSAF_NOT_ACCEPTED:

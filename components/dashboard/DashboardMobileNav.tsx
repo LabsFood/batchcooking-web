@@ -18,14 +18,18 @@ export default function DashboardMobileNav() {
       href: '/espace-client/menus',
       label: 'Réserver',
       Icon: ChefHat,
-      aussi: ['/espace-client/reservation', '/espace-client/personnalisation'],
+      aussi: [
+        '/espace-client/ma-semaine',
+        '/espace-client/reservation',
+        '/espace-client/personnalisation',
+      ],
     },
     {
       href: '/espace-client/commandes',
       label: 'Sessions',
       Icon: CalendarRange,
       count: count('/espace-client/commandes'),
-      aussi: ['/espace-client/conservation'],
+      aussi: ['/espace-client/frigo'],
     },
     {
       href: '/espace-client/messages',

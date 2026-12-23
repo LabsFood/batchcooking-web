@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { UtensilsCrossed } from 'lucide-react'
-import type { WeekCard, WeekDish } from '@/lib/api/menus'
+import type { WeekCard } from '@/lib/api/menus'
 
 /* ── Carte d'un batch cooker ───────────────────────────────────────────────── */
 
@@ -39,7 +39,13 @@ export function Avatar({ card, className }: { card: WeekCard; className: string 
   )
 }
 
-export function DishThumb({ dish, className }: { dish: WeekDish; className: string }) {
+export function DishThumb({
+  dish,
+  className,
+}: {
+  dish: { imageUrl: string | null }
+  className: string
+}) {
   // Même repli que l'avatar : pas de case vide quand la photo ne répond pas.
   const [casse, setCasse] = useState(false)
   if (dish.imageUrl && !casse) {

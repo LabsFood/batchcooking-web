@@ -67,7 +67,8 @@ export default function ModifierPlatPage({ params }: { params: Promise<{ id: str
     )
   }
 
-  if (dishes.isPending) {
+  // Un brouillon tout juste importé n'est pas encore dans la liste relue.
+  if (dishes.isPending || (!dish && dishes.isFetching)) {
     return (
       <ChefPage title="Modifier un plat">
         <SkeletonGroup className="mx-auto max-w-2xl">

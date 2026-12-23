@@ -2,6 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import {
+  CalendarHeart,
   CalendarRange,
   CreditCard,
   Globe2,
@@ -9,7 +10,8 @@ import {
   MessageCircle,
   Settings,
   ShoppingBasket,
-  Snowflake,
+  Refrigerator,
+  BookHeart,
   ClipboardList,
   UserCircle2,
   UtensilsCrossed,
@@ -34,13 +36,15 @@ import type { ClientProfile } from '@/lib/api/types'
 const PAGES: { href: string; label: string; Icon: PaletteItem['Icon']; keywords: string }[] = [
   { href: '/espace-client', label: 'Accueil', Icon: LayoutDashboard, keywords: 'tableau de bord' },
   { href: '/espace-client/commandes', label: 'Mes sessions', Icon: CalendarRange, keywords: 'commandes historique prestations' },
+  { href: '/espace-client/ma-semaine', label: 'Menu de la semaine', Icon: CalendarHeart, keywords: 'planifier semaine artemis assistant composer' },
   { href: '/espace-client/menus', label: 'Menus et plats', Icon: UtensilsCrossed, keywords: 'carte semaine recettes reserver nouvelle session batch cooker' },
   { href: '/espace-client/courses', label: 'Ma liste de courses', Icon: ShoppingBasket, keywords: 'ingredients rayon' },
-  { href: '/espace-client/conservation', label: 'Réchauffage et conservation', Icon: Snowflake, keywords: 'congelation duree temperature' },
+  { href: '/espace-client/frigo', label: 'Mon frigo', Icon: Refrigerator, keywords: 'conservation rechauffage congelation duree temperature manger avant' },
   { href: '/espace-client/personnalisation', label: 'Demande sur-mesure', Icon: ClipboardList, keywords: 'devis brief special' },
   { href: '/espace-client/statistiques', label: 'Mes statistiques', Icon: Globe2, keywords: 'economies pays carte culinaire' },
   { href: '/espace-client/messages', label: 'Messagerie', Icon: MessageCircle, keywords: 'messages chef discussion' },
   { href: '/espace-client/profil', label: 'Profil et goûts', Icon: UserCircle2, keywords: 'allergies preferences piment foyer regime' },
+  { href: '/espace-client/profil/artemis', label: 'Ce qu’Artemis retient', Icon: BookHeart, keywords: 'memoire gouts avis messages oublier' },
   { href: '/espace-client/compte', label: 'Mon compte', Icon: CreditCard, keywords: 'adresse moyens de paiement' },
   { href: '/espace-client/parametres', label: 'Paramètres', Icon: Settings, keywords: 'notifications securite donnees' },
 ]

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { Card } from '@/components/chef/ChefPage'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { useToast } from '@/components/shared/Toaster'
@@ -42,10 +41,10 @@ function titreEtape(b: Booking, statut: string) {
   }
 }
 
+type Etape = NonNullable<ReturnType<typeof nextTransition>>
+
 export function EtapeSuivante({ booking: m }: { booking: Booking }) {
-  const toast = useToast()
-  const avancer = useAdvanceBooking()
-  const [aAvancer, setAAvancer] = useState<ReturnType<typeof nextTransition>>(null)
+  const [aAvancer, setAAvancer] = useState<Etape | null>(null)
   const [signaler, setSignaler] = useState(false)
 
   const suite = nextTransition(m)
@@ -95,10 +94,8 @@ export function EtapeSuivante({ booking: m }: { booking: Booking }) {
           <button
             type="button"
             onClick={() => setAAvancer(suite)}
-            disabled={avancer.isPending}
             className="btn btn-primary mt-3 w-full justify-center text-sm"
           >
-            {avancer.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {suite.label}
           </button>
           {lienSignaler}
@@ -107,40 +104,57 @@ export function EtapeSuivante({ booking: m }: { booking: Booking }) {
 
       <SignalementDialog booking={m} open={signaler} onClose={() => setSignaler(false)} />
 
-      <ConfirmDialog
-        open={aAvancer !== null}
-        onClose={() => setAAvancer(null)}
-        onConfirm={() =>
-          aAvancer &&
-          avancer.mutate(
-            { id: m.id, status: aAvancer.status },
-            {
-              onSuccess: (b) => {
-                setAAvancer(null)
-                toast.success(
-                  aAvancer.status === 'cooking'
-                    ? `Arrivée pointée à ${hour(b.arrivedAt) ?? 'maintenant'}`
-                    : `Prestation passée en « ${bookingStatusText(b.status).toLowerCase()} »`,
-                )
-              },
-              onError: (e) => toast.error('La prestation n’a pas avancé', apiMessage(e)),
-            },
-          )
-        }
-        pending={avancer.isPending}
-        title={aAvancer ? `${aAvancer.label} ?` : ''}
-        lead={
-          aAvancer?.status === 'cooking'
-            ? 'L’heure est enregistrée et fait foi en cas de litige. Elle n’est pas modifiable ensuite.'
-            : (aAvancer?.hint ?? '')
-        }
-        detail={
-          aAvancer?.status === 'cooking'
-            ? 'Possible à partir de deux heures avant le début de la session.'
-            : undefined
-        }
-        confirmLabel={aAvancer?.label ?? 'Continuer'}
-      />
+      <EtapeDialog booking={m} etape={aAvancer} onClose={() => setAAvancer(null)} />
     </>
+  )
+}
+
+/** La confirmation d'une étape : l'arrivée pointée ne se corrige plus. */
+export function EtapeDialog({
+  booking: m,
+  etape,
+  onClose,
+}: {
+  booking: Booking
+  etape: Etape | null
+  onClose: () => void
+}) {
+  const toast = useToast()
+  const avancer = useAdvanceBooking()
+  return (
+    <ConfirmDialog
+      open={etape !== null}
+      onClose={onClose}
+      onConfirm={() =>
+        etape &&
+        avancer.mutate(
+          { id: m.id, status: etape.status },
+          {
+            onSuccess: (b) => {
+              onClose()
+              toast.success(
+                etape.status === 'cooking'
+                  ? `Arrivée pointée à ${hour(b.arrivedAt) ?? 'maintenant'}`
+                  : `Prestation passée en « ${bookingStatusText(b.status).toLowerCase()} »`,
+              )
+            },
+            onError: (e) => toast.error('La prestation n’a pas avancé', apiMessage(e)),
+          },
+        )
+      }
+      pending={avancer.isPending}
+      title={etape ? `${etape.label} ?` : ''}
+      lead={
+        etape?.status === 'cooking'
+          ? 'L’heure est enregistrée et fait foi en cas de litige. Elle n’est pas modifiable ensuite.'
+          : (etape?.hint ?? '')
+      }
+      detail={
+        etape?.status === 'cooking'
+          ? 'Possible à partir de deux heures avant le début de la session.'
+          : undefined
+      }
+      confirmLabel={etape?.label ?? 'Continuer'}
+    />
   )
 }
