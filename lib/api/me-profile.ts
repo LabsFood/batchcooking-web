@@ -117,6 +117,8 @@ export function useDeclareAllergies() {
       // Le statut des réservations change avec : on les relit.
       qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
       qc.invalidateQueries({ queryKey: [...meKey, 'booking'] })
+      // Le menu en préparation se vérifie contre les nouvelles allergies.
+      qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
     },
   })
 }
@@ -133,6 +135,8 @@ export function useWithdrawHealthConsent() {
       qc.setQueryData([...meKey, 'profile'], profile)
       qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
       qc.invalidateQueries({ queryKey: [...meKey, 'booking'] })
+      // Le menu en préparation se vérifie contre les nouvelles allergies.
+      qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
     },
   })
 }
@@ -148,6 +152,7 @@ export function useUpdateMeProfile() {
       apiFetch<ClientProfile>('/me/profile', { method: 'PATCH', body: patch }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [...meKey, 'profile'] })
+      qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
     },
   })
 }

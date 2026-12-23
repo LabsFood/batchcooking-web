@@ -53,6 +53,10 @@ const TITRES: Record<string, string> = {
   'booking.meals_changed': 'Votre batch cooker a changé les plats de votre session.',
   // Recettes lot 3 (LF-0272) : la session est réalisée.
   'conservation.ready': 'Votre session est réalisée : voici jusqu’à quand manger vos plats.',
+  // Le menu qui se souvient (22/12) : dans l'application seulement, jamais par e-mail.
+  'meal_plan.ready': 'Votre menu de la semaine est prêt, d’après ce que vous avez aimé.',
+  'allergy.to_declare':
+    'Un de vos messages parle d’une allergie absente de votre profil : vérifiez vos allergies.',
   // Recettes lot 4 (LF-0285) : les rappels de la liste de courses.
   'shopping_list.reminder_send':
     'Une prestation approche : envoyez la liste de courses à votre client.',
@@ -130,7 +134,10 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   ingredient_merged: () => '/espace-chef/ingredients',
   recipes_migrated: () => '/espace-chef/recettes',
   'booking.meals_changed': (id) => `/espace-client/commandes/${id}`,
-  'conservation.ready': () => '/espace-client/conservation',
+  'conservation.ready': () => '/espace-client/frigo',
+  // Artemis : le menu du dimanche, et une allergie dite dans un message.
+  'meal_plan.ready': () => '/espace-client/ma-semaine/assistant',
+  'allergy.to_declare': () => '/espace-client/profil#allergies',
   'shopping_list.reminder_send': () => '/espace-chef/prestations',
   'shopping_list.reminder_answer': () => '/espace-client/courses',
   'shopping_list.frozen': () => '/espace-client/courses',

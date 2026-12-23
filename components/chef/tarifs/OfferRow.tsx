@@ -5,6 +5,7 @@ import type { PricingRules } from '@/lib/api/bookings'
 import { offerDuration, offerEuros, platsLabel, type ServiceOffer } from '@/lib/api/service-offers'
 import { personnesLabel } from '@/lib/offres/supplements'
 import { Interrupteur } from './champs'
+import { eurosExacts } from '@/lib/chef/argent'
 import { montantsOffre } from './calculs'
 
 /** Les colonnes partagées par l'en-tête de la liste et chaque ligne. */
@@ -77,13 +78,18 @@ export function OfferRow({
           <p
             className={`font-display text-[22px] font-bold leading-tight tabular-nums ${o.active ? 'text-navy' : 'text-ink-soft'}`}
           >
-            {offerEuros(m.total)}
+            {offerEuros(m.total)} <span className="font-sans text-xs font-semibold">TTC</span>
           </p>
           <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
             {m.apresCredit != null
               ? `${offerEuros(m.apresCredit)} après crédit d’impôt`
               : 'tout compris'}
           </p>
+          {m.prix && (
+            <p className="text-xs tabular-nums text-ink-mid">
+              Vous encaissez {eurosExacts(m.prix.netCents)}
+            </p>
+          )}
         </div>
       </div>
 

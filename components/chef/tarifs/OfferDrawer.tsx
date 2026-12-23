@@ -5,7 +5,8 @@ import { AlertCircle, Loader2, X } from 'lucide-react'
 import type { PricingRules } from '@/lib/api/bookings'
 import { offerError, offerEuros, type ServiceOfferInput } from '@/lib/api/service-offers'
 import { Interrupteur } from './champs'
-import { montantsOffre, pourcent } from './calculs'
+import { montantsOffre } from './calculs'
+import { eurosExacts, tauxDit } from '@/lib/chef/argent'
 import { OfferFields } from './OfferFields'
 
 /**
@@ -70,22 +71,22 @@ export function OfferDrawer({
               aria-live="polite"
               className="mt-4 grid grid-cols-3 overflow-hidden rounded-2xl bg-navy text-white"
             >
-              <Chiffre label="Le client paie" valeur={offerEuros(m.total)} />
+              <Chiffre label="Le client paie, TTC" valeur={offerEuros(m.total)} />
               <Chiffre
                 label="Après crédit d’impôt"
                 valeur={m.apresCredit != null ? offerEuros(m.apresCredit) : '…'}
                 ton="text-amber"
               />
               <Chiffre
-                label="Vous touchez"
-                valeur={m.net != null ? offerEuros(m.net) : '…'}
+                label="Vous encaissez"
+                valeur={m.prix ? eurosExacts(m.prix.netCents) : '…'}
                 ton="text-mint"
               />
             </dl>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-              {rules
-                ? `Se met à jour pendant la saisie. Commission Lab’s Food : ${pourcent(rules.commissionBps)} %, forfait courses compris.`
-                : 'Commission et crédit d’impôt en cours de chargement.'}
+              {m.prix
+                ? `${eurosExacts(m.prix.htCents)} HT · TVA ${tauxDit(m.prix.vatRateBps)} ${eurosExacts(m.prix.vatCents)} · part Lab’s Food −${eurosExacts(m.prix.partCents)}, forfait courses compris.`
+                : 'TVA, part Lab’s Food et crédit d’impôt en cours de chargement.'}
             </p>
           </header>
 

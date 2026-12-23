@@ -167,22 +167,28 @@ function Personnalisation() {
 /* ── Le formulaire ────────────────────────────────────────────────────────── */
 
 function RequestForm() {
-  const preselected = useSearchParams().get('chef') ?? ''
+  // Le menu de la semaine arrive déjà écrit : le client relit et complète.
+  const params = useSearchParams()
+  const preselected = params.get('chef') ?? ''
+  const nombreDe = (cle: string, sinon: number) => {
+    const n = Number(params.get(cle))
+    return Number.isInteger(n) && n >= 1 && n <= 20 ? n : sinon
+  }
   // Le batch cooker venu d'un lien : son nom, pour dire s'il ne couvre pas la commune.
   const linked = useChefPublic(preselected || undefined)
   const create = useCreateQuote()
   const champ = useId()
 
   const [chefId, setChefId] = useState(preselected)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(params.get('title') ?? '')
   const [date, setDate] = useState('')
   const [slot, setSlot] = useState<TimeSlot>('evening')
-  const [persons, setPersons] = useState(3)
-  const [meals, setMeals] = useState(4)
+  const [persons, setPersons] = useState(() => nombreDe('persons', 3))
+  const [meals, setMeals] = useState(() => nombreDe('meals', 4))
   const [cuisine, setCuisine] = useState('')
   const [diets, setDiets] = useState<string[]>([])
   const [allergies, setAllergies] = useState('')
-  const [brief, setBrief] = useState('')
+  const [brief, setBrief] = useState(params.get('brief') ?? '')
   const [addressLine, setAddressLine] = useState('')
   const [postalCode, setPostalCode] = useState('')
   const [city, setCity] = useState('')

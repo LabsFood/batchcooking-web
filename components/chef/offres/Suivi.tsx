@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Inbox, Send } from 'lucide-react'
 import { Card, Empty } from '@/components/chef/ChefPage'
+import { PrixOffre } from './Demandes'
 import StatusBadge, { OfferBadge, type Tone } from '@/components/chef/StatusBadge'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import {
@@ -224,9 +225,7 @@ function LigneSuivi({ ligne }: { ligne: Ligne }) {
       <td className="py-3 pr-2 text-ink-mid">{quote.title}</td>
       <td className="tabular-nums py-3 pr-2">
         {offer ? (
-          <span className="font-semibold text-navy">
-            {offer.netCents != null ? `net ${centsToEuros(offer.netCents)}` : '—'}
-          </span>
+          <PrixOffre offre={offer} />
         ) : (
           <span className="text-ink-mid">
             {quote.budgetCents != null ? `budget ${centsToEuros(quote.budgetCents)}` : '—'}

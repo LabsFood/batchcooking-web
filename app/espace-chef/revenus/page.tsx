@@ -15,6 +15,7 @@ import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import { useToast } from '@/components/shared/Toaster'
 import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
+import { MoisExplique } from '@/components/chef/revenus/MoisExplique'
 import { VersBanque } from '@/components/chef/paiements/VersBanque'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { apiMessage } from '@/lib/api/messages'
@@ -98,6 +99,8 @@ export default function ChefEarningsPage() {
       <div className="space-y-5">
         <ApprovalGate quoi="Vos revenus s’affichent" />
 
+        <MoisExplique />
+
         {/* ── Les chiffres ─────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card>
@@ -162,10 +165,9 @@ export default function ChefEarningsPage() {
         {/* ── Mes versements ───────────────────────────────────────────── */}
         <Card title="Mes versements">
           <p className="text-[13px] leading-relaxed text-ink-mid">
-            Le client paie Lab’s Food. Lab’s Food vous achète la prestation au prix
-            net et vous le vire : sur votre compte Stripe pour la carte, par
-            virement bancaire pour le CESU et l’avance immédiate. La TVA payée par
-            le client va à l’État.
+            Le client paie Lab’s Food, TVA comprise. La TVA va à l’État, Lab’s Food garde sa
+            part, et vous encaissez le reste : sur votre compte Stripe pour la carte, par
+            virement bancaire pour le CESU et l’avance immédiate.
           </p>
           {lignesPending ? (
             <LignesSkeleton />
@@ -239,7 +241,7 @@ export default function ChefEarningsPage() {
         {/* ── Les factures de commission (carte) ───────────────────────── */}
         <Card title="Factures de commission">
           <p className="text-[13px] leading-relaxed text-ink-mid">
-            Seulement pour les prestations réglées avant le passage au prix net.
+            Seulement pour les prestations réglées avant le 26 novembre 2026.
           </p>
 
           {factures.isPending ? (

@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/service-offers'
 import { LIMITES_SUPPLEMENTS, personnesLabel } from '@/lib/offres/supplements'
 import { Aide, ChampEuros, Compteur, Interrupteur, Libelle, Partie } from './champs'
-import { netApresCommission } from './calculs'
+import { apercuDuPrix, eurosExacts } from '@/lib/chef/argent'
 import { LegendeCreneaux } from './LegendeCreneaux'
 
 /** Les durées qu'on propose d'un clic. Le champ accepte le reste. */
@@ -95,8 +95,8 @@ export function OfferFields({
             />
             <Aide>
               {rules
-                ? `Vous en touchez ${offerEuros(netApresCommission(value.priceCents, rules))} après commission.`
-                : 'Le net se calcule avec la commission.'}
+                ? `TTC, payé par le client. Vous en encaissez ${eurosExacts(apercuDuPrix(value.priceCents, rules).netCents)}.`
+                : 'TTC, payé par le client.'}
             </Aide>
           </div>
           <div>
