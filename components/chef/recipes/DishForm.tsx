@@ -97,6 +97,7 @@ import { VersionCard } from './dish-form/VersionCard'
 
 export default function DishForm({
   dish,
+  nom,
   variantOfName,
   onSave,
   onAutosave,
@@ -108,6 +109,8 @@ export default function DishForm({
 }: {
   /** Plat existant, ou null pour une création. */
   dish: Dish | null
+  /** Le nom de départ d'une création : une idée d'Artemis à écrire soi-même. */
+  nom?: string
   /** Le nom du plat dont celui-ci est la copie (§5.4), s'il est encore là. */
   variantOfName?: string | null
   /**
@@ -126,7 +129,7 @@ export default function DishForm({
   saveError?: unknown
   backHref: string
 }) {
-  const [d, setD] = useState<Draft>(() => toDraft(dish))
+  const [d, setD] = useState<Draft>(() => ({ ...toDraft(dish), ...(nom ? { name: nom } : {}) }))
   const [customDiet, setCustomDiet] = useState('')
   const [customAllergen, setCustomAllergen] = useState('')
   const [equipment, setEquipment] = useState('')
