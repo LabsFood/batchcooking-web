@@ -54,6 +54,15 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 | Prestations (batch cooker) | `components/chef/prestation/` |
 | Menus de la semaine (public et client) | `components/menu/` ; `ChefMenuBrowser.tsx` ne fait que reexporter |
 | Reservation (client) | `components/client/reservation/` |
+| Menu de la semaine et son assistant (client) | `components/client/ma-semaine/` + `assistant/` |
+| Mon frigo, statistiques, « Ce qu'Artemis retient » (client) | `components/client/frigo/`, `statistiques/`, `profil/` |
+| Accueil « Aujourd'hui » (batch cooker) | `components/chef/accueil/` |
+| Offres sur-mesure (batch cooker) | `components/chef/offres/` |
+| Reponse preparee (messagerie) | `components/messaging/ReponsePreparee.tsx` |
+
+Cote batch cooker, un prix s'affiche toujours en TTC paye par le client ; le net encaisse
+vient dans le detail (HT, TVA, part Lab's Food). Un seul calcul : `apercuDuPrix`
+(`lib/chef/argent.ts`), jamais une soustraction dans un composant.
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse (`etapes.ts` et `Etapes.tsx`).
