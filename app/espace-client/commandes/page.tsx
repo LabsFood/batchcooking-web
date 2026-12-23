@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { fadeUp } from '@/lib/motion'
 import { AllergyBadge } from '@/components/shared/AllergyStatus'
 import { Prix } from '@/components/shared/Prix'
+import { aPayerSession, prixSession } from '@/lib/client/a-payer'
 import {
   AlertTriangle,
   ArrowRight,
@@ -60,8 +61,8 @@ import { cn } from '@/lib/utils'
    (recherche, Statut, Tri, Cartes / Liste) et deux sections : « À venir », puis
    « Passées » rangées par mois.
 
-   `amountAfterTax`, le reste à charge après crédit d'impôt, vient de l'API : une
-   formule peut avoir son propre prix après crédit, on ne le recalcule pas ici.
+   Le prix affiché est ce que le client paie avec le moyen choisi (`prixSession`) :
+   la moitié seulement avec l'avance immédiate, le total sinon.
 
    Une session passée ou annulée ne montre plus l'alerte allergies : elle ne sert
    qu'avant la session. Une annulée sans paiement dit « Rien à régler ».
@@ -109,7 +110,7 @@ function heuresRestantes(fin: number | null): number | null {
   return fin ? Math.max(0, Math.floor((fin - Date.now()) / 3600_000)) : null
 }
 
-const montant = (b: Booking) => b.amountAfterTax ?? b.amountTtc ?? 0
+const montant = (b: Booking) => aPayerSession(b).cents
 
 const textesCherches = (b: Booking) => [
   b.reference,
@@ -280,7 +281,7 @@ function BandeauSession({ b, autres }: { b: Booking; autres: { n: number; voir: 
   const chef = b.chef?.displayName
   if (aRegler(b)) {
     const heures = heuresRestantes(echeance(b))
-    const reste = euros(b.amountAfterTax) ?? euros(b.amountTtc)
+    const { total: reste, creditPlusTard } = prixSession(b)
     return (
       <BandeauAFaire
         Icon={CreditCard}
@@ -297,7 +298,8 @@ function BandeauSession({ b, autres }: { b: Booking; autres: { n: number; voir: 
         {reste ? (
           <>
             {' · '}
-            <strong className="font-semibold text-navy">{reste}</strong> après crédit d’impôt
+            <strong className="font-semibold text-navy">{reste}</strong>
+            {creditPlusTard ? ` (puis ${creditPlusTard} de crédit d’impôt)` : ''}
           </>
         ) : null}
         . C’est le paiement qui confirme : le créneau n’est tenu que 72 h
@@ -362,19 +364,18 @@ function Rendu({ vue, items, recherche }: { vue: 'cartes' | 'liste'; items: Book
 
 /** Ce que la carte dit du prix : une annulée non payée n'a rien à régler. */
 function Montant({ b, compact }: { b: Booking; compact?: boolean }) {
-  const ttc = euros(b.amountTtc ?? b.priceCents)
-  const reste = euros(b.amountAfterTax)
+  const prix = prixSession(b)
   const annulee = b.status === 'cancelled' || Boolean(b.withdrawnAt)
   if (annulee && !(b.paidCents && b.paidCents > 0)) {
     return <p className="text-sm text-ink-soft">Rien à régler</p>
   }
-  if (!ttc && !reste) return <p className="text-sm text-ink-soft">Montant non communiqué</p>
+  if (!prix.total) return <p className="text-sm text-ink-soft">Montant non communiqué</p>
   if (compact) {
     return (
-      <span className="font-display text-[15px] font-bold tabular-nums text-navy">{reste ?? ttc}</span>
+      <span className="font-display text-[15px] font-bold tabular-nums text-navy">{prix.apresCredit ?? prix.total}</span>
     )
   }
-  return <Prix apresCredit={reste} total={ttc} />
+  return <Prix {...prix} />
 }
 
 function Statut({ b }: { b: Booking }) {

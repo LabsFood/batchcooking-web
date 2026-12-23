@@ -117,6 +117,13 @@ const TITRES: Record<string, string> = {
   'booking.cancellation_fee_due': 'Des frais d’annulation sont à régler.',
   // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
   'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
+  // Codes, parrainage et cartes cadeaux (23/12).
+  'referral.rewarded':
+    'Votre filleul a réglé sa session : votre réduction vous attend pour la prochaine.',
+  'referral.rewarded_chef':
+    'Votre parrainage est validé : une réduction sur votre commission vous attend.',
+  'code.applied_by_team': 'L’équipe Lab’s Food vous a accordé une réduction.',
+  'gift_card.added_by_team': 'Une carte cadeau a été ajoutée à votre compte.',
   'chef_statement.ready': 'Votre relevé du mois est disponible',
   'chef_subscription.invoice_ready': 'Votre facture d’abonnement est disponible',
   'chef_subscription.payment_failed':
@@ -170,6 +177,10 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
   'service_offer.admin_changed': () => '/espace-chef/tarifs',
+  'referral.rewarded': () => '/espace-client/compte?onglet=codes',
+  'referral.rewarded_chef': () => '/espace-chef/vitrine',
+  'code.applied_by_team': () => '/espace-client/compte?onglet=codes',
+  'gift_card.added_by_team': () => '/espace-client/compte?onglet=codes',
   'chef_statement.ready': () => '/espace-chef/revenus',
   'chef_subscription.invoice_ready': () => '/espace-chef/revenus',
   'chef_subscription.payment_failed': () => '/espace-chef/remuneration',

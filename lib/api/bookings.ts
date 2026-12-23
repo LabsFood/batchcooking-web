@@ -158,6 +158,15 @@ export interface Booking {
   amountTtc: number
   /** Après crédit d'impôt — **calculé par l'API**, plus par nous. */
   amountAfterTax: number
+  /** Le total avant la réduction d'un code (23/12) ; `amountTtc` est déjà réduit. */
+  grossTtcCents?: number
+  reduction?: import('./codes').Reduction | null
+  /** Les cartes cadeaux qui paient une part, et ce qui reste à payer. */
+  giftCards?: { last4: string; amountCents: number; balanceCents: number }[]
+  giftCents?: number
+  toPayCents?: number
+  /** Le crédit d'impôt sur ce qui reste à payer seulement. */
+  taxCreditCents?: number
   currency: string
   /** Pointage d'arrivée du batch cooker. */
   arrivedAt?: string | null
@@ -447,6 +456,12 @@ export interface NewBooking {
    * accepte sous 48 h, rien n'est prélevé avant la fin de la session.
    */
   paymentMethod?: RequestPaymentMethod
+  /** Un code promo ou de parrainage (23/12), sur le total TTC. */
+  promoCode?: string
+  /** Garder pour plus tard la réduction gagnée en parrainant. */
+  skipReduction?: boolean
+  /** Les cartes cadeaux du compte paient d'abord. */
+  useGiftCard?: boolean
 }
 
 /** `GET /chefs/{id}/payment-methods` — les moyens que ce batch cooker accepte. */
@@ -520,6 +535,9 @@ export function useCreateBooking() {
       apiFetch<Booking>('/me/bookings', { method: 'POST', body }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
+      // Le code est utilisé, le solde de la carte cadeau a baissé.
+      qc.invalidateQueries({ queryKey: [...meKey, 'codes'] })
+      qc.invalidateQueries({ queryKey: [...meKey, 'checkout-price'] })
       return qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
     },
   })

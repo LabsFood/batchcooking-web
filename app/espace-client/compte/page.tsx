@@ -1,22 +1,34 @@
 'use client'
 
 import { Onglets } from '@/components/shared/Onglets'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { CreditCard, Home, Info, MapPin, Pencil } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
 import { apiMessage } from '@/lib/api/messages'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { PaymentInvoiceList, PaymentInvoicesInfo } from '@/components/shared/PaymentInvoiceList'
+import { CodesEtCartes } from '@/components/client/codes/CodesEtCartes'
 import DossierUrssaf from '@/components/client/DossierUrssaf'
 import type { ClientProfile } from '@/lib/api/types'
 import { centimes, useFiscalAttestation } from '@/lib/api/fiscal'
 
-type Tab = 'addresses' | 'payments' | 'advance' | 'invoices' | 'fiscal'
+type Tab = 'addresses' | 'payments' | 'codes' | 'advance' | 'invoices' | 'fiscal'
 
 export default function AccountPage() {
-  const [tab, setTab] = useState<Tab>('addresses')
+  return (
+    // `useSearchParams` (l'onglet ouvert par une notification) impose une limite de Suspense.
+    <Suspense fallback={null}>
+      <Compte />
+    </Suspense>
+  )
+}
+
+function Compte() {
+  const demande = useSearchParams().get('onglet')
+  const [tab, setTab] = useState<Tab>(demande === 'codes' ? 'codes' : 'addresses')
 
   return (
     <div className="space-y-5">
@@ -27,6 +39,7 @@ export default function AccountPage() {
         items={[
           { id: 'addresses', label: 'Adresses' },
           { id: 'payments', label: 'Moyens de paiement' },
+          { id: 'codes', label: 'Codes et cartes cadeaux' },
           { id: 'advance', label: 'Avance immédiate' },
           { id: 'invoices', label: 'Factures' },
           { id: 'fiscal', label: 'Attestation fiscale' },
@@ -36,6 +49,8 @@ export default function AccountPage() {
       {tab === 'addresses' && <Adresse />}
 
       {tab === 'payments' && <MoyensDePaiement />}
+
+      {tab === 'codes' && <CodesEtCartes />}
 
       {tab === 'advance' && <DossierUrssaf />}
 

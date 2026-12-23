@@ -28,6 +28,7 @@ const CHIFFRE: Record<Taille, string> = {
 export function Prix({
   apresCredit,
   total,
+  creditPlusTard,
   lead,
   tone = 'light',
   taille = 'md',
@@ -38,6 +39,11 @@ export function Prix({
   apresCredit: string | null
   /** Le total avant déduction, déjà formaté. */
   total: string | null
+  /**
+   * Une session payée par carte ou en CESU (23/12) : le client paie `total`, et ce crédit
+   * lui revient après sa déclaration. Omis : une projection, avant tout choix de paiement.
+   */
+  creditPlusTard?: string | null
   /** « À partir de », « Total », … Omis, le prix parle seul. */
   lead?: string
   tone?: Tone
@@ -77,15 +83,25 @@ export function Prix({
             CHIFFRE[taille],
             // Orange : le prix que le client paie vraiment (retour du 03/12). Sans
             // crédit d'impôt (Monaco), le total reste marine : ce n'est pas le même prix.
-            sombre ? 'text-amber' : apresCredit ? 'text-amber-prix' : 'text-navy',
+            sombre ? 'text-amber' : apresCredit || creditPlusTard ? 'text-amber-prix' : 'text-navy',
           )}
         >
           {principal}
         </span>
         <span className={cn('text-xs font-semibold leading-none', sombre ? 'text-white/65' : 'text-ink')}>
-          {apresCredit ? 'après crédit d’impôt' : 'avant crédit d’impôt'}
+          {apresCredit ? 'après crédit d’impôt' : creditPlusTard ? 'TTC' : 'avant crédit d’impôt'}
         </span>
       </p>
+      {!apresCredit && creditPlusTard && (
+        <p
+          className={cn(
+            'mt-1.5 text-xs leading-none tabular-nums',
+            sombre ? 'text-white/65' : 'text-ink-soft',
+          )}
+        >
+          puis {creditPlusTard} de crédit d’impôt
+        </p>
+      )}
       {apresCredit && total && (
         <p
           className={cn(
@@ -107,11 +123,13 @@ export function Prix({
 export function PrixLigne({
   apresCredit,
   total,
+  creditPlusTard,
   tone = 'light',
   className,
 }: {
   apresCredit: string | null
   total: string | null
+  creditPlusTard?: string | null
   tone?: Tone
   className?: string
 }) {
@@ -124,13 +142,17 @@ export function PrixLigne({
       <span
         className={cn(
           'font-semibold tabular-nums',
-          sombre ? 'text-white' : apresCredit ? 'text-amber-ink' : 'text-navy',
+          sombre ? 'text-white' : apresCredit || creditPlusTard ? 'text-amber-ink' : 'text-navy',
         )}
       >
         {principal}
       </span>
       <span className={cn('text-xs', sombre ? 'text-white/55' : 'text-ink-soft')}>
-        {apresCredit ? 'après crédit d’impôt' : 'avant crédit d’impôt'}
+        {apresCredit
+          ? 'après crédit d’impôt'
+          : creditPlusTard
+            ? `puis ${creditPlusTard} de crédit d’impôt`
+            : 'avant crédit d’impôt'}
       </span>
     </span>
   )
