@@ -7,7 +7,6 @@ const PRECACHE = `${SW_VERSION}-precache`
 // veut servir hors-ligne. Pas de pages dynamiques (Next gère son cache).
 const PRECACHE_URLS = [
   '/',
-  '/manifest.json',
   '/site.webmanifest',
   '/favicon.ico',
   '/favicon-16x16.png',
