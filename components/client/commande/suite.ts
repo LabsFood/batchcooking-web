@@ -1,4 +1,4 @@
-import { hour, slot, type Booking } from '@/lib/api/bookings'
+import { hour, slot, type Booking, type CardFailureReason } from '@/lib/api/bookings'
 
 /**
  * « Et maintenant ? » : la suite d'une session, en phrases (maquette piste B,
@@ -15,6 +15,25 @@ export interface Etape {
   etat: EtatEtape
   /** L'étape demande un geste du client : enregistrer sa carte. */
   action?: 'carte'
+  /** Le texte du bouton, à défaut « Enregistrer ma carte ». */
+  bouton?: string
+}
+
+/** Pourquoi la banque a refusé la carte, et quoi faire. */
+const REFUS_CARTE: Record<CardFailureReason, string> = {
+  authentication:
+    'La vérification de votre banque (3D Secure) n’a pas abouti. Ouvrez votre application bancaire pour la valider.',
+  declined: 'Votre banque a refusé cette carte. Essayez une autre carte ou contactez votre banque.',
+  other: 'Cette carte n’a pas pu être enregistrée. Vérifiez ses informations ou essayez une autre carte.',
+}
+
+/** Réserver de nouveau : même batch cooker, mêmes plats. */
+export function refaireHref(b: Booking): string | null {
+  if (!b.chef?.id) return null
+  const plats = (b.meals ?? []).map((m) => m.mealId).filter(Boolean)
+  const p = new URLSearchParams({ chef: b.chef.id })
+  if (plats.length) p.set('meals', plats.join(','))
+  return `/espace-client/reservation?${p}`
 }
 
 export const longDate = (iso?: string | null) =>
@@ -75,7 +94,18 @@ function etapesDemande(b: Booking): Etape[] {
   const etapes: Etape[] = []
 
   // 1. La carte.
-  if (r.state === 'awaiting_card') {
+  if (r.state === 'awaiting_card' && r.cardFailure) {
+    etapes.push({
+      cle: 'carte',
+      titre: 'Réessayez avec votre carte ou une autre',
+      etat: 'encours',
+      action: 'carte',
+      bouton: 'Réessayer',
+      texte: `${REFUS_CARTE[r.cardFailure.reason] ?? REFUS_CARTE.other}${
+        r.cardDeadline ? ` Votre créneau est gardé jusqu’à ${hour(r.cardDeadline)}.` : ''
+      }`,
+    })
+  } else if (r.state === 'awaiting_card') {
     etapes.push({
       cle: 'carte',
       titre: 'Enregistrez votre carte',
