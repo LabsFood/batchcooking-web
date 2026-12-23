@@ -193,6 +193,13 @@ export interface Booking {
   /** Vue batch cooker : ce que le client ne peut pas manger. */
   allergies?: string[] | null
   diets?: string[] | null
+  /** Vue batch cooker, détail : « Votre cuisine » du client ; `equipment` à `null` sans réponse. */
+  kitchen?: {
+    equipment: { code: string; label: string; available: boolean }[] | null
+    notes: string | null
+  }
+  /** Vue batch cooker, détail : « À prévoir pour la prochaine session », ses notes reprises ici. */
+  clientNotes?: { id: string; text: string; createdAt: string }[]
   /** Recettes lot 1 : `verified` seulement quand plus rien n'est à vérifier à la main. */
   allergyCheck?: AllergyCheck
   allergyCheckReasons?: AllergyReason[]
@@ -417,6 +424,8 @@ export interface NewBooking {
   meals?: { mealId: string; portions?: number }[]
   /** Les plats signalés (allergènes) que le client réserve quand même. */
   acknowledgedMealIds?: string[]
+  /** Le menu de la semaine d'où vient la réservation : ses « J'ai déjà » suivent. */
+  mealPlanId?: string
   /** CGV V1 : les cases cochées, exigées à partir du 21/11/2026. */
   consents?: import('./contract').ContractConsents
   /**
@@ -496,7 +505,10 @@ export function useCreateBooking() {
   return useMutation({
     mutationFn: (body: NewBooking) =>
       apiFetch<Booking>('/me/bookings', { method: 'POST', body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
+      return qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
+    },
   })
 }
 
@@ -904,6 +916,8 @@ export interface PricingRules {
   /** Points de base : `1500` = 15 %. */
   commissionBps: number
   taxCreditBps: number
+  /** La TVA comprise dans le prix que paie le client. */
+  saleVatRateBps?: number
   /** Recettes lot 6 : le plafond du Budget Courses et le forfait courses conseillé, en centimes. */
   groceries?: { budgetMaxCents: number; recommendedShoppingFeeMinCents: number }
   /** La règle de la console, suivie par une offre que le batch cooker n'a pas réglée (29/11). */

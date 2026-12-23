@@ -167,7 +167,8 @@ export interface CreateFreeOfferInput
 }
 
 export interface CreateOfferInput {
-  netCents: number
+  /** Ce que paie le client, TTC : le net s'en déduit (MajorD, 22/12). */
+  clientPriceCents: number
   validityDays?: number
   conditions?: string
   proposedDate?: string
@@ -214,27 +215,6 @@ export function usePricingRules() {
     queryFn: () => apiFetch<PricingRules>('/pricing-rules'),
     staleTime: 5 * 60 * 1000,
   })
-}
-
-/**
- * Du net du batch cooker au prix client — le même calcul que l'API
- * (`priceOffer`) : la commission est prise sur le prix client. Sert d'aperçu ;
- * le montant qui fait foi est celui que l'API renvoie avec l'offre.
- */
-export function previewOffer(netCents: number, rules: PricingRules) {
-  const vatRateBps = rules.saleVatRateBps ?? 0
-  const htCents = Math.round((netCents * 10_000) / (10_000 - rules.commissionBps))
-  const clientPriceCents = Math.round((htCents * (10_000 + vatRateBps)) / 10_000)
-  return {
-    htCents,
-    vatRateBps,
-    vatCents: clientPriceCents - htCents,
-    /** Prix TTC : ce que paie le client. */
-    clientPriceCents,
-    /** La part de Lab’s Food, hors taxes. */
-    commissionCents: htCents - netCents,
-    afterTaxCreditCents: Math.round((clientPriceCents * (10_000 - rules.taxCreditBps)) / 10_000),
-  }
 }
 
 // ── Côté client ──
