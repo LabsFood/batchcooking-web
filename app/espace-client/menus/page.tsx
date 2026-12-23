@@ -17,6 +17,7 @@ import {
 } from '@/components/menu/ChefMenuBrowser'
 import { moisLabel, weekLabel, type WeekCard } from '@/lib/api/menus'
 import { useDiets } from '@/lib/api/referentials'
+import { platsManquants } from '@/lib/menu/plats-restants'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Menus et plats, côté client connecté.
@@ -150,12 +151,13 @@ function DashboardMenusInner() {
         menu={open}
         onClose={() => setOpen(null)}
         dietLabel={dietLabel}
-        renderAction={({ menu, selected, offer }) => {
-          // La formule d'abord : sans elle, ni créneau ni prix. Puis aucun plat
-          // (à choisir avec le batch cooker), ou exactement ceux qu'elle prévoit.
-          const fixe = offer?.mealsIncluded ?? null
-          const incomplet = fixe != null && selected.length > 0 && selected.length !== fixe
-          const off = !offer || incomplet
+        renderAction={({ menu, selected, offer, plusTard }) => {
+          // La formule d'abord : sans elle, ni créneau ni prix. Puis exactement les plats
+          // qu'elle prévoit, ou aucun si le client a dit « Je choisis plus tard ».
+          const manque = offer
+            ? platsManquants(offer.mealsIncluded ?? null, selected.length, plusTard)
+            : null
+          const off = !offer || manque !== null
           return (
             <Link
               href={`/espace-client/reservation?chef=${menu.chef.id}${
@@ -166,9 +168,7 @@ function DashboardMenusInner() {
             >
               {!offer
                 ? 'Choisissez une formule'
-                : incomplet
-                  ? `${selected.length}/${fixe} plats`
-                  : `Réserver avec ${menu.chef.displayName.split(' ')[0]}`}
+                : (manque ?? `Réserver avec ${menu.chef.displayName.split(' ')[0]}`)}
               <ArrowRight className="icon-arrow h-3.5 w-3.5" aria-hidden />
             </Link>
           )
