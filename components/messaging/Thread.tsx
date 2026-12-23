@@ -204,7 +204,7 @@ export default function Thread({
                   : '')
               }
             />
-            <Row label="Allergies" value={clientCard.allergies.join(', ') || 'Aucune'} />
+            <Row label="Allergies" value={clientCard.allergies.join(', ') || 'Aucune déclarée'} />
             <Row
               label="Régimes"
               value={clientCard.dietaryPreferences.join(', ') || 'Aucun'}

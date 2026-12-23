@@ -33,6 +33,7 @@ import {
 import { ApiError } from '@/lib/api/client'
 import { apiMessage } from '@/lib/api/messages'
 import { STATUS_STYLE } from './constantes'
+import { PastillesAllergenes } from './PastillesAllergenes'
 
 /* Les gestes d'un plat, les mêmes en carte et en ligne : mêmes messages, même
    confirmation avant de supprimer. */
@@ -289,17 +290,11 @@ export function DishCard({
                 {d}
               </span>
             ))}
-            {dish.allergensNone ? (
-              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs text-navy">
-                Sans allergène
-              </span>
-            ) : (
-              dish.allergens.slice(0, 3).map((a) => (
-                <span key={a} className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">
-                  {refLabel(allergens, a)}
-                </span>
-              ))
-            )}
+            <PastillesAllergenes
+              dish={dish}
+              libelles={allergens}
+              confirmes={!!dish.allergensVerifiedAt}
+            />
           </div>
         </div>
       </div>
