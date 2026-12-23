@@ -194,6 +194,11 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
   // Une proposition du batch cooker s'accepte d'abord, et se règle après la séance.
   const aRegler = b.status === 'pending' && !b.request && !b.proposal
   const arretee = b.status === 'cancelled' || b.status === 'disputed'
+  /* Annulée : plus rien n'est à payer pour la session, et elle n'ouvre droit à rien. Les
+     frais d'annulation, s'il y en a, ont leur propre carte (cahier du 23/12). */
+  const annulee = b.status === 'cancelled'
+  /* Rétractée une fois les courses commencées, une part reste due ; `null` : l'équipe la fixe. */
+  const resteDu = retractation?.submittedAt ? retractation.amountDueCents : 0
   /* Une demande (CGV V1) se paie après la session : tant que rien n'est prélevé,
      le reste à payer se dit comme tel. */
   const apresSession =
@@ -449,7 +454,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     info="Votre batch cooker bénéficie de la franchise en base de TVA (article 293 B du CGI) : il ne facture pas de TVA, le prix affiché est le prix final."
                   />
                 )}
-                {creditImmediat && credit && (
+                {!annulee && creditImmediat && credit && (
                   <Row
                     label="Crédit d’impôt immédiat"
                     value={`− ${credit}`}
@@ -459,7 +464,17 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                 )}
                 {/* Rien de réglé : pas de « Déjà réglé 0,00 € », le client croirait avoir payé (06/12). */}
                 {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={`− ${paye}`} />}
-                {creditImmediat
+                {annulee
+                  ? !(b.paidCents ?? 0) && (
+                      <Row
+                        label={resteDu === 0 ? 'Pour cette session' : 'Reste dû après rétractation'}
+                        value={
+                          resteDu === 0 ? 'Rien à payer' : (euros(resteDu) ?? 'Fixé par notre équipe')
+                        }
+                        bold
+                      />
+                    )
+                  : creditImmediat
                   ? reste && <Row label="Reste à charge" value={reste} bold />
                   : resteAPayer && (
                       <Row
@@ -476,7 +491,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   {`${vatMention} : le détail HT, taux de TVA et TTC figure sur la facture.`}
                 </p>
               )}
-              {!creditImmediat && credit && (
+              {!annulee && !creditImmediat && credit && (
                 <p className="mt-2 text-xs leading-relaxed text-ink-soft">
                   Cette prestation vous donne droit à {credit} de crédit d’impôt. Le montant
                   figurera sur votre attestation fiscale annuelle.
@@ -579,20 +594,55 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
               Annuler cette prestation
             </button>
           ) : (
-            !arretee &&
-            b.status !== 'completed' && (
-              <p className="flex items-start gap-1.5 px-1 text-xs leading-relaxed text-ink-soft">
-                <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-                Une prestation déjà réglée ne s’annule plus depuis cet écran, et
-                plus du tout une fois commencée. Passez par la messagerie.
-              </p>
-            )
+            <PourquoiPasAnnuler booking={b} />
           )}
         </aside>
       </div>
 
       <AnnulerPrestation booking={b} open={aAnnuler} onClose={() => setAAnnuler(false)} />
     </div>
+  )
+}
+
+/**
+ * À la place du bouton « Annuler », la vraie raison (cahier du 23/12). Pendant le délai
+ * de rétractation, l'annulation passe par elle : on y mène, au lieu d'écrire que la
+ * session ne s'annule plus. Le montant dû est celui de l'API.
+ */
+function PourquoiPasAnnuler({ booking: b }: { booking: Booking }) {
+  const [maintenant] = useState(() => new Date())
+  const commencee = b.status === 'cooking' || new Date(b.startsAt) <= maintenant
+  if (['cancelled', 'disputed', 'completed', 'delivered'].includes(b.status)) return null
+  // Une proposition se refuse avec son bouton, plus haut.
+  if (b.proposal?.state === 'awaiting') return null
+
+  if (b.withdrawal?.open && !commencee) {
+    return (
+      <div className="text-center">
+        <Link
+          href="/espace-client/parametres#retractation"
+          className="inline-flex min-h-10 items-center text-xs font-medium text-ink-soft underline underline-offset-2 transition-colors hover:text-[var(--bad-ink)]"
+        >
+          Annuler cette prestation
+        </Link>
+        <p className="px-1 text-xs leading-relaxed text-ink-soft">
+          {b.withdrawal.amountDueCents === 0
+            ? 'Vous êtes dans votre délai de rétractation : aujourd’hui, annuler ne vous coûte rien.'
+            : 'Vous êtes dans votre délai de rétractation : ce qui reste dû s’affiche avant de confirmer.'}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <p className="flex items-start gap-1.5 px-1 text-xs leading-relaxed text-ink-soft">
+      <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+      {commencee
+        ? 'La session a commencé : elle ne s’annule plus. Un souci ? Écrivez-nous par la messagerie.'
+        : b.status === 'shopping'
+          ? 'Les courses ont commencé : pour annuler, écrivez-nous par la messagerie.'
+          : 'Cette session est déjà réglée : pour l’annuler, écrivez-nous par la messagerie.'}
+    </p>
   )
 }
 

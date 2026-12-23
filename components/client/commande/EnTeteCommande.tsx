@@ -1,5 +1,5 @@
 import { Check, CreditCard, X, type LucideIcon } from 'lucide-react'
-import { bookingLabel, type Booking } from '@/lib/api/bookings'
+import { annuleeAvantReponse, bookingLabel, type Booking } from '@/lib/api/bookings'
 import { cn } from '@/lib/utils'
 
 type Ton = 'ok' | 'attente' | 'stop'
@@ -40,6 +40,8 @@ function entete(b: Booking): { titre: string; texte?: string; ton: Ton } {
   const etat = b.request?.state
 
   if (b.status === 'cancelled') {
+    if (annuleeAvantReponse(b))
+      return { titre: 'Demande annulée', texte: 'Rien n’a été prélevé.', ton: 'stop' }
     if (etat === 'refused')
       return { titre: 'Demande refusée', texte: 'Rien n’a été prélevé.', ton: 'stop' }
     if (etat === 'expired')

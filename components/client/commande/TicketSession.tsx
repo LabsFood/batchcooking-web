@@ -31,8 +31,10 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
   const r = b.request
   const ttc = euros(b.amountTtc ?? b.priceCents)
   const apresCredit = euros(b.amountAfterTax)
+  // Annulée : ni crédit d'impôt, ni débit à venir (cahier du 23/12).
+  const annulee = b.status === 'cancelled'
   const avecCredit =
-    b.amountAfterTax != null && b.amountTtc != null && b.amountAfterTax < b.amountTtc
+    !annulee && b.amountAfterTax != null && b.amountTtc != null && b.amountAfterTax < b.amountTtc
   const reglement = !estArretee(b) && (r ? r.state === 'accepted' : b.status !== 'pending')
 
   return (
@@ -164,6 +166,7 @@ function lignePaiement(b: Booking): string {
   if (r.paymentMethod === 'cb') {
     if (!carte) return 'Carte bancaire à enregistrer'
     if (r.chargedAt) return `${carte}, débitée le ${jourCourt(r.chargedAt)}`
+    if (b.status === 'cancelled') return carte
     return `${carte}, débitée à la fin de la session`
   }
   return carte ? `${carte} en secours` : 'Carte de secours à enregistrer'

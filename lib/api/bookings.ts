@@ -302,6 +302,21 @@ export const PROPOSAL_STATE_LABEL: Record<
   expired: { client: 'Sans réponse', chef: 'Sans réponse' },
 }
 
+/**
+ * Une demande annulée avant toute réponse : ni refus, ni silence du batch cooker
+ * (cahier du 23/12). L'API n'a pas de « annulée par » et rend alors `refused` ou
+ * `expired` : un refus porte sa date, un délai dépassé a sa limite derrière lui.
+ *
+ * Reste un cas indécidable ici : annulée par le client, relue après la limite de
+ * réponse. Elle se lit « Sans réponse » tant que l'API ne dit pas qui a annulé.
+ */
+export function annuleeAvantReponse(b: Pick<Booking, 'status' | 'request'>, maintenant = new Date()): boolean {
+  if (b.status !== 'cancelled' || !b.request) return false
+  const { state, refusedAt, acceptBy } = b.request
+  if (state === 'refused') return !refusedAt
+  return state === 'expired' && !!acceptBy && new Date(acceptBy) > maintenant
+}
+
 /** L'étiquette d'une prestation : l'état de la demande tant qu'elle n'est pas acceptée. */
 export function bookingLabel(
   b: Pick<Booking, 'status' | 'request' | 'proposal'>,
@@ -314,6 +329,7 @@ export function bookingLabel(
   const state = b.request?.state
   if (state && state !== 'accepted' && (b.status === 'pending' || b.status === 'cancelled')) {
     if (side === 'chef' && state === 'awaiting_chef') return 'À accepter'
+    if (annuleeAvantReponse(b)) return bookingStatusText(b.status)
     return REQUEST_STATE_LABEL[state]
   }
   return bookingStatusText(b.status)

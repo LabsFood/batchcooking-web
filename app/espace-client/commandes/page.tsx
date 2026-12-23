@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useMemo, type ReactNode } from 'react'
+import { Suspense, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { fadeUp } from '@/lib/motion'
@@ -138,6 +138,8 @@ function MesSessions() {
   const query = useAllMyBookings()
   const [filtres, changer] = useFiltresListe()
   const [vue, choisirVue] = useVue('sessions')
+  // Une seule lecture de l'heure, au montage : le rendu reste pur.
+  const [maintenant] = useState(() => new Date())
 
   const toutes = useMemo(() => query.data ?? [], [query.data])
   const trouvees = useMemo(
@@ -148,7 +150,7 @@ function MesSessions() {
   const liste = trouvees.filter((b) =>
     !filtres.statut ? true : filtres.statut === A_FAIRE ? aFaire(b) : etiquette(b) === filtres.statut,
   )
-  const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant)
+  const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant, maintenant)
   const actif = filtres.recherche.trim() !== '' || filtres.statut !== null
 
   // La plus urgente : le règlement dont le créneau expire le premier, puis la carte, puis le report.

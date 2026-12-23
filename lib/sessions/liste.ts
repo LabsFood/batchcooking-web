@@ -118,10 +118,13 @@ export function sections<T extends Booking>(
   items: readonly T[],
   tri: Tri,
   montant: (b: T) => number,
+  /** Donnée : une session dont l'heure de fin est passée quitte « À venir », même pas clôturée. */
+  maintenant?: Date,
 ): Sections<T> {
   // Une session réalisée reste « ouverte » côté API (en attente de clôture), mais elle a eu lieu :
   // on la range avec les passées pour que « À venir » ne montre que ce qui arrive.
-  const avenir = (b: T) => isBookingOpen(b) && b.status !== 'delivered'
+  const finie = (b: T) => !!maintenant && !!b.endsAt && new Date(b.endsAt) < maintenant
+  const avenir = (b: T) => isBookingOpen(b) && b.status !== 'delivered' && !finie(b)
   const aVenir = ranger(items.filter(avenir), tri, true, montant)
   const passees = ranger(items.filter((b) => !avenir(b)), tri, false, montant)
   // Les mois gardent l'ordre de leur première session : un tri par montant reste rangé par mois.
