@@ -297,5 +297,11 @@ export function MissionDetail({
 function ChefConflicts({ booking }: { booking: Booking }) {
   const dishes = useDishes()
   const published = (dishes.data ?? []).filter((d) => d.status === 'published')
-  return <AllergyConflicts booking={booking} side="chef" candidates={published} />
+  const [maintenant] = useState(() => new Date())
+  const terminee =
+    ['cancelled', 'delivered', 'completed'].includes(booking.status) ||
+    new Date(booking.endsAt) <= maintenant
+  return (
+    <AllergyConflicts booking={booking} side="chef" candidates={published} terminee={terminee} />
+  )
 }

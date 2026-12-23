@@ -16,6 +16,7 @@ import {
 } from '@/components/menu/ChefMenuBrowser'
 import { useChefPublic, weekLabel, type WeekCard, type PublicServiceOffer } from '@/lib/api/menus'
 import { useAllergens, useDiets } from '@/lib/api/referentials'
+import { allergiesDeclarees } from '@/lib/allergenes'
 import {
   bookingCardUrls,
   useChefPaymentMethods,
@@ -210,7 +211,9 @@ function ReservationFlow() {
   const prix = tarif.data ?? null
 
   const allergenes = useAllergens()
-  const alertes = alertesAllergenes(meals, clientProfile?.allergies ?? [], refusAllergenes)
+  // Un mot libre qui nomme un des quatorze (« lait ») compte aussi, comme dans l'API.
+  const allergies = clientProfile ? allergiesDeclarees(clientProfile, allergenes) : null
+  const alertes = alertesAllergenes(meals, allergies?.codes ?? [], refusAllergenes)
   const alerteALire = aAccepter(alertes, platsAcceptes)
 
   const creer = useCreateBooking()

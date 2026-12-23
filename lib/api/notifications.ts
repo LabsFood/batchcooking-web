@@ -91,6 +91,10 @@ const TITRES: Record<string, string> = {
   'review.decision': 'Lab’s Food a examiné un avis signalé.',
   // Les alertes critiques (06/12) : elles partent aussi par e-mail.
   'booking.cancelled': 'Une session est annulée.',
+  // Carte refusée ou jamais enregistrée à la réservation (23/12) : aussi par e-mail.
+  'booking.card_failed':
+    'Votre banque n’a pas validé votre carte : réessayez pour envoyer votre demande.',
+  'booking.card_abandoned': 'Votre demande n’est pas partie : aucune carte n’a été enregistrée.',
   'booking.withdrawn': 'Votre client s’est rétracté : la prestation est annulée.',
   'booking.meal_replaced': 'Votre client a remplacé un plat (allergie) : revoyez la liste de courses.',
   // Propositions d'un batch cooker (15/12) : le client répond sous 72 h.
@@ -157,6 +161,8 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'review.invite': (id) => `/espace-client/commandes/${id}#avis`,
   'review.last_day': (id) => `/espace-client/commandes/${id}#avis`,
   'review.received': () => '/espace-chef/avis',
+  'booking.card_failed': (id) => `/espace-client/commandes/${id}`,
+  'booking.card_abandoned': (id) => `/espace-client/commandes/${id}`,
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
   'service_offer.admin_changed': () => '/espace-chef/tarifs',

@@ -263,9 +263,21 @@ export interface BookingProposal {
 export type RequestPaymentMethod = 'cb' | 'avance_immediate' | 'cesu'
 export type RequestState = 'awaiting_card' | 'awaiting_chef' | 'accepted' | 'refused' | 'expired'
 
+/** `authentication` : la vérification 3D Secure n'a pas abouti. */
+export type CardFailureReason = 'authentication' | 'declined' | 'other'
+
 export interface BookingRequest {
   paymentMethod: RequestPaymentMethod
   state: RequestState | null
+  /**
+   * Annulée avant que la carte soit enregistrée : le batch cooker ne l'a jamais reçue,
+   * alors que `state` dit `refused` (23/12). Absent d'une API plus ancienne.
+   */
+  neverSent?: boolean
+  /** Jusqu'à quand la carte peut être enregistrée ; `null` ensuite. */
+  cardDeadline?: string | null
+  /** Le dernier refus de la banque, tant qu'aucune carte n'est enregistrée. */
+  cardFailure?: { at: string; reason: CardFailureReason } | null
   card: { brand: string | null; last4: string } | null
   requestedAt: string | null
   /** La limite de réponse du batch cooker : 48 h après la demande, au plus tard le début. */
@@ -329,6 +341,7 @@ export function bookingLabel(
   const state = b.request?.state
   if (state && state !== 'accepted' && (b.status === 'pending' || b.status === 'cancelled')) {
     if (side === 'chef' && state === 'awaiting_chef') return 'À accepter'
+    if (side === 'client' && b.request?.neverSent) return 'Non envoyée'
     if (annuleeAvantReponse(b)) return bookingStatusText(b.status)
     return REQUEST_STATE_LABEL[state]
   }

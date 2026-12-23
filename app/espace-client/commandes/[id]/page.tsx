@@ -30,7 +30,10 @@ import {
   type Booking,
   type BookingPhoto,
 } from '@/lib/api/bookings'
-import { aisleLabel } from '@/lib/recipe-fields'
+import { aisleLabel, REGULATED_ALLERGENS } from '@/lib/recipe-fields'
+import { allergiesDeclarees } from '@/lib/allergenes'
+import { useMeProfile } from '@/lib/api/me-profile'
+import type { ClientProfile } from '@/lib/api/types'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import GroceriesClient from '@/components/client/GroceriesClient'
 import { EnTeteCommande } from '@/components/client/commande/EnTeteCommande'
@@ -43,7 +46,7 @@ import { FraisAnnulation } from '@/components/client/commande/FraisAnnulation'
 import { ProposerReport } from '@/components/shared/report/ProposerReport'
 import { ReponseReport } from '@/components/shared/report/ReponseReport'
 import { useGroceries } from '@/lib/api/groceries'
-import { useAisles } from '@/lib/api/referentials'
+import { useAisles, useAllergens } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { useChefPublic } from '@/lib/api/menus'
 import { apiMessage } from '@/lib/api/messages'
@@ -843,8 +846,24 @@ function ResteAPayer({ bookingId }: { bookingId: string }) {
 
 /** Les plats de remplacement : la carte publiée du batch cooker, lue seulement s'il en faut. */
 function ClientConflicts({ booking }: { booking: Booking }) {
-  const chef = useChefPublic(booking.allergyConflicts?.length ? booking.chef?.id : undefined)
+  const [maintenant] = useState(() => new Date())
+  // Passée, même pas encore clôturée : l'API ne ferme le remplacement qu'à la clôture.
+  const terminee =
+    ['cancelled', 'delivered', 'completed'].includes(booking.status) ||
+    new Date(booking.endsAt) <= maintenant
+  const chef = useChefPublic(
+    booking.allergyConflicts?.length && !terminee ? booking.chef?.id : undefined,
+  )
+  const moi = useMeProfile().data
+  const reglementes = useAllergens(REGULATED_ALLERGENS)
+  const fiche = moi?.profileType === 'client' ? (moi.profile as ClientProfile | null) : null
   return (
-    <AllergyConflicts booking={booking} side="client" candidates={chef.data?.dishes ?? []} />
+    <AllergyConflicts
+      booking={booking}
+      side="client"
+      candidates={chef.data?.dishes ?? []}
+      allergies={fiche && chef.data ? allergiesDeclarees(fiche, reglementes) : null}
+      terminee={terminee}
+    />
   )
 }

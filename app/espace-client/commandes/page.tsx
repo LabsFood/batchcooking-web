@@ -29,6 +29,7 @@ import {
   useAllMyBookings,
   type Booking,
 } from '@/lib/api/bookings'
+import { refaireHref } from '@/components/client/commande/suite'
 import { useVue } from '@/lib/chef/vue'
 import {
   A_FAIRE,
@@ -93,6 +94,7 @@ const CATALOGUE: StatutConnu[] = [
   { label: 'Terminée', groupe: 'historique', toujours: true },
   { label: 'Annulée', groupe: 'historique', toujours: true },
   { label: 'Rétractée', groupe: 'historique' },
+  { label: 'Non envoyée', groupe: 'historique' },
   { label: 'Refusée', groupe: 'historique' },
   { label: 'Sans réponse', groupe: 'historique' },
   { label: 'En litige', groupe: 'historique', toujours: true },
@@ -117,14 +119,6 @@ const textesCherches = (b: Booking) => [
   jourComplet(b.startsAt),
   ...bookingMealNames(b),
 ]
-
-const recommanderHref = (b: Booking) => {
-  if (!b.chef?.id) return null
-  const plats = (b.meals ?? []).map((m) => m.mealId).filter(Boolean)
-  const p = new URLSearchParams({ chef: b.chef.id })
-  if (plats.length) p.set('meals', plats.join(','))
-  return `/espace-client/reservation?${p}`
-}
 
 export default function OrdersListPage() {
   return (
@@ -394,7 +388,9 @@ function Statut({ b }: { b: Booking }) {
 }
 
 function Actions({ b, compact }: { b: Booking; compact?: boolean }) {
-  const recommander = ['delivered', 'completed'].includes(b.status) ? recommanderHref(b) : null
+  const nonEnvoyee = b.status === 'cancelled' && !!b.request?.neverSent
+  const recommander =
+    nonEnvoyee || ['delivered', 'completed'].includes(b.status) ? refaireHref(b) : null
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {!compact && (
@@ -420,7 +416,7 @@ function Actions({ b, compact }: { b: Booking; compact?: boolean }) {
           className="btn btn-outline"
           title="Même batch cooker, mêmes plats"
         >
-          Recommander
+          {nonEnvoyee ? 'Refaire' : 'Recommander'}
         </Link>
       )}
     </div>
