@@ -3,6 +3,7 @@
 import {
   LayoutDashboard,
   CalendarRange,
+  CalendarHeart,
   MessageCircle,
   UserCircle2,
   ChefHat,
@@ -13,7 +14,7 @@ import {
   CreditCard,
   Landmark,
   BarChart3,
-  Snowflake,
+  Refrigerator,
 } from 'lucide-react'
 import { EspaceSidebar, type AccountLink, type NavGroup } from '@/components/espace/EspaceShell'
 import { useUnreadCount } from '@/lib/api/messaging'
@@ -61,6 +62,7 @@ export function useClientNav(): NavGroup[] {
     {
       label: 'Réserver',
       items: [
+        { href: '/espace-client/ma-semaine', label: 'Menu de la semaine', Icon: CalendarHeart },
         {
           href: '/espace-client/menus',
           label: 'Menus et plats',
@@ -80,7 +82,7 @@ export function useClientNav(): NavGroup[] {
           Icon: CalendarRange,
           count: aRegler,
         },
-        { href: '/espace-client/conservation', label: 'Conservation', Icon: Snowflake },
+        { href: '/espace-client/frigo', label: 'Mon frigo', Icon: Refrigerator },
         { href: '/espace-client/courses', label: 'Ma liste de courses', Icon: ShoppingBasket },
       ],
     },

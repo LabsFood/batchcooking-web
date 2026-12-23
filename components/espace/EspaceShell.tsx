@@ -587,7 +587,7 @@ export function EspaceTopbar({
     <header className="sticky top-[var(--lf-dev-banner)] z-30 border-b border-[var(--line)] bg-shell/85 backdrop-blur-md">
       <div className="mx-auto flex min-h-[4.5rem] w-full max-w-[84rem] items-center gap-3 px-4 py-3 sm:px-6 lg:px-10">
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-[1.375rem] font-bold leading-tight text-navy sm:text-2xl">
+          <h1 className="line-clamp-2 font-display text-[1.375rem] font-bold leading-tight text-navy sm:text-2xl">
             {title}
           </h1>
           {subtitle && <p className="mt-0.5 hidden truncate text-sm text-ink-mid md:block">{subtitle}</p>}
