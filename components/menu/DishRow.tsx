@@ -1,6 +1,11 @@
 'use client'
 
-import { Check, Plus } from 'lucide-react'
+import { AlertTriangle, Check, Plus } from 'lucide-react'
+import {
+  allergenesEnConflit,
+  allergenesInconnus,
+  type AllergiesDeclarees,
+} from '@/lib/allergenes'
 import type { WeekDish } from '@/lib/api/menus'
 import { refLabel, useAllergens, useRecipeProfiles } from '@/lib/api/referentials'
 import { REGULATED_ALLERGENS } from '@/lib/recipe-fields'
@@ -14,12 +19,15 @@ export function DishRow({
   disabled,
   onToggle,
   dietLabel,
+  allergies,
 }: {
   dish: WeekDish
   selected: boolean
   disabled: boolean
   onToggle: () => void
   dietLabel: (code: string) => string
+  /** Ce que le client connecté a déclaré ; `null` : visiteur, ou pas encore lu. */
+  allergies: AllergiesDeclarees | null
 }) {
   const profiles = useRecipeProfiles()
   // Le repli des quatorze : un client lit « Lait », jamais le code `milk`.
@@ -34,6 +42,10 @@ export function DishRow({
     ),
     ...(dish.customAllergens ?? []),
   ]
+  // Dit dès le choix du plat, sans bloquer (29/11) : il réserve peut-être pour un autre.
+  const enConflit = allergies
+    ? allergenesEnConflit(dish, allergies).map((a) => refLabel(allergenList, a))
+    : []
   // Recettes §4.8 : les régimes calculés d'après les ingrédients quand le calcul
   // se fait, sinon ceux indiqués par le batch cooker ; puis ceux qu'il déclare
   // (halal, casher), puis les profils. « Sans gluten » et « sans lactose »
@@ -103,9 +115,21 @@ export function DishRow({
                 <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden />
                 Sans allergène déclaré
               </span>
+            ) : allergenesInconnus(dish) ? (
+              // « Inconnu » n'est pas « aucun » (cahier du 23/12) : ne rien écrire le laissait croire.
+              <span className="mt-1 block text-[13px] font-semibold leading-snug text-amber-ink">
+                Allergènes inconnus : demandez au batch cooker
+              </span>
             ) : null}
           </span>
         </span>
+
+        {enConflit.length > 0 && (
+          <span className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-[13px] font-semibold leading-snug text-red-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            Vous avez déclaré cette allergie : {enConflit.join(', ')}
+          </span>
+        )}
 
         {(regimes.length > 0 || profils.length > 0) && (
           <span className="flex flex-wrap items-center gap-1.5">
