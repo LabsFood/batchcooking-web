@@ -1,12 +1,13 @@
 import { Info } from 'lucide-react'
 import type { PricingRules } from '@/lib/api/bookings'
 import { offerEuros, type ServiceOffer } from '@/lib/api/service-offers'
+import { eurosExacts, tauxDit } from '@/lib/chef/argent'
 import { Skeleton } from '@/components/shared/Skeleton'
 import { montantsOffre, pourcent } from './calculs'
 
 /**
  * À côté de la liste : ce qui revient au batch cooker sur une de ses offres, la
- * commission posée en clair, puis ce qui décide de sa place sur la carte.
+ * TVA et la part de Lab’s Food posées en clair, puis ce qui décide de sa place sur la carte.
  */
 export function Repartition({
   exemple,
@@ -25,11 +26,11 @@ export function Repartition({
       {exemple && m && (
         <div className="card-shell rounded-2xl p-5">
           <h2 className="font-display text-base font-bold leading-snug text-navy">
-            Sur {offerEuros(m.total)}, ce qui vous revient
+            Sur {offerEuros(m.total)} TTC, ce qui vous revient
           </h2>
           <p className="mt-1 text-xs text-ink-soft">Exemple avec « {exemple.name} »</p>
 
-          {rules ? (
+          {rules && m.prix ? (
             <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 text-[13px]">
               <dt className="text-ink-mid">Prix de la session</dt>
               <dd className="text-right font-semibold tabular-nums">{offerEuros(m.prestation)}</dd>
@@ -39,17 +40,25 @@ export function Repartition({
                   <dd className="text-right font-semibold tabular-nums">{offerEuros(m.courses)}</dd>
                 </>
               )}
+              {m.prix.vatCents > 0 && (
+                <>
+                  <dt className="text-ink-mid">TVA ({tauxDit(m.prix.vatRateBps)})</dt>
+                  <dd className="text-right font-semibold tabular-nums text-ink-mid">
+                    − {eurosExacts(m.prix.vatCents)}
+                  </dd>
+                </>
+              )}
               <dt className="text-ink-mid">
-                Commission Lab’s Food ({pourcent(rules.commissionBps)} %)
+                Part Lab’s Food ({pourcent(rules.commissionBps)} % du HT)
               </dt>
               <dd className="text-right font-semibold tabular-nums text-ink-mid">
-                − {offerEuros(m.commission ?? 0)}
+                − {eurosExacts(m.prix.partCents)}
               </dd>
               <dt className="border-t border-[rgba(31,42,55,0.08)] pt-2.5 font-semibold text-navy">
-                Vous touchez
+                Vous encaissez
               </dt>
               <dd className="border-t border-[rgba(31,42,55,0.08)] pt-2.5 text-right text-[15px] font-bold tabular-nums text-mint-ink">
-                {offerEuros(m.net ?? 0)}
+                {eurosExacts(m.prix.netCents)}
               </dd>
             </dl>
           ) : (
