@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation'
 import ChefPage, { Card } from '@/components/chef/ChefPage'
 import DeleteMyAccount from '@/components/client/DeleteMyAccount'
 import ChangePassword from '@/components/shared/ChangePassword'
+import LigneInstaller from '@/components/shared/installation/LigneInstaller'
+import { useInstallation } from '@/lib/installation/installation'
 import { useAuth } from '@/lib/auth-context'
 
 /**
@@ -26,6 +28,7 @@ const NOTIFICATIONS = [
 export default function ChefSettingsPage() {
   const { user, signOut } = useAuth()
   const router = useRouter()
+  const installation = useInstallation()
   const [changingPassword, setChangingPassword] = useState(false)
 
   return (
@@ -45,6 +48,12 @@ export default function ChefSettingsPage() {
             Mes produits de base (ce que j’apporte toujours)
           </Link>
         </Card>
+
+        {installation && (
+          <Card title="Application">
+            <LigneInstaller />
+          </Card>
+        )}
 
         <Card title="Notifications">
           <ul className="space-y-2">

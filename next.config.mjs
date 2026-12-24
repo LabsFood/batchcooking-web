@@ -23,6 +23,10 @@ const SECURITY_HEADERS = [
 ]
 
 const nextConfig = {
+  // Version livrée, figée au build : le service worker s'en sert pour vider ses caches.
+  env: {
+    NEXT_PUBLIC_VERSION_SITE: (process.env.RAILWAY_GIT_COMMIT_SHA ?? Date.now().toString(36)).slice(0, 12),
+  },
   // 'standalone' sert a construire l'image Docker (Coolify).
   // Sur Vercel il casse le file tracing : onBuildComplete cherche
   // .next/next-server.js.nft.json, absent en mode standalone.
@@ -32,7 +36,11 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }]
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      // Ni le navigateur ni Cloudflare ne gardent le service worker.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+    ]
   },
   // Aucun relais ici. PostHog (/ingest) est dans middleware.ts, qui en retire les
   // cookies. Plus de /lf-api : le navigateur appelle l'API en direct

@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
+// Écoute dès l'arrivée sur le site l'évènement d'installation d'Android, qui ne passe qu'une fois.
+import '@/lib/installation/installation'
 
 // Enregistre le service worker une seule fois côté client.
 // - En dev (NODE_ENV=development), on ne l'enregistre pas (Next sert
@@ -22,7 +24,11 @@ export default function PWARegister() {
 
     const onLoad = () => {
       navigator.serviceWorker
-        .register('/sw.js', { scope: '/' })
+        // La version dans l'adresse : une mise en ligne installe un nouveau service worker.
+        .register(`/sw.js?v=${process.env.NEXT_PUBLIC_VERSION_SITE}`, {
+          scope: '/',
+          updateViaCache: 'none',
+        })
         .catch((err) => {
           // Pas de catastrophe si l'enregistrement échoue : le site marche
           // toujours, simplement sans support offline.

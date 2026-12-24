@@ -22,6 +22,7 @@ import { previewOf } from '@/components/messaging/format'
 import CulinaryMap from '@/components/dashboard/CulinaryMap'
 import BienDemarrer from '@/components/client/BienDemarrer'
 import AvanceAActiver, { useAvanceAActiver } from '@/components/client/AvanceAActiver'
+import InvitationInstaller from '@/components/shared/installation/InvitationInstaller'
 import { Prix, PrixLigne } from '@/components/shared/Prix'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { cn } from '@/lib/utils'
@@ -308,6 +309,8 @@ export default function DashboardOverviewPage() {
           </div>
         )}
       </section>
+
+      {prochaine && <InvitationInstaller />}
 
       {/* ── Le corps : l'histoire à gauche, les nouvelles à droite ────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

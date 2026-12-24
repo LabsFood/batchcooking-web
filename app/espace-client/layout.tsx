@@ -11,6 +11,7 @@ import DashboardSidebar from '@/components/dashboard/DashboardSidebar'
 import { EspaceMain } from '@/components/espace/EspaceShell'
 import DashboardTopbar from '@/components/dashboard/DashboardTopbar'
 import ClientSignals from '@/components/dashboard/ClientSignals'
+import NouvelleVersion from '@/components/shared/installation/NouvelleVersion'
 import DashboardMobileNav from '@/components/dashboard/DashboardMobileNav'
 import LabsLoader from '@/components/shared/LabsLoader'
 import { useTooLong } from '@/lib/use-too-long'
@@ -128,6 +129,7 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
           <EspaceMain>{children}</EspaceMain>
         </div>
         <DashboardMobileNav />
+        <NouvelleVersion />
       </div>
     </ClientSignals>
   )

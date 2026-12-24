@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import InvitationInstaller from '@/components/shared/installation/InvitationInstaller'
 import ChefPage from '@/components/chef/ChefPage'
 import { useChefApplication, useChefDocuments } from '@/lib/api/chef-documents'
 import { useChefOnboarding, useMeProfile } from '@/lib/api/me-profile'
@@ -132,6 +133,8 @@ export default function ChefHomePage() {
             )}
           </section>
         )}
+
+        {moi?.isVerified && <InvitationInstaller />}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
