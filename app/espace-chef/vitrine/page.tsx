@@ -374,8 +374,8 @@ export default function ChefShowcasePage() {
               <p className="mb-4 flex items-center gap-1.5 text-[13px] text-ink-mid">
                 Palier :<span className="font-semibold text-navy">{chef.tierLabel}</span>
                 <InfoPopover label="Qu’est-ce que le palier ?">
-                  Attribué par l’équipe Lab’s Food. Il servira à définir vos droits de
-                  publication.
+                  Il fixe la commission de vos prochaines prestations. Détail dans Mode de
+                  rémunération.
                 </InfoPopover>
               </p>
             )}

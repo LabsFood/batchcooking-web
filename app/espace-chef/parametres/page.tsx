@@ -5,7 +5,7 @@ import { Bell, Globe2, LogOut, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import ChefPage, { Card } from '@/components/chef/ChefPage'
-import DeleteMyAccount from '@/components/client/DeleteMyAccount'
+import SupprimerOuPause from '@/components/chef/palier/SupprimerOuPause'
 import ChangePassword from '@/components/shared/ChangePassword'
 import { useAuth } from '@/lib/auth-context'
 
@@ -112,7 +112,7 @@ export default function ChefSettingsPage() {
               <LogOut className="w-4 h-4" /> Me déconnecter
             </button>
             <div className="flex flex-wrap items-start gap-3">
-              <DeleteMyAccount />
+              <SupprimerOuPause />
             </div>
             <p className="text-xs text-ink-soft leading-relaxed">
               La suppression est définitive. Vos prestations passées sont conservées de

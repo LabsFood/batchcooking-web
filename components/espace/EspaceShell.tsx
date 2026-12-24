@@ -136,6 +136,7 @@ export function EspaceSidebar({
   accent = false,
   amberTitles = false,
   settingsHref,
+  statut,
 }: {
   /** L'accueil de l'espace : `/espace-client` ou `/espace-chef`. */
   home: string
@@ -150,6 +151,8 @@ export function EspaceSidebar({
   amberTitles?: boolean
   /** Les paramètres de l'espace : la roue dentée du pied de colonne y mène. */
   settingsHref?: string
+  /** Sous le prénom, au pied de la colonne : le palier d'un batch cooker (22/12). */
+  statut?: string
 }) {
   const pathname = usePathname()
   const indicateur = useId()
@@ -423,7 +426,7 @@ export function EspaceSidebar({
         </div>
       )}
 
-      {settingsHref && <PiedCompte repliee={repliee} settingsHref={settingsHref} />}
+      {settingsHref && <PiedCompte repliee={repliee} settingsHref={settingsHref} statut={statut} />}
     </aside>
   )
 }
@@ -432,7 +435,15 @@ export function EspaceSidebar({
 
 /* ── Pied de colonne (07/12) : le compte, ses paramètres, la déconnexion ──── */
 
-function PiedCompte({ repliee, settingsHref }: { repliee: boolean; settingsHref: string }) {
+function PiedCompte({
+  repliee,
+  settingsHref,
+  statut,
+}: {
+  repliee: boolean
+  settingsHref: string
+  statut?: string
+}) {
   const pathname = usePathname()
   const router = useRouter()
   const { user, signOut } = useAuth()
@@ -458,8 +469,13 @@ function PiedCompte({ repliee, settingsHref }: { repliee: boolean; settingsHref:
     >
       <Avatar url={me.data?.avatarUrl} name={nom} className="h-9 w-9 bg-white/10 text-xs" />
       {!repliee && (
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85">
-          {nom ? nom.split(' ')[0] : 'Mon compte'}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold leading-tight text-white/85">
+            {nom ? nom.split(' ')[0] : 'Mon compte'}
+          </span>
+          {statut && (
+            <span className="mt-0.5 block truncate text-xs leading-tight text-amber">{statut}</span>
+          )}
         </span>
       )}
       <Link
@@ -624,6 +640,7 @@ export function EspaceMobileNav({
   accountHint,
   note,
   accent = false,
+  statut,
 }: {
   home: string
   /** Quatre destinations au plus : la cinquième case est « Plus ». */
@@ -635,6 +652,8 @@ export function EspaceMobileNav({
   note?: ReactNode
   /** Titres de section (et sous-titre du logo) en ambre : l'espace chef. */
   accent?: boolean
+  /** À côté du rôle, en tête du panneau « Plus » : le palier d'un batch cooker (22/12). */
+  statut?: string
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -724,6 +743,7 @@ export function EspaceMobileNav({
                 <Dialog.Title className="truncate text-sm font-semibold">{nom}</Dialog.Title>
                 <Dialog.Description className="truncate text-xs text-white/55">
                   {roleLabel ?? 'Mon espace'}
+                  {statut && <span className="font-semibold text-amber"> · {statut}</span>}
                 </Dialog.Description>
               </div>
               <Dialog.Close
