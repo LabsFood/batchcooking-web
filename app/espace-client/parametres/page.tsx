@@ -6,7 +6,9 @@ import PhoneField from '@/components/shared/PhoneField'
 import { useRouter } from 'next/navigation'
 import { useUser } from '@clerk/nextjs'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
-import { Bell, Mail, Lock, Trash2, Download, Globe, Save, Loader2, Pencil, type LucideIcon } from 'lucide-react'
+import { Bell, Mail, Lock, Trash2, Download, Globe, Save, Loader2, Pencil, Smartphone, type LucideIcon } from 'lucide-react'
+import LigneInstaller from '@/components/shared/installation/LigneInstaller'
+import { useInstallation } from '@/lib/installation/installation'
 import { useToast } from '@/components/shared/Toaster'
 import { useAuth } from '@/lib/auth-context'
 import { useApiFetch } from '@/lib/api/client'
@@ -23,6 +25,7 @@ export default function ParametresPage() {
   const router = useRouter()
   const { user: clerkUser, isLoaded } = useUser()
   const me = useMeProfile()
+  const installation = useInstallation()
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -42,6 +45,12 @@ export default function ParametresPage() {
       )}
 
       <Securite />
+
+      {installation && (
+        <Section title="Application" Icon={Smartphone}>
+          <LigneInstaller />
+        </Section>
+      )}
 
       <Notifications prefs={me.data?.notificationPreferences} />
 
