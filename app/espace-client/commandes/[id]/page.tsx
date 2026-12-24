@@ -50,6 +50,8 @@ import { useAisles, useAllergens } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { useChefPublic } from '@/lib/api/menus'
 import { apiMessage } from '@/lib/api/messages'
+import { reductionLabel } from '@/lib/api/codes'
+import { aPayerSession } from '@/lib/client/a-payer'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
 import { InfoPopover } from '@/components/shared/InfoPopover'
@@ -166,12 +168,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
     ? (groceries.data!.capture?.cents ?? groceries.data!.dueCents ?? b.groceriesAmountCents)
     : b.groceriesAmountCents
   const totalCourses = totalCoursesCents != null ? euros(totalCoursesCents) : null
-  const reste = euros(b.amountAfterTax)
-  const credit =
-    b.amountTtc != null && b.amountAfterTax != null
-      ? euros(b.amountTtc - b.amountAfterTax)
-      : null
-  const paye = euros(b.paidCents)
+  /* Codes et cartes cadeaux (23/12) : `amountTtc` est déjà réduit, et le crédit d'impôt
+     ne porte que sur ce que la carte cadeau ne paie pas. */
+  const carteCents = b.giftCents ?? 0
+  const aRendre = b.taxCreditCents ?? (b.amountTtc ?? 0) - (b.amountAfterTax ?? b.amountTtc ?? 0)
+  const credit = aRendre > 0 ? euros(aRendre) : null
+  const reste = euros(aPayerSession(b).cents)
+  const payeCents = Math.max(0, (b.paidCents ?? 0) - carteCents)
+  const paye = euros(payeCents)
   /**
    * Quand le crédit d'impôt tombe, et donc ce que le client doit réellement
    * sortir.
@@ -191,7 +195,13 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
    */
   const creditImmediat = b.request?.paymentMethod === 'avance_immediate'
   const resteAPayer =
-    b.amountTtc != null ? euros(Math.max(0, b.amountTtc - (b.paidCents ?? 0))) : null
+    b.amountTtc == null
+      ? null
+      : euros(
+          b.request?.chargedAt
+            ? 0
+            : Math.max(0, b.amountTtc - Math.max(b.paidCents ?? 0, carteCents)),
+        )
 
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
   // Une proposition du batch cooker s'accepte d'abord, et se règle après la séance.
@@ -437,6 +447,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     {lignesEnPlus.map((l) => (
                       <Row key={l.label} label={l.label} value={euros(l.cents) ?? ''} info={l.info} />
                     ))}
+                    {b.reduction && b.reduction.amountCents > 0 && (
+                      <Row
+                        label={reductionLabel(b.reduction)}
+                        value={`− ${euros(b.reduction.amountCents)}`}
+                        accent
+                        info="Lab’s Food vous l’offre : votre batch cooker touche la même somme."
+                      />
+                    )}
                     <Row label={franchiseTva ? 'Total' : 'Total TTC'} value={ttc} />
                   </>
                 ) : (
@@ -452,6 +470,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     info="Votre batch cooker bénéficie de la franchise en base de TVA (article 293 B du CGI) : il ne facture pas de TVA, le prix affiché est le prix final."
                   />
                 )}
+                {carteCents > 0 && (
+                  <Row
+                    label="Carte cadeau"
+                    value={`− ${euros(carteCents)}`}
+                    accent
+                    info="Elle se déduit du total, puis le crédit d’impôt s’applique au reste."
+                  />
+                )}
                 {creditImmediat && credit && (
                   <Row
                     label="Crédit d’impôt immédiat"
@@ -461,7 +487,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   />
                 )}
                 {/* Rien de réglé : pas de « Déjà réglé 0,00 € », le client croirait avoir payé (06/12). */}
-                {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={`− ${paye}`} />}
+                {payeCents > 0 && paye && <Row label="Déjà réglé" value={`− ${paye}`} />}
                 {creditImmediat
                   ? reste && <Row label="Reste à charge" value={reste} bold />
                   : resteAPayer && (

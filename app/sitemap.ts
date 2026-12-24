@@ -29,6 +29,7 @@ const ROUTES: Array<{
 }> = [
   { path: '/', priority: 1, changeFrequency: 'weekly', updated: '2026-12-02' },
   { path: '/menu', priority: 0.9, changeFrequency: 'daily' },
+  { path: '/carte-cadeau', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-23' },
   { path: '/a-propos', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/devenir-chef', priority: 0.8, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/faq', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-02' },

@@ -47,7 +47,7 @@ export function PropositionChef({ booking: b }: { booking: Booking }) {
   const montants = options.data?.amounts
   const credit =
     b.amountTtc != null && b.amountAfterTax != null && b.amountAfterTax < b.amountTtc
-      ? euros(b.amountAfterTax)
+      ? euros(b.amountTtc - b.amountAfterTax)
       : null
 
   const accepter = () =>
@@ -98,7 +98,7 @@ export function PropositionChef({ booking: b }: { booking: Booking }) {
         <strong className="font-semibold text-navy">
           {euros(montants?.totalCents ?? b.amountTtc ?? b.priceCents)} TTC
         </strong>
-        {credit && <> · {credit} après crédit d’impôt</>}
+        {credit && <>, puis {credit} de crédit d’impôt</>}
       </p>
 
       {terms && (

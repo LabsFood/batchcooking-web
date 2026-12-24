@@ -29,6 +29,7 @@ import { ratingLabel, useReceivedReviews } from '@/lib/api/reviews'
 import type { ChefProfile } from '@/lib/api/types'
 import { vitrinePath } from '@/lib/villes'
 import LienPublic from '@/components/chef/LienVitrine'
+import { CodeParrainage } from '@/components/chef/CodeParrainage'
 import RecapPaiementsBadges from '@/components/chef/paiements/RecapPaiementsBadges'
 import VoirEnLigne from '@/components/chef/VoirEnLigne'
 
@@ -222,6 +223,8 @@ export default function ChefShowcasePage() {
           {approuve && chef && vitrinePath(chef) && (
             <LienPublic path={vitrinePath(chef)!} enLigne={chef.isActive === true} />
           )}
+
+          {approuve && <CodeParrainage />}
 
           {manques.length > 0 && (
             <Card title="Ce qui manque à votre page">
