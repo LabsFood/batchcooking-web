@@ -125,3 +125,47 @@ async function reseauDAbord(event, publique) {
     throw erreur
   }
 }
+
+/* ── Notifications du téléphone ─────────────────────────────────────────── */
+
+// iPhone retire l'autorisation à un site qui reçoit sans rien afficher : on affiche toujours.
+self.addEventListener('push', (event) => {
+  let avis = {}
+  try {
+    avis = event.data?.json() ?? {}
+  } catch {
+    // Contenu illisible : le titre par défaut suffit.
+  }
+  event.waitUntil(
+    self.registration.showNotification(avis.title || 'Lab’s Food', {
+      body: avis.body || '',
+      icon: '/icone-app-192.png',
+      badge: '/icone-notification.png',
+      // Un deuxième message de la même conversation remplace le premier.
+      tag: avis.tag,
+      lang: 'fr',
+      data: { url: avis.url },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const cible = new URL(event.notification.data?.url || '/apres-connexion', self.location.origin)
+  // Jamais hors de notre site, quel que soit le contenu reçu.
+  if (cible.origin !== self.location.origin) return
+  event.waitUntil(
+    (async () => {
+      const fenetres = await self.clients.matchAll({ type: 'window' })
+      const ouverte = fenetres[0]
+      if (!ouverte) return self.clients.openWindow(cible.href)
+      try {
+        await ouverte.focus()
+        await ouverte.navigate(cible.href)
+      } catch {
+        // Une fenêtre que ce service worker ne contrôle pas ne se laisse pas conduire.
+        await self.clients.openWindow(cible.href)
+      }
+    })(),
+  )
+})

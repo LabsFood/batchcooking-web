@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useUser } from '@clerk/nextjs'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { Bell, Mail, Lock, Trash2, Download, Globe, Save, Loader2, Pencil, Smartphone, type LucideIcon } from 'lucide-react'
+import LigneNotifications from '@/components/shared/notifications/LigneNotifications'
 import LigneInstaller from '@/components/shared/installation/LigneInstaller'
 import { useInstallation } from '@/lib/installation/installation'
 import { useToast } from '@/components/shared/Toaster'
@@ -315,6 +316,7 @@ function Notifications({ prefs }: { prefs?: { email: boolean; sms: boolean } }) 
   ]
   return (
     <Section title="Notifications" Icon={Bell}>
+      <LigneNotifications mot="session" />
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-3 py-2.5 border-b border-[rgba(31,42,55,0.06)] last:border-0">
           <div>

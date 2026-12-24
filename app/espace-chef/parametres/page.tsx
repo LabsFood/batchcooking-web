@@ -7,14 +7,16 @@ import { useRouter } from 'next/navigation'
 import ChefPage, { Card } from '@/components/chef/ChefPage'
 import SupprimerOuPause from '@/components/chef/palier/SupprimerOuPause'
 import ChangePassword from '@/components/shared/ChangePassword'
+import LigneNotifications from '@/components/shared/notifications/LigneNotifications'
 import LigneInstaller from '@/components/shared/installation/LigneInstaller'
 import { useInstallation } from '@/lib/installation/installation'
 import { useAuth } from '@/lib/auth-context'
 
 /**
  * Ce que le batch cooker reçoit, sans interrupteur : rien n'est encore réglable
- * côté API. Les e-mails partent pour tout le monde ; les notifications push
- * n'existent pas encore (pas de push dans `public/sw.js`), d'où « Bientôt ».
+ * côté API. Les e-mails partent pour tout le monde. Sur le téléphone, seuls les
+ * messages, les confirmations et le rappel de la veille partent (voir
+ * `LigneNotifications`) : les sujets d'ici restent à « Bientôt ».
  * Des interrupteurs gardés en `useState` laissaient croire le contraire.
  */
 const NOTIFICATIONS = [
@@ -56,6 +58,7 @@ export default function ChefSettingsPage() {
         )}
 
         <Card title="Notifications">
+          <LigneNotifications mot="prestation" />
           <ul className="space-y-2">
             {NOTIFICATIONS.map((n) => (
               <li
