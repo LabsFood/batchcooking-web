@@ -778,6 +778,22 @@ function ApplicationForm({
                 </div>
 
                 <div className="mt-6">
+                  <p className="mb-3 font-display text-base font-bold text-navy">
+                    Un batch cooker vous a parlé de nous ?
+                  </p>
+                  <TextField
+                    label="Code de parrainage"
+                    optional
+                    value={values.referralCode ?? ''}
+                    onChange={(e) => set('referralCode', e.target.value.toUpperCase().slice(0, 40))}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    hint="Une réduction sur la commission de votre première prestation, pour vous et pour votre parrain."
+                  />
+                </div>
+
+                <div className="mt-6">
                   <label
                     className={`flex cursor-pointer gap-3 rounded-xl border-[1.5px] p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber has-[:focus-visible]:ring-offset-2 ${errors.consent ? 'border-red-600' : values.consent ? 'border-navy bg-cream-soft' : 'border-[rgba(31,42,55,0.1)]'
                       }`}

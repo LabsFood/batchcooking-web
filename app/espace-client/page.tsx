@@ -24,6 +24,7 @@ import BienDemarrer from '@/components/client/BienDemarrer'
 import AvanceAActiver, { useAvanceAActiver } from '@/components/client/AvanceAActiver'
 import InvitationInstaller from '@/components/shared/installation/InvitationInstaller'
 import { Prix, PrixLigne } from '@/components/shared/Prix'
+import { prixSession } from '@/lib/client/a-payer'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { cn } from '@/lib/utils'
 
@@ -110,7 +111,9 @@ export default function DashboardOverviewPage() {
   const platsCuisines = terminees.reduce((n, b) => n + bookingPortions(b), 0)
   const creditCumule = terminees.reduce(
     (n, b) =>
-      n + (b.amountTtc != null && b.amountAfterTax != null ? b.amountTtc - b.amountAfterTax : 0),
+      n +
+      (b.taxCreditCents ??
+        (b.amountTtc != null && b.amountAfterTax != null ? b.amountTtc - b.amountAfterTax : 0)),
     0,
   )
 
@@ -188,10 +191,7 @@ export default function DashboardOverviewPage() {
           </span>
           <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tabular-nums text-navy">
             Régler
-            <PrixLigne
-              apresCredit={euros(aRegler.amountAfterTax)}
-              total={euros(aRegler.amountTtc)}
-            />
+            <PrixLigne {...prixSession(aRegler)} />
             {/* action secondaire : la flèche avance de 2 px */}
             <ArrowRight
               className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
@@ -271,8 +271,7 @@ export default function DashboardOverviewPage() {
             <div className="flex flex-col justify-between gap-6 border-t border-white/10 p-6 lg:border-l lg:border-t-0 lg:p-8">
               {(prochaine.amountAfterTax != null || prochaine.amountTtc != null) && (
                 <Prix
-                  apresCredit={euros(prochaine.amountAfterTax)}
-                  total={euros(prochaine.amountTtc ?? prochaine.priceCents)}
+                  {...prixSession(prochaine)}
                   lead="Ce que vous payez"
                   tone="dark"
                   taille="lg"
@@ -533,8 +532,7 @@ function SessionRow({ booking: o }: { booking: Booking }) {
         </span>
       </span>
       <PrixLigne
-        apresCredit={euros(o.amountAfterTax)}
-        total={euros(o.amountTtc ?? o.priceCents)}
+        {...prixSession(o)}
         className="hidden shrink-0 text-sm sm:inline-flex"
       />
       {/* action secondaire : la flèche avance de 2 px */}

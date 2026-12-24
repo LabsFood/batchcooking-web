@@ -51,9 +51,14 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 |-------|---------|
 | Fiche recette (batch cooker) | `components/chef/recipes/DishForm.tsx` + `dish-form/` |
 | Menus et recettes (batch cooker) | `components/chef/recipes/catalogue/` |
+| Palier et abonnement (batch cooker) | `components/chef/palier/` ; données et paiements dans `lib/api/chef-subscription.ts`, rien n'est calculé à l'écran |
+| Relevés mensuels et factures d'abonnement (batch cooker) | `components/chef/paiements/RelevesEtFactures.tsx` ; `lib/api/chef-statements.ts` |
 | Prestations (batch cooker) | `components/chef/prestation/` |
 | Menus de la semaine (public et client) | `components/menu/` ; `ChefMenuBrowser.tsx` ne fait que reexporter |
 | Reservation (client) | `components/client/reservation/` |
+| Code promo et carte cadeau à la réservation | `components/client/reservation/CodeEtCarte.tsx`, `codes-resa.ts`, `PrixRecap.tsx` ; tout vient de `POST /me/checkout/price` (`lib/api/codes.ts`) |
+| Codes et cartes cadeaux (compte client), code du batch cooker | `components/client/codes/`, `components/chef/CodeParrainage.tsx` |
+| Achat d'une carte cadeau (public, `/carte-cadeau`) | `components/carte-cadeau/` |
 | Menu de la semaine et son assistant (client) | `components/client/ma-semaine/` + `assistant/` |
 | Mon frigo, statistiques, « Ce qu'Artemis retient » (client) | `components/client/frigo/`, `statistiques/`, `profil/` |
 | Accueil « Aujourd'hui » (batch cooker) | `components/chef/accueil/` |
@@ -65,6 +70,10 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 Cote batch cooker, un prix s'affiche toujours en TTC paye par le client ; le net encaisse
 vient dans le detail (HT, TVA, part Lab's Food). Un seul calcul : `apercuDuPrix`
 (`lib/chef/argent.ts`), jamais une soustraction dans un composant.
+
+Cote client, le prix d'une session depend du moyen de paiement : la moitie seulement avec
+l'avance immediate, le total sinon, avec le credit d'impot annonce a part. Un seul calcul :
+`aPayer` (`lib/client/a-payer.ts`).
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse (`etapes.ts` et `Etapes.tsx`).

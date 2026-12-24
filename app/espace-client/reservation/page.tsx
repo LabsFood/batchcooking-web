@@ -46,6 +46,8 @@ import { EtapeQuandOu } from '@/components/client/reservation/EtapeQuandOu'
 import { FilEtapes } from '@/components/client/reservation/FilEtapes'
 import { WhenField } from '@/components/client/reservation/WhenField'
 import { SummaryCard } from '@/components/client/reservation/SummaryCard'
+import { useCodesResa } from '@/components/client/reservation/codes-resa'
+import { aPayerResa, type PrixResa } from '@/components/client/reservation/PrixRecap'
 import { EtapePaiement } from '@/components/client/reservation/EtapePaiement'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
 
@@ -203,12 +205,22 @@ function ReservationFlow() {
    * arrivé, on montre le prix de l'offre seule plutôt qu'un vide — mais c'est
    * celui de l'API qui s'affiche dès qu'il répond.
    */
-  const tarif = useOfferPrice(offre?.id, {
+  const codes = useCodesResa(
+    offre && {
+      serviceOfferId: offre.id,
+      persons,
+      extraMeals,
+      shoppingByClient: coursesParMoi,
+      ...(city ? { addressCity: city } : {}),
+    },
+  )
+  /* Le récapitulatif avec code et carte n'a pas répondu : le prix de la formule reste lisible. */
+  const tarif = useOfferPrice(codes.indisponible ? offre?.id : undefined, {
     persons,
     extraMeals,
     shoppingByClient: coursesParMoi,
   })
-  const prix = tarif.data ?? null
+  const prix: PrixResa | null = codes.prix ?? tarif.data ?? null
 
   const allergenes = useAllergens()
   // Un mot libre qui nomme un des quatorze (« lait ») compte aussi, comme dans l'API.
@@ -332,6 +344,7 @@ function ReservationFlow() {
         // Le menu de la semaine est réservé, et ses « J'ai déjà » suivent dans la liste.
         ...(planParam && chef?.chef.id === chefParam ? { mealPlanId: planParam } : {}),
         paymentMethod: moyen,
+        ...codes.choix,
         ...(terms ? { consents: consentsOf(terms, ticks) } : {}),
         ...(selectedMeals.length > 0
           ? {
@@ -405,9 +418,15 @@ function ReservationFlow() {
         .join(', ')
     : null
   /** La barre du total sur téléphone, aux deux dernières étapes. */
+  const paye = prix && aPayerResa(prix, step === 'paiement' ? moyen : undefined, aMonaco)
   const total = {
-    apresCredit: prix ? offerEuros(prix.amountAfterTax) : null,
-    avant: prix ? offerEuros(prix.amountTtc) : offre ? offerEuros(offre.priceCents) : null,
+    apresCredit: paye?.avantCents != null ? offerEuros(paye.cents) : null,
+    avant: paye
+      ? offerEuros(paye.avantCents ?? paye.cents)
+      : offre
+        ? offerEuros(offre.priceCents)
+        : null,
+    credit: paye?.creditPlusTardCents ? offerEuros(paye.creditPlusTardCents) : null,
     quand: quandCourt,
   }
   /* Ce que coûte une personne de plus : la règle de l'API, jamais devinée. */
@@ -593,6 +612,7 @@ function ReservationFlow() {
                   offre={offre}
                   coursesParMoi={coursesParMoi}
                   prix={prix}
+                  sansCredit={aMonaco}
                   address={adresseComplete ? `${address.trim()}, ${postcode} ${city}` : undefined}
                 />
               }
@@ -646,6 +666,7 @@ function ReservationFlow() {
                 onChange: setMoyen,
                 aMonaco,
               }}
+              codes={codes}
               accords={
                 terms
                   ? { terms, cases, ticks, onChange: setTicks, manquantes }
@@ -687,6 +708,8 @@ function ReservationFlow() {
                   offre={offre}
                   coursesParMoi={coursesParMoi}
                   prix={prix}
+                  moyen={moyen}
+                  sansCredit={aMonaco}
                   address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
                 />
               }

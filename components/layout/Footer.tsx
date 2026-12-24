@@ -11,6 +11,7 @@ const LINKS = {
   service: [
     { label: 'Notre concept', href: '/#concept' },
     { label: 'Comment ça marche ?', href: '/#how-it-works' },
+    { label: 'Offrir une carte cadeau', href: '/carte-cadeau' },
     { label: 'Devenir batch cooker', href: '/devenir-chef' },
     { label: 'Espace batch cooker', href: '/auth/login' },
   ],

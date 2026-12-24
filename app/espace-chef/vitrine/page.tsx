@@ -29,6 +29,7 @@ import { ratingLabel, useReceivedReviews } from '@/lib/api/reviews'
 import type { ChefProfile } from '@/lib/api/types'
 import { vitrinePath } from '@/lib/villes'
 import LienPublic from '@/components/chef/LienVitrine'
+import { CodeParrainage } from '@/components/chef/CodeParrainage'
 import RecapPaiementsBadges from '@/components/chef/paiements/RecapPaiementsBadges'
 import VoirEnLigne from '@/components/chef/VoirEnLigne'
 
@@ -223,6 +224,8 @@ export default function ChefShowcasePage() {
             <LienPublic path={vitrinePath(chef)!} enLigne={chef.isActive === true} />
           )}
 
+          {approuve && <CodeParrainage />}
+
           {manques.length > 0 && (
             <Card title="Ce qui manque à votre page">
               <p className="text-[13px] leading-relaxed text-ink-mid">
@@ -374,8 +377,8 @@ export default function ChefShowcasePage() {
               <p className="mb-4 flex items-center gap-1.5 text-[13px] text-ink-mid">
                 Palier :<span className="font-semibold text-navy">{chef.tierLabel}</span>
                 <InfoPopover label="Qu’est-ce que le palier ?">
-                  Attribué par l’équipe Lab’s Food. Il servira à définir vos droits de
-                  publication.
+                  Il fixe la commission de vos prochaines prestations. Détail dans Mode de
+                  rémunération.
                 </InfoPopover>
               </p>
             )}

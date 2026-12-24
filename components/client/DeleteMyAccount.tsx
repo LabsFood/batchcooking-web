@@ -33,7 +33,14 @@ import { track } from '@/lib/analytics'
    avec un jeton dont le compte n'existe plus.
    ───────────────────────────────────────────────────────────────────────────── */
 
-export default function DeleteMyAccount() {
+export default function DeleteMyAccount({
+  espace = 'client',
+  onPause,
+}: {
+  espace?: 'client' | 'chef'
+  /** Batch cooker : mettre son activité en pause plutôt que de tout supprimer. */
+  onPause?: () => void
+}) {
   const toast = useToast()
   const router = useRouter()
   const { signOut } = useClerk()
@@ -106,8 +113,22 @@ export default function DeleteMyAccount() {
         pending={supprimer.isPending}
         tone="danger"
         title="Supprimer votre compte ?"
-        lead="Votre accès est supprimé : vous ne pourrez plus vous connecter avec cet email."
-        detail="Vos allergies et préférences sont effacées tout de suite. Vos réservations, messages et factures sont gardés le temps exigé par la loi, puis effacés (voir notre politique de confidentialité). Tant qu’une prestation est en cours, la suppression est refusée et nous vous dirons laquelle."
+        points={[
+          'Vous ne pourrez plus vous connecter avec cet email.',
+          espace === 'chef'
+            ? 'Votre vitrine sera retirée du site.'
+            : 'Vos allergies et préférences seront effacées tout de suite.',
+          'Impossible tant qu’une prestation est en cours.',
+        ]}
+        alternative={
+          onPause && {
+            label: 'Mettre en pause à la place',
+            onClick: () => {
+              setOuvert(false)
+              onPause()
+            },
+          }
+        }
         confirmLabel="Supprimer mon compte"
       />
     </>

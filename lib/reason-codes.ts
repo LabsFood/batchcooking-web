@@ -51,6 +51,20 @@ export const REASON_TEXT = {
   TOO_MANY_MEMOS: 'Vous avez déjà 20 notes en attente : cochez-en ou supprimez-en une.',
   TASTE_NOTE_NOT_FOUND: 'Artemis l’a déjà oublié.',
   CONSENT_REQUIRED: 'Le texte de l’accord a changé : rechargez la page pour le relire.',
+  // Codes promo, parrainage et cartes cadeaux (23/12). Un code inconnu, arrêté, terminé
+  // ou déjà utilisé reçoit la même phrase : on n'aide pas à deviner.
+  CODE_FORMAT: 'Ce code n’est pas complet. Vérifiez-le, puis réessayez.',
+  CODE_NOT_VALID: 'Ce code n’est pas valable. Vérifiez-le ou essayez-en un autre.',
+  CODE_IS_YOURS: 'C’est votre code : partagez-le, il ne peut pas servir à vos sessions.',
+  CODE_MIN_ORDER: 'Le total de votre session est trop petit pour ce code.',
+  CODE_NEW_CLIENTS_ONLY: 'Ce code est réservé à une première session.',
+  CODE_NOT_HERE: 'Ce code ne s’applique pas à ce batch cooker ou à cette ville.',
+  CODE_OWN_CLIENT: 'Ce code ne s’applique pas aux sessions avec ce batch cooker.',
+  CODE_ATTEMPTS_BLOCKED:
+    'Trop d’essais. Réessayez dans 15 minutes, ou écrivez-nous depuis la messagerie.',
+  GIFT_CARD_NOT_FOUND: 'Cette carte cadeau est introuvable. Rechargez la page.',
+  GIFT_CARDS_UNAVAILABLE:
+    'Les cartes cadeaux ne sont pas disponibles pour le moment. Réessayez un peu plus tard.',
   LIMIT_REACHED: 'Limite atteinte.',
   AI_FORMAT_INVALID:
     'La recette proposée ne respecte pas le format standard, même après plusieurs essais. Essayez une autre demande.',
@@ -204,6 +218,20 @@ export const REASON_TEXT = {
     'C’est le client qui choisit le plat de remplacement : proposez-lui en un dans la messagerie.',
   COMMISSION_UNPAID:
     'Une commission n’a pas pu être prélevée : vous ne pouvez pas prendre de nouvelle prestation tant qu’elle n’est pas réglée. Vérifiez votre mandat SEPA dans Rémunération, ou écrivez-nous.',
+  // « Mon palier » (22/12).
+  CHEF_PAUSED: 'Votre activité est en pause : reprenez-la d’abord, dans Mode de rémunération.',
+  CHEF_NOT_PAUSED: 'Votre activité n’est pas en pause. Rechargez la page.',
+  TIER_GRID_OFF: 'Les paliers ne sont pas ouverts au choix pour le moment.',
+  TIER_NOT_SELF_SERVE: 'Votre palier est fixé avec l’équipe Lab’s Food : écrivez-nous pour en changer.',
+  SUBSCRIPTION_UNCHANGED: 'C’est déjà votre abonnement.',
+  COMMITMENT_RUNNING:
+    'Votre engagement est en cours : ce palier se prend avec engagement. Sans engagement, il sera possible à la fin de vos 12 mois.',
+  SUBSCRIPTION_UNPAID:
+    'Un mois d’abonnement reste à régler : réglez-le dans Mode de rémunération, puis changez de palier.',
+  SUBSCRIPTION_JUST_PAID: 'Votre paiement vient d’arriver. Rechargez la page.',
+  PAYMENT_IN_PROGRESS:
+    'Un paiement est déjà en cours. Patientez un instant, puis rechargez la page.',
+  NOTHING_TO_PAY: 'Il ne reste aucun mois à régler. Rechargez la page.',
   CONTENT_NOT_OWNED: 'Ce contenu ne vous appartient pas : vous ne pouvez pas le modifier.',
   DISH_SUSPENDED:
     'Ce plat est suspendu par Lab’s Food. Corrigez-le d’après le motif indiqué, puis publiez-le à nouveau.',
@@ -352,9 +380,13 @@ export type ReasonCode = keyof typeof REASON_TEXT
  * `null` pour un code que l'écran ne connaît pas : il garde alors son message.
  */
 export function reasonText(body: unknown): string | null {
-  const b = body as { code?: unknown; max?: unknown } | null
+  const b = body as { code?: unknown; max?: unknown; minOrderCents?: unknown } | null
   if (typeof b?.code !== 'string' || !(b.code in REASON_TEXT)) return null
   const texte = REASON_TEXT[b.code as ReasonCode]
+  if (b.code === 'CODE_MIN_ORDER' && typeof b.minOrderCents === 'number') {
+    const seuil = (b.minOrderCents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+    return `Ce code s’applique à partir de ${seuil} TTC.`
+  }
   return b.code === 'LIMIT_REACHED' && typeof b.max === 'number'
     ? `${texte} ${b.max} maximum.`
     : texte
