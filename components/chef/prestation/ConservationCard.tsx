@@ -42,7 +42,7 @@ export function ConservationCard({
       </p>
       {sheet.isPending ? (
         <Skeleton className="mt-3 h-24 rounded-2xl" />
-      ) : sheet.isError || !sheet.data ? (
+      ) : sheet.isLoadingError || !sheet.data ? (
         <p className="mt-3 text-sm text-ink-mid">
           {apiMessage(sheet.error, 'Les fiches de conservation n’ont pas pu être lues.')}
         </p>

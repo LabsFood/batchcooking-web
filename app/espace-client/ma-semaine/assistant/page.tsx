@@ -8,7 +8,7 @@ import { useMealPlan } from '@/lib/api/meal-plan'
 export default function AssistantMenuPage() {
   const menu = useMealPlan()
   if (menu.isPending) return <MenuSkeleton />
-  if (menu.isError) return <MenuErreur error={menu.error} onRetry={() => menu.refetch()} />
+  if (menu.isLoadingError) return <MenuErreur error={menu.error} onRetry={() => menu.refetch()} />
   if (!menu.data.plan) {
     return (
       <div className="panel mx-auto max-w-xl p-8 text-center">

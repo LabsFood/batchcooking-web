@@ -98,7 +98,7 @@ function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
   const offres = fiche.data?.serviceOffers ?? []
 
   // Sans formule, ou si la fiche ne répond pas : le pied de carte dit déjà le tarif.
-  if (fiche.isError || (fiche.isSuccess && offres.length === 0)) return null
+  if (fiche.isLoadingError || (fiche.isSuccess && offres.length === 0)) return null
 
   return (
     <div className="mt-4 px-5">
@@ -192,7 +192,7 @@ function JoursLibres({ chefId, semaine, vu }: { chefId: string; semaine: string;
     to: cleJour(finExclue),
   })
 
-  if (ecoulee || dispos.isError) return null
+  if (ecoulee || dispos.isLoadingError) return null
   if (dispos.isSuccess && !dispos.data.scheduled) return null
 
   const libres = new Set((dispos.data?.slots ?? []).map((iso) => cleJour(new Date(iso))))

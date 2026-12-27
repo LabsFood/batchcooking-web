@@ -158,7 +158,7 @@ function MesSessions() {
   })
   const urgente = urgentes[0]
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div className="rounded-2xl card-shell p-6">
         <p className="flex items-start gap-2 font-display text-lg font-bold text-navy">

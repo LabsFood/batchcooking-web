@@ -15,7 +15,7 @@ export default function CeQuArtemisRetientPage() {
       </SkeletonGroup>
     )
   }
-  if (memoire.isError) {
+  if (memoire.isLoadingError) {
     return (
       <div className="panel mx-auto max-w-xl p-8 text-center">
         <h2 className="font-display text-xl font-bold text-navy">La liste n’arrive pas</h2>

@@ -54,7 +54,7 @@ export function RelevesEtFactures() {
             <Skeleton key={i} className="h-[5.25rem] w-full rounded-2xl" />
           ))}
         </SkeletonGroup>
-      ) : releves.isError ? (
+      ) : releves.isLoadingError ? (
         <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(releves.error)}</p>
       ) : mois.length === 0 ? (
         <Empty text="Votre premier relevé arrivera au début du mois qui suit votre premier versement." />

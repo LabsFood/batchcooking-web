@@ -243,7 +243,7 @@ export default function ChefAgendaPage() {
                   setView('month')
                 }}
               />
-            ) : agenda.isError ? (
+            ) : agenda.isLoadingError ? (
               <Card>
                 <p className="flex items-start gap-2 font-display text-base font-bold text-navy">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden />
@@ -514,7 +514,7 @@ function YearView({
       </SkeletonGroup>
     )
   }
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <Card>
         <p className="text-sm text-ink-mid">Le récapitulatif de l’année n’a pas pu être lu.</p>
@@ -628,7 +628,7 @@ function SlotsCard({ date }: { date: Date }) {
               <Skeleton key={i} className="h-[2.125rem] w-16 rounded-full" />
             ))}
           </SkeletonGroup>
-        ) : query.isError ? (
+        ) : query.isLoadingError ? (
           <p className="text-[12px] text-ink-soft">
             Les créneaux n’ont pas pu être lus.{' '}
             <button onClick={() => query.refetch()} className="font-semibold underline">

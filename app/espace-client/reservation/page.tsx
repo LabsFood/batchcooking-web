@@ -473,7 +473,7 @@ function ReservationFlow() {
             <div className="mt-4">
               {filters.isPending ? (
                 <MenusLoading />
-              ) : filters.isError ? (
+              ) : filters.isLoadingError ? (
                 <MenusError onRetry={filters.refetch} />
               ) : filters.menus.length === 0 ? (
                 <NoMenus onReset={filters.reset} filtered={filters.active} filters={filters}>

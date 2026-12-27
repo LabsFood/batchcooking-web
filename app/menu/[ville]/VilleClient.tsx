@@ -97,7 +97,7 @@ export default function VilleClient({ ville }: { ville: Ville }) {
 
           {filters.isPending ? (
             <MenusLoading />
-          ) : filters.isError ? (
+          ) : filters.isLoadingError ? (
             <MenusError onRetry={filters.refetch} />
           ) : cartes.length === 0 ? (
             <p className="rounded-2xl bg-paper px-5 py-8 text-center text-ink-mid">

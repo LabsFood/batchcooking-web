@@ -41,7 +41,7 @@ export default function PageAbonnement({
           <SkeletonCard className="h-44" />
           <SkeletonCard className="h-44" />
         </SkeletonGroup>
-      ) : abonnement.isError ? (
+      ) : abonnement.isLoadingError ? (
         <div className="card-shell rounded-2xl p-6">
           <p role="alert" className="text-sm text-ink-mid">
             Votre abonnement n’a pas pu s’afficher.

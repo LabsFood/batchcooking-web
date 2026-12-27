@@ -42,7 +42,7 @@ export default function MonPalier() {
           <Skeleton className="mt-4 h-12 rounded-xl" />
           <Skeleton className="mt-3 h-12 rounded-xl" />
         </SkeletonGroup>
-      ) : abonnement.isError ? (
+      ) : abonnement.isLoadingError ? (
         <div>
           <p role="alert" className="text-[13px] text-ink-mid">
             Votre palier n’a pas pu s’afficher.

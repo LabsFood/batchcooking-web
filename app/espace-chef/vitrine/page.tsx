@@ -177,7 +177,7 @@ export default function ChefShowcasePage() {
     )
   }
 
-  if (profil.isError) {
+  if (profil.isLoadingError) {
     return (
       <ChefPage title="Ma vitrine">
         <div className="mx-auto max-w-lg rounded-2xl bg-paper p-6 text-center">

@@ -278,7 +278,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
         <SkeletonGroup>
           <RayonsSkeleton />
         </SkeletonGroup>
-      ) : courses.isError ? (
+      ) : courses.isLoadingError ? (
         <p className="rounded-2xl card-shell p-8 text-center text-sm text-ink-mid">
           La liste n’a pas pu être chargée. Elle se calcule depuis les recettes :
           si votre batch cooker ne les a pas encore renseignées, elle apparaîtra

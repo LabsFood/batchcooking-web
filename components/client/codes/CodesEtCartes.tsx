@@ -31,7 +31,7 @@ export function CodesEtCartes() {
       </SkeletonGroup>
     )
   }
-  if (codes.isError) return <p className="text-sm text-ink-soft">{apiMessage(codes.error)}</p>
+  if (codes.isLoadingError) return <p className="text-sm text-ink-soft">{apiMessage(codes.error)}</p>
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Cartes giftCards={codes.data.giftCards} blockedUntil={codes.data.blockedUntil} />

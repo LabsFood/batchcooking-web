@@ -68,7 +68,7 @@ export function MissionDetail({
     )
   }
 
-  if (query.isError || !query.data) {
+  if (query.isLoadingError || !query.data) {
     return (
       <ChefPage title="Prestation introuvable">
         <Card>

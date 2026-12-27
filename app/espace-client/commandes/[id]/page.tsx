@@ -97,7 +97,7 @@ export default function OrderDetailPage({
     )
   }
 
-  if (query.isError || !query.data) {
+  if (query.isLoadingError || !query.data) {
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
         <UtensilsCrossed className="mx-auto h-8 w-8 text-ink-soft" aria-hidden />

@@ -40,7 +40,7 @@ export function CoursesDuMenu() {
       </div>
     )
   }
-  if (courses.isError) return <MenuErreur error={courses.error} onRetry={() => courses.refetch()} />
+  if (courses.isLoadingError) return <MenuErreur error={courses.error} onRetry={() => courses.refetch()} />
 
   const { plan } = courses.data
   const reserver = (

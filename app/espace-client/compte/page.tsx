@@ -103,7 +103,7 @@ function Adresse() {
         <SkeletonGroup>
           <Skeleton className="h-20 rounded-2xl" />
         </SkeletonGroup>
-      ) : me.isError ? (
+      ) : me.isLoadingError ? (
         <p className="text-sm text-ink-soft">{apiMessage(me.error)}</p>
       ) : ligne ? (
         <div className="rounded-2xl border border-[rgba(31,42,55,0.08)] p-4 flex items-start gap-3">
@@ -213,7 +213,7 @@ function Attestation() {
         <p className="rounded-2xl bg-cream-soft px-4 py-6 text-center text-sm text-ink-mid">
           Aucune prestation réglée en {annee}.
         </p>
-      ) : a.isError ? (
+      ) : a.isLoadingError ? (
         <p className="text-sm text-ink-soft">{apiMessage(a.error)}</p>
       ) : (
         a.data && (

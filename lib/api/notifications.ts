@@ -124,6 +124,8 @@ const TITRES: Record<string, string> = {
     'Votre parrainage est validé : une réduction sur votre commission vous attend.',
   'code.applied_by_team': 'L’équipe Lab’s Food vous a accordé une réduction.',
   'gift_card.added_by_team': 'Une carte cadeau a été ajoutée à votre compte.',
+  'payout.adjusted':
+    'Un client a été remboursé : votre part sur cette prestation baisse dans la même proportion.',
   'chef_statement.ready': 'Votre relevé du mois est disponible',
   'chef_subscription.invoice_ready': 'Votre facture d’abonnement est disponible',
   'chef_subscription.payment_failed':
@@ -181,6 +183,7 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'referral.rewarded_chef': () => '/espace-chef/vitrine',
   'code.applied_by_team': () => '/espace-client/compte?onglet=codes',
   'gift_card.added_by_team': () => '/espace-client/compte?onglet=codes',
+  'payout.adjusted': (id) => `/espace-chef/prestations?prestation=${id}`,
   'chef_statement.ready': () => '/espace-chef/revenus',
   'chef_subscription.invoice_ready': () => '/espace-chef/revenus',
   'chef_subscription.payment_failed': () => '/espace-chef/remuneration',

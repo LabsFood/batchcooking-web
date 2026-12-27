@@ -195,7 +195,7 @@ export default function ChefEarningsPage() {
           </p>
           {autofactures.isPending ? (
             <LignesSkeleton />
-          ) : autofactures.isError ? (
+          ) : autofactures.isLoadingError ? (
             <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(autofactures.error)}</p>
           ) : (autofactures.data ?? []).length === 0 ? (
             <Empty text="Aucune autofacture pour l’instant." />
@@ -216,7 +216,7 @@ export default function ChefEarningsPage() {
           </p>
           {cesu.isPending ? (
             <LignesSkeleton />
-          ) : cesu.isError ? (
+          ) : cesu.isLoadingError ? (
             <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(cesu.error)}</p>
           ) : (cesu.data ?? []).length === 0 ? (
             <Empty text="Aucun paiement CESU pour l’instant." />
@@ -251,7 +251,7 @@ export default function ChefEarningsPage() {
 
           {factures.isPending ? (
             <LignesSkeleton />
-          ) : factures.isError ? (
+          ) : factures.isLoadingError ? (
             <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(factures.error)}</p>
           ) : (factures.data ?? []).length === 0 ? (
             <Empty text="Aucune facture pour l’instant." />

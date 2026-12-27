@@ -108,7 +108,7 @@ export default function DossierUrssaf() {
       </SkeletonGroup>
     )
   }
-  if (mine.isError) {
+  if (mine.isLoadingError) {
     return (
       <p className="rounded-2xl bg-cream-soft px-4 py-6 text-center text-sm text-ink-mid">
         {apiMessage(mine.error)}
@@ -194,8 +194,8 @@ function Formulaire({ mine, initial }: { mine: MyUrssafDossier; initial: Form })
           Mon dossier pour l’avance immédiate
           <InfoPopover label="À quoi sert ce dossier ?">
             Avec l’avance immédiate, le crédit d’impôt de 50 % est déduit tout de suite :
-            l’URSSAF ne prélève que le reste, sur le compte indiqué ici, et règle votre
-            batch cooker directement. Pour vous inscrire auprès d’elle, Lab’s Food saisit
+            l’URSSAF ne prélève que le reste, sur le compte indiqué ici, et le verse
+            à Lab’s Food, qui paie votre batch cooker. Pour vous inscrire auprès d’elle, Lab’s Food saisit
             cette demande pour vous.
           </InfoPopover>
         </h2>

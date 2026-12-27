@@ -96,7 +96,7 @@ function DashboardMenusInner() {
 
           {filters.isPending ? (
             <MenusLoading />
-          ) : filters.isError ? (
+          ) : filters.isLoadingError ? (
             <MenusError onRetry={filters.refetch} />
           ) : menus.length === 0 ? (
             <NoMenus onReset={filters.reset} filtered={filters.active} filters={filters}>

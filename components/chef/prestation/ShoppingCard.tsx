@@ -114,7 +114,7 @@ export function ShoppingCard({
             <Skeleton key={i} className="h-8 rounded-xl" />
           ))}
         </SkeletonGroup>
-      ) : query.isError ? (
+      ) : query.isLoadingError ? (
         <p className="text-[13px] leading-relaxed text-ink-mid">
           La liste n’a pas pu être lue. Elle se calcule depuis les recettes de la
           prestation : si aucun de ses plats n’a de recette, il n’y a rien à

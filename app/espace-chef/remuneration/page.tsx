@@ -221,7 +221,7 @@ function PayoutMode() {
         >
           {sap.isPending ? (
             <div className="h-24 animate-pulse rounded-2xl bg-cream-soft" />
-          ) : sap.isError ? (
+          ) : sap.isLoadingError ? (
             <p className="text-[13px] text-ink-soft">{apiMessage(sap.error)}</p>
           ) : v ? (
             <>
@@ -360,7 +360,7 @@ function PayoutMode() {
 
             {stripe.isPending ? (
               <div className="mt-3 h-16 animate-pulse rounded-2xl bg-cream-soft" />
-            ) : stripe.isError ? (
+            ) : stripe.isLoadingError ? (
               <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(stripe.error)}</p>
             ) : (
               <>
@@ -450,7 +450,7 @@ function PayoutMode() {
 
             {sepa.isPending ? (
               <div className="mt-3 h-16 animate-pulse rounded-2xl bg-cream-soft" />
-            ) : sepa.isError ? (
+            ) : sepa.isLoadingError ? (
               <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(sepa.error)}</p>
             ) : (
               <>

@@ -65,7 +65,7 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
     )
   }
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <p className="text-sm leading-relaxed text-ink-mid">
         La liste n’a pas pu être lue. Elle se calcule depuis les recettes de la

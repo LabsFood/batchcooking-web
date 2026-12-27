@@ -69,7 +69,7 @@ function ImageAttachment({
   // Le lien signé a pu expirer entre son obtention et l'affichage.
   const [broken, setBroken] = useState(false)
 
-  if (link.isError || broken) {
+  if (link.isLoadingError || broken) {
     return (
       <p
         className={cn(

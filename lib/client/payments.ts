@@ -28,7 +28,7 @@ export interface PaymentMethodSpec {
   tagline: string
   /** Comment l'argent circule, dit simplement. */
   detail: string
-  /** Circuit de l'argent : la plateforme encaisse, ou le chef directement. */
+  /** Circuit de l'argent : par carte sur le site, ou en dehors (URSSAF, émetteur CESU). */
   circuit: 'platform' | 'direct'
 }
 
@@ -38,7 +38,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodSpec> = {
     label: 'Avance immédiate',
     tagline: 'Rien à régler ici',
     detail:
-      'Vous confirmez la prestation, c’est tout. L’URSSAF déduit le crédit d’impôt, prélève le reste sur le compte de votre rattachement et règle votre chef directement. Aucune carte, aucune avance, rien à attendre l’année prochaine.',
+      'Vous confirmez la prestation, c’est tout. L’URSSAF déduit le crédit d’impôt, prélève le reste sur le compte de votre rattachement et le verse à Lab’s Food, qui paie votre batch cooker. Aucune carte, aucune avance, rien à attendre l’année prochaine.',
     circuit: 'direct',
   },
   card: {
@@ -54,7 +54,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodSpec> = {
     label: 'CESU préfinancé',
     tagline: 'Vos titres d’abord, le solde par carte',
     detail:
-      'Vous déclarez le montant de titres remis au chef ; seul le reste passe par la carte. Les titres non utilisés restent valables.',
+      'Vous déclarez le montant de titres envoyés à Lab’s Food ; seul le reste passe par la carte. Les titres non utilisés restent valables.',
     circuit: 'direct',
   },
 }
@@ -150,7 +150,7 @@ export function settlementFor(
   const credit = round2(total - order.amountAfterTax)
 
   // Avance immédiate : rien ne part d'ici. L'URSSAF déduit le crédit d'impôt,
-  // prélève le reste et règle le chef.
+  // prélève le reste et le verse à Lab's Food.
   if (method === 'urssaf') {
     return {
       total,
@@ -170,7 +170,7 @@ export function settlementFor(
       dueNow: round2(total - titres),
       debitedLater: 0,
       creditLater: credit,
-      deductionLabel: 'Titres CESU remis au chef',
+      deductionLabel: 'Titres CESU envoyés à Lab’s Food',
     }
   }
 

@@ -71,7 +71,7 @@ export function ListePrestations({ ouvrir }: { ouvrir: (id: string) => void }) {
       <div className="space-y-5">
         <ApprovalGate quoi="Vos prestations s’ouvrent" />
 
-        {query.isError ? (
+        {query.isLoadingError ? (
           <Card>
             <p className="flex items-start gap-2 font-display text-lg font-bold text-navy">
               <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-red-700" aria-hidden />

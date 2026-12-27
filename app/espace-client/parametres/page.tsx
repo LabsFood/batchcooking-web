@@ -35,7 +35,7 @@ export default function ParametresPage() {
         <Compte me={me.data} firstName={clerkUser?.firstName ?? ''} lastName={clerkUser?.lastName ?? ''} />
       ) : (
         <Section title="Mon compte" Icon={Mail}>
-          {me.isError ? (
+          {me.isLoadingError ? (
             <p className="text-sm text-red-700">{apiMessage(me.error, 'Votre compte n’a pas pu être chargé.')}</p>
           ) : (
             <SkeletonGroup>

@@ -14,7 +14,7 @@ export default function PasserReservationPage() {
     if (sansMenu) router.replace('/espace-client/ma-semaine')
   }, [sansMenu, router])
 
-  if (menu.isError) return <MenuErreur error={menu.error} onRetry={() => menu.refetch()} />
+  if (menu.isLoadingError) return <MenuErreur error={menu.error} onRetry={() => menu.refetch()} />
   if (!menu.data?.plan) return <MenuSkeleton />
   return <PasserReservation plan={menu.data.plan} derniere={menu.data.lastSession} />
 }

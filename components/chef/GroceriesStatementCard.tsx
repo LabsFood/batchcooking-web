@@ -41,7 +41,7 @@ export default function GroceriesStatementCard() {
       </label>
       {statement.isPending ? (
         <div className="mt-3 h-16 animate-pulse rounded-2xl bg-cream-soft" />
-      ) : statement.isError ? (
+      ) : statement.isLoadingError ? (
         <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(statement.error)}</p>
       ) : !s || s.rows.length === 0 ? (
         <p className="mt-3 text-[13px] text-ink-soft">Aucunes courses prélevées ce mois-ci.</p>

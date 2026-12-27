@@ -126,7 +126,7 @@ export default function RecipeHistory({
 
       {versions.isPending ? (
         <Skeleton className="mt-3 h-16 rounded-xl"/>
-      ) : versions.isError ? (
+      ) : versions.isLoadingError ? (
         <p role="alert" className="mt-3 text-[13px] leading-relaxed text-red-700">
           {apiMessage(versions.error, 'L’historique n’a pas pu être lu.')}
         </p>
@@ -257,7 +257,7 @@ function VersionContent({ dishId, version }: { dishId: string; version: number }
   const reheatModes = useReheatModes(REHEAT_MODES)
 
   if (q.isPending) return <Skeleton className="mt-2 h-20 rounded-xl"/>
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <p role="alert" className="mt-2 text-[13px] text-red-700">
         {apiMessage(q.error, 'Cette version n’a pas pu être lue.')}

@@ -211,7 +211,7 @@ export function useWeeksMenus(weeks: string[], params: Omit<WeekQuery, 'week'> =
     /** La première semaine couverte, pour l'annoncer. */
     week: reponses[0]?.week,
     isPending,
-    isError: results.some((r) => r.isError),
+    isLoadingError: results.some((r) => r.isLoadingError),
     refetch: () => {
       results.forEach((r) => r.refetch())
     },

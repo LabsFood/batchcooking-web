@@ -86,7 +86,7 @@ export default function VitrineDuMois({
     )
   }
 
-  if (semaines.isError) {
+  if (semaines.isLoadingError) {
     return (
       <p className="text-sm text-ink-mid">
         {apiMessage(semaines.error, 'Vos semaines n’ont pas pu être chargées.')}

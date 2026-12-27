@@ -53,7 +53,7 @@ export function MenusTab({
   const [composing, setComposing] = useState(false)
 
   if (query.isPending) return <TabSkeleton layout="cartes" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="vos menus" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="vos menus" />
 
   const menus = query.data ?? []
 

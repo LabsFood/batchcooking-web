@@ -34,7 +34,7 @@ export function MemoSession() {
           <Skeleton className="h-10" />
           <Skeleton className="h-10" />
         </SkeletonGroup>
-      ) : memos.isError ? (
+      ) : memos.isLoadingError ? (
         <div className="flex flex-wrap items-center gap-3 py-2 text-sm text-ink-mid">
           Vos notes n’arrivent pas.
           <button type="button" className="btn btn-outline" onClick={() => memos.refetch()}>

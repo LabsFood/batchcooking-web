@@ -48,7 +48,7 @@ export default function PresenceCarte() {
   )
 
   // Sans formule, la question ne se pose pas : on reste affiché « sur demande ».
-  if (actives.length === 0 || creneaux.isPending || creneaux.isError) return null
+  if (actives.length === 0 || creneaux.isPending || creneaux.isLoadingError) return null
 
   const libres = creneaux.data?.slots?.length ?? 0
   if (libres > 0) return null

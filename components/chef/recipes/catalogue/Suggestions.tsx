@@ -58,7 +58,7 @@ export function SuggestionsTab() {
   }
 
   if (query.isPending) return <TabSkeleton layout="propositions" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="les propositions" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="les propositions" />
 
   const { dishes = [], menus = [] } = query.data ?? {}
 

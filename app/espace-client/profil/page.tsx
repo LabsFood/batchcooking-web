@@ -62,7 +62,7 @@ function toPrefs(p: ClientProfile | null): ProfilePrefs {
 }
 
 export default function ProfilPage() {
-  const { data, isPending, isError, error, refetch } = useMeProfile()
+  const { data, isPending, isLoadingError, error, refetch } = useMeProfile()
 
   if (isPending) {
     return (
@@ -77,7 +77,7 @@ export default function ProfilPage() {
     )
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="max-w-md mx-auto text-center py-16">
         <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-red-700">

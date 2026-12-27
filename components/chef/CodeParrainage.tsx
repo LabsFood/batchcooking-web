@@ -9,7 +9,7 @@ import { pourcent, useChefCodes } from '@/lib/api/codes'
 export function CodeParrainage() {
   const codes = useChefCodes()
   // Un complément de la page : sans réponse, la carte ne paraît pas.
-  if (codes.isError) return null
+  if (codes.isLoadingError) return null
   const c = codes.data
 
   return (

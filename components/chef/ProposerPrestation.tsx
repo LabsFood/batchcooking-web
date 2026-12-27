@@ -308,7 +308,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
                     <div className="mt-3">
                       {creneaux.isPending ? (
                         <p className="text-[13px] text-ink-soft">Recherche des créneaux…</p>
-                      ) : creneaux.isError ? (
+                      ) : creneaux.isLoadingError ? (
                         <p className="text-[13px] text-red-700">
                           Vos créneaux n’ont pas pu être lus.{' '}
                           <button

@@ -96,7 +96,7 @@ export default function ChefHomePage() {
             taches={jour.data?.tasks ?? []}
             maintenant={maintenant}
             chargement={jour.isPending}
-            erreur={jour.isError}
+            erreur={jour.isLoadingError}
             reessayer={() => jour.refetch()}
           />
         )}
