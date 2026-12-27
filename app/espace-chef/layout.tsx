@@ -8,6 +8,7 @@ import { useMe } from '@/lib/api/me'
 import { openToCandidate, useChefApproved } from '@/lib/chef/approval'
 import { ChefSidebar, ChefMobileNav } from '@/components/chef/ChefNav'
 import NouvelleVersion from '@/components/shared/installation/NouvelleVersion'
+import NotificationsAJour from '@/components/shared/notifications/NotificationsAJour'
 import ChefSignals from '@/components/chef/ChefSignals'
 import LabsLoader from '@/components/shared/LabsLoader'
 import { useTooLong } from '@/lib/use-too-long'
@@ -115,6 +116,7 @@ export default function EspaceChefLayout({ children }: { children: ReactNode }) 
         </div>
         <ChefMobileNav />
         <NouvelleVersion />
+        <NotificationsAJour />
       </div>
     </ChefSignals>
   )

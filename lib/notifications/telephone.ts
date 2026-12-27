@@ -4,6 +4,7 @@ import { useAuth } from '@clerk/nextjs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from '@/lib/api/client'
 import { useMeKey } from '@/lib/api/keys'
+import { abonnementAJour, abonner } from './abonnement'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les notifications sur ce téléphone (`/me/push`). Le réglage vaut pour l'appareil, pas
@@ -29,15 +30,12 @@ const notificationsPossibles = () =>
   'PushManager' in window &&
   'Notification' in window
 
+export const notificationsAcceptees = () =>
+  notificationsPossibles() && Notification.permission === 'granted'
+
 async function abonnement(): Promise<PushSubscription | null> {
   const sw = await navigator.serviceWorker.getRegistration()
   return (await sw?.pushManager.getSubscription()) ?? null
-}
-
-/** La clé de l'API, en octets : Safari n'accepte pas toujours la forme texte. */
-function octets(cle: string): Uint8Array<ArrayBuffer> {
-  const base64 = cle.replace(/-/g, '+').replace(/_/g, '/')
-  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
 }
 
 async function envoyer(apiFetch: Appel, abo: PushSubscription) {
@@ -49,7 +47,7 @@ async function envoyer(apiFetch: Appel, abo: PushSubscription) {
 }
 
 /** `null` tant que l'API n'a pas de clé : l'écran ne propose rien. */
-export function useNotificationsTelephone() {
+export function useNotificationsTelephone(actif = true) {
   const apiFetch = useApiFetch() as Appel
   const qc = useQueryClient()
   const { isSignedIn } = useAuth()
@@ -57,7 +55,7 @@ export function useNotificationsTelephone() {
 
   const lecture = useQuery({
     queryKey: cle,
-    enabled: !!isSignedIn,
+    enabled: actif && !!isSignedIn,
     retry: false,
     queryFn: async (): Promise<{ publicKey: string | null; etat: EtatNotifications }> => {
       const { publicKey } = await apiFetch<{ publicKey: string | null }>('/me/push')
@@ -65,7 +63,8 @@ export function useNotificationsTelephone() {
         return { publicKey, etat: surIphone() ? 'a-installer' : 'impossibles' }
       }
       if (Notification.permission === 'denied') return { publicKey, etat: 'bloquees' }
-      const abo = publicKey ? await abonnement() : null
+      const sw = await navigator.serviceWorker.getRegistration()
+      const abo = publicKey && sw ? await abonnementAJour(sw, publicKey) : null
       if (!abo) return { publicKey, etat: 'inactives' }
       // Le navigateur renouvelle parfois son adresse : l'API garde la dernière.
       await envoyer(apiFetch, abo)
@@ -81,12 +80,7 @@ export function useNotificationsTelephone() {
       const publicKey = lecture.data?.publicKey
       if (!publicKey) return
       const sw = await navigator.serviceWorker.ready
-      // Un abonnement pris avec une ancienne clé bloquerait le nouveau.
-      await (await sw.pushManager.getSubscription())?.unsubscribe()
-      const abo = await sw.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: octets(publicKey),
-      })
+      const abo = await abonner(sw, publicKey)
       try {
         await envoyer(apiFetch, abo)
       } catch (erreur) {
