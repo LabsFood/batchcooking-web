@@ -1,7 +1,7 @@
 'use client'
 
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useApiFetch } from './client'
+import { usePublicFetch } from './client'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes de la semaine — `GET /menus/week`.
@@ -134,6 +134,8 @@ export interface WeekQuery {
    */
   /** Une page ville (`batch-cooker-a-montpellier`) : ses batch cookers seulement. */
   cityPage?: string
+  /** Un seul batch cooker, gardé même complet cette semaine. */
+  chef?: string
   /** Régimes que le menu entier doit respecter. */
   diets?: string[]
   shoppingIncluded?: boolean
@@ -145,13 +147,14 @@ export interface WeekQuery {
 
 /** Le chemin et la clé de cache d'une semaine : partagés par une et plusieurs semaines. */
 function weekRequest(params: WeekQuery) {
-  const { week, region, city, cityPage, diets, shoppingIncluded, q, page, limit } = params
+  const { week, region, city, cityPage, chef, diets, shoppingIncluded, q, page, limit } = params
 
   const search = new URLSearchParams()
   if (week) search.set('week', week)
   if (region) search.set('region', region)
   if (city) search.set('city', city)
   if (cityPage) search.set('cityPage', cityPage)
+  if (chef) search.set('chef', chef)
   if (diets && diets.length > 0) search.set('diets', diets.join(','))
   if (shoppingIncluded) search.set('shoppingIncluded', 'true')
   if (q?.trim()) search.set('q', q.trim())
@@ -163,19 +166,20 @@ function weekRequest(params: WeekQuery) {
     queryKey: [
       'menus',
       'week',
-      { week: week ?? 'now', region: region ?? 'all', city: city ?? '', cityPage: cityPage ?? '', diets: diets ?? [], shoppingIncluded: !!shoppingIncluded, q: q?.trim() ?? '', page, limit },
+      { week: week ?? 'now', region: region ?? 'all', city: city ?? '', cityPage: cityPage ?? '', chef: chef ?? '', diets: diets ?? [], shoppingIncluded: !!shoppingIncluded, q: q?.trim() ?? '', page, limit },
     ],
     path: `/menus/week${qs ? `?${qs}` : ''}`,
   }
 }
 
-export function useWeekMenus(params: WeekQuery = {}) {
-  const apiFetch = useApiFetch()
+export function useWeekMenus(params: WeekQuery = {}, { enabled = true } = {}) {
+  const apiFetch = usePublicFetch()
   const { queryKey, path } = weekRequest(params)
 
   return useQuery({
     queryKey,
     queryFn: () => apiFetch<WeekResponse>(path),
+    enabled,
     // La semaine ne change pas d'une minute à l'autre.
     staleTime: 5 * 60 * 1000,
   })
@@ -191,7 +195,7 @@ export function useWeekMenus(params: WeekQuery = {}) {
  * quelle.
  */
 export function useWeeksMenus(weeks: string[], params: Omit<WeekQuery, 'week'> = {}) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   const results = useQueries({
     queries: weeks.map((week) => {
       const { queryKey, path } = weekRequest({ ...params, week })
@@ -326,7 +330,7 @@ export interface ChefPublic extends WeekChef {
  * pas une panne, c'est qu'il n'a pas de page publique.
  */
 export function useChefPublic(id: string | undefined) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chefs', id],
     queryFn: () => apiFetch<ChefPublic>(`/chefs/${id}`),
@@ -350,7 +354,7 @@ export interface CoveringChef {
  * `422 ADDRESS_CITY_MISMATCH` si la commune n'est pas du code postal.
  */
 export function useChefsCovering(postalCode: string, city: string) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   const params = new URLSearchParams({ postalCode, city })
   return useQuery({
     queryKey: ['chefs', 'covering', postalCode, city],
@@ -415,7 +419,7 @@ export interface ShowcasePublicWeek {
  * une panne, c'est qu'il n'a pas encore de page publique.
  */
 export function useChefShowcase(id: string | undefined) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chef', id, 'showcase'],
     queryFn: () =>
@@ -552,7 +556,7 @@ export interface ChefVitrine extends ChefPublic {
 }
 
 export function useChefBySlug(slug: string, initialData?: ChefVitrine) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chefs', 'by-slug', slug],
     queryFn: () => apiFetch<ChefVitrine>(`/chefs/by-slug/${encodeURIComponent(slug)}`),

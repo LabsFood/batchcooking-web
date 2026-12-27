@@ -92,8 +92,7 @@ UI **livrée en données simulées**, branchement API en cours.
 `GET /me`, `GET|PATCH /me/profile`, `GET|PATCH /me/chef-profile`.
 
 **Encore mocké** — tout le reste des dashboards :
-[lib/mock-data.ts](lib/mock-data.ts), [lib/dashboard-mock.ts](lib/dashboard-mock.ts),
-[lib/chef/mock.ts](lib/chef/mock.ts), [lib/client/mock.ts](lib/client/mock.ts).
+[lib/mock-data.ts](lib/mock-data.ts), [lib/chef/mock.ts](lib/chef/mock.ts).
 
 Le détail écran par écran (livré / partiel / à faire) et le découpage des tâches
 frontend-backend sont dans [docs/RECAP-v1-vs-v2-et-taches.md](docs/RECAP-v1-vs-v2-et-taches.md).

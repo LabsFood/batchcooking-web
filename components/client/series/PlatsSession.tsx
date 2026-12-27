@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { AlertTriangle, Loader2, Plus, RefreshCw } from 'lucide-react'
 import { DishThumb } from '@/components/menu/Avatar'
@@ -18,8 +19,7 @@ export interface PlatAffiche {
 }
 
 const LogoArtemis = () => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src="/LogoOrange.png" alt="" className="h-6 w-6 object-contain" />
+  <Image src="/LogoOrange.png" alt="" width={24} height={24} className="h-6 w-6 object-contain" />
 )
 
 /**

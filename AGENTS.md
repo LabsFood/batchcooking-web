@@ -10,9 +10,8 @@ sous l'ombrelle Lab's Food). Next.js App Router : landing marketing (`/`, `/menu
 ## Etat actuel (important)
 
 > Cette section est en retard sur le code : les donnees passent desormais par
-> TanStack Query (`lib/api/`) et l'auth par Clerk (`lib/auth-context.tsx`). Les
-> mocks (`lib/mock-data.ts`, `lib/dashboard-mock.ts`) ne servent plus qu'a quelques
-> ecrans (temoignages, preferences par defaut). A reecrire.
+> TanStack Query (`lib/api/`) et l'auth par Clerk (`lib/auth-context.tsx`). Le mock
+> `lib/mock-data.ts` ne sert plus qu'aux temoignages. A reecrire.
 
 Ce repo est actuellement une **maquette fonctionnelle, pas un client de l'API
 reelle** : toutes les donnees viennent de `lib/mock-data.ts` et

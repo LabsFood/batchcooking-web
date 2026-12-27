@@ -2,7 +2,7 @@
 
 import { Suspense, use, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { notFound, useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -39,7 +39,6 @@ import { PAYMENT_METHODS } from '@/lib/client/payments'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
 import { useOpenSupport } from '@/lib/api/messaging'
-import MockSettlement from './MockSettlement'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { consentGaps, useBookingConsents, type ContractGap } from '@/lib/api/contract'
 import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
@@ -55,10 +54,6 @@ import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/c
    Tout vient de `GET /me/bookings/{id}/payment-options` : l'état, les montants,
    les moyens que ce batch cooker accepte. Revenir de Stripe ne prouve rien —
    on relit l'état jusqu'à ce que l'API dise « réglé ».
-
-   Les prestations de démonstration (identifiants `ord_…`) gardent leur écran
-   simulé, `MockSettlement`, tant que la liste des prestations tourne sur les
-   mocks.
    ───────────────────────────────────────────────────────────────────────────── */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -111,7 +106,7 @@ const errorText = (error: unknown, fallback: string) => {
 
 export default function SettlementPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
-  if (!UUID.test(id)) return <MockSettlement id={id} />
+  if (!UUID.test(id)) notFound()
   // `useSearchParams` impose une frontière Suspense au rendu statique.
   return (
     <Suspense fallback={null}>

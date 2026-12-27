@@ -9,11 +9,14 @@ import Providers from '@/components/layout/Providers'
 import PublicChrome from '@/components/layout/PublicChrome'
 import PWARegister from '@/components/shared/PWARegister'
 
-// ── Fraunces — display serif (fichiers locaux variable font) ──────────────────
+// ── Fraunces — display serif (fichier local, police variable) ─────────────────
+// Le fichier d'origine (358 Ko) réduit à 81 Ko : caractères latins, axes `wght` et `opsz`
+// gardés, `SOFT` et `WONK` figés à leur valeur par défaut (0 et 1). Même rendu au pixel.
+// À refaire avec fonttools : `varLib.instancer … SOFT=0 WONK=1`, puis `pyftsubset … woff2`.
 const fraunces = localFont({
   src: [
     {
-      path: '../public/fraunces-font-family/Fraunces-VariableFont_SOFTWONKopszwght.ttf',
+      path: './fonts/fraunces.woff2',
       style: 'normal',
       weight: '100 900',
     },

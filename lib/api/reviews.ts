@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useApiFetch } from './client'
+import { useApiFetch, usePublicFetch } from './client'
 import { useMeKey } from './keys'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ interface Page<T> {
 
 /** `GET /chefs/{id}/reviews` — public : les avis publiés, du plus récent au plus ancien. */
 export function useChefReviews(chefId: string | undefined, limit = 2) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chefs', chefId, 'reviews', limit],
     queryFn: () =>

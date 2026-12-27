@@ -62,7 +62,7 @@ const GUIDES = {
     titre: 'Batch cooking à domicile : comment ça marche, combien ça coûte, pour qui',
   },
   creditImpot: {
-    slug: 'credit-impot-cuisinier-a-domicile',
+    slug: 'credit-impot-batch-cooking-a-domicile',
     titre: 'Crédit d’impôt de 50 % : qui y a droit et combien vous payez vraiment',
   },
   avanceImmediate: {
@@ -104,7 +104,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Qui sont les batch cookers ?',
         reponse: {
           texte:
-            'Des cuisiniers vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
+            'Des professionnels vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
         },
       },
       {

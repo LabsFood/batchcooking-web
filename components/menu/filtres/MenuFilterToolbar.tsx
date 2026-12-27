@@ -15,7 +15,7 @@ import { useDiets, useRegions } from '@/lib/api/referentials'
 import { cn } from '@/lib/utils'
 import { CASE, LIGNE_CASE, OUTIL, OUTIL_ACTIF, OUTIL_REPOS } from './styles'
 import { bornes, type MenuFilters } from './etat'
-import { PeriodeCalendrier } from './PeriodeCalendrier'
+import { PeriodeCalendrier } from './PeriodeDifferee'
 import { useHydrated } from '@/lib/use-hydrated'
 
 /**

@@ -6,7 +6,7 @@ import ReserveButton from '@/components/shared/ReserveButton'
 import EquipmentSection from '@/components/shared/EquipmentSection'
 import {
   MenuCard,
-  MenuDialog,
+  MenuDialogDiffere,
   MenuFilterButton,
   MenuFilterDrawer,
   MenuFilterToolbar,
@@ -224,7 +224,7 @@ export default function MenuClient() {
 
       <MenuFilterDrawer filters={filters} open={tiroir} onOpenChange={setTiroir} />
 
-      <MenuDialog
+      <MenuDialogDiffere
         menu={open}
         onClose={() => setOpen(null)}
         dietLabel={dietLabel}

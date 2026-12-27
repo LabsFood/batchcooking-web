@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import { X, Utensils, Heart, Flame, Save, Check, RotateCw, AlertTriangle } from 'lucide-react'
-import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/dashboard-mock'
+import { FOYER_PAR_DEFAUT, type ProfilePrefs } from '@/lib/client/preferences'
 import { useAuth } from '@/lib/auth-context'
 import { useMe } from '@/lib/api/me'
 import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
@@ -29,7 +29,7 @@ const EMPTY_PREFS: ProfilePrefs = {
   dislikes: [],
   favorites: [],
   spiceLevel: 3,
-  household: DEFAULT_PREFS.household,
+  household: FOYER_PAR_DEFAUT,
   kitchenNotes: '',
 }
 
@@ -54,8 +54,8 @@ function toPrefs(p: ClientProfile | null): ProfilePrefs {
     // plutôt qu'un zéro, mais rien n'est écrit tant que la page n'est pas
     // enregistrée.
     household: {
-      adults: p.householdAdults ?? DEFAULT_PREFS.household.adults,
-      kids: p.householdKids ?? DEFAULT_PREFS.household.kids,
+      adults: p.householdAdults ?? FOYER_PAR_DEFAUT.adults,
+      kids: p.householdKids ?? FOYER_PAR_DEFAUT.kids,
     },
     kitchenNotes: p.kitchenNotes ?? '',
   }

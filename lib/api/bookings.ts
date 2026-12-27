@@ -1,12 +1,13 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useApiBlob, useApiFetch } from './client'
+import { useApiBlob, useApiFetch, usePublicFetch } from './client'
 import { track } from '@/lib/analytics'
 import { useMeKey } from './keys'
 import { pushPhoto } from './photos'
 import type { Reheating } from './chef-catalog'
 import type { AllergyCheck, AllergyReason } from './types'
+import { DELAI_RESERVATION_MS, useNumeroEnvoi } from './numero-envoi'
 
 export { PHOTO_MIME, checkPhoto, photoMessage } from './photos'
 
@@ -537,9 +538,14 @@ export function useCreateBooking() {
   const apiFetch = useApiFetch()
   const qc = useQueryClient()
   const meKey = useMeKey()
+  const numeroter = useNumeroEnvoi()
   return useMutation({
     mutationFn: (body: NewBooking) =>
-      apiFetch<Booking>('/me/bookings', { method: 'POST', body }),
+      apiFetch<Booking>('/me/bookings', {
+        method: 'POST',
+        body: numeroter(body),
+        timeoutMs: DELAI_RESERVATION_MS,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [...meKey, 'meal-plan'] })
       // Le code est utilisé, le solde de la carte cadeau a baissé.
@@ -934,7 +940,7 @@ export function useChefSlots(
   chefId: string | undefined,
   { from, to, offerId }: { from?: string; to?: string; offerId?: string } = {},
 ) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   const p = new URLSearchParams()
   if (from) p.set('from', from)
   if (to) p.set('to', to)
@@ -1648,9 +1654,14 @@ export function useCreateChefBooking() {
   const apiFetch = useApiFetch()
   const qc = useQueryClient()
   const meKey = useMeKey()
+  const numeroter = useNumeroEnvoi()
   return useMutation({
     mutationFn: (input: ChefBookingInput) =>
-      apiFetch<Booking>('/chef/bookings', { method: 'POST', body: input }),
+      apiFetch<Booking>('/chef/bookings', {
+        method: 'POST',
+        body: numeroter(input),
+        timeoutMs: DELAI_RESERVATION_MS,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [...meKey, 'chef-bookings'] })
       qc.invalidateQueries({ queryKey: [...meKey, 'agenda'] })

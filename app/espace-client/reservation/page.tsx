@@ -14,7 +14,14 @@ import {
   NoMenus,
   useMenuFilters,
 } from '@/components/menu/ChefMenuBrowser'
-import { useChefPublic, weekLabel, type WeekCard, type PublicServiceOffer } from '@/lib/api/menus'
+import {
+  semaineParDefaut,
+  useChefPublic,
+  useWeekMenus,
+  weekLabel,
+  type PublicServiceOffer,
+  type WeekCard,
+} from '@/lib/api/menus'
 import { useAllergens, useDiets } from '@/lib/api/referentials'
 import { allergiesDeclarees } from '@/lib/allergenes'
 import {
@@ -87,27 +94,29 @@ function ReservationFlow() {
 
   /*
    * Le chef arrive de la page publique par son identifiant, mais sa carte
-   * vient de l'API : on la retrouve dès que la semaine est chargée, une seule
-   * fois, plutôt que de la reconstruire de mémoire.
+   * vient de l'API : on la demande pour lui seul, une seule fois. La liste de la
+   * semaine n'en montre que quarante, et sauterait un batch cooker complet.
    */
+  const [semaineDuChoix] = useState(() => semaineParDefaut())
+  const carteDuChoix = useWeekMenus(
+    { week: semaineDuChoix, chef: chefParam ?? undefined },
+    { enabled: !!chefParam },
+  ).data?.data.find((m) => m.chef.id === chefParam)
   /** L'offre retenue : sa durée fait le créneau, son prix fait le montant. */
   const [offerId, setOfferId] = useState<string>('')
   /** Le client fait ses courses lui-même — c'est le `shoppingByClient` de l'API. */
   const [coursesParMoi, setCoursesParMoi] = useState(false)
   const [reprise, setReprise] = useState(false)
-  if (!reprise && chefParam && filters.menus.length > 0) {
+  if (!reprise && carteDuChoix) {
     setReprise(true)
-    const trouve = filters.menus.find((m) => m.chef.id === chefParam)
-    if (trouve) {
-      setChef(trouve)
-      if (offerParam) {
-        // Formule (et plats) choisis dans la carte : on passe aux détails.
-        setOfferId(offerParam)
-        setStep('infos')
-      } else if (initialMeals.length > 0) {
-        // Les plats arrivent cochés, la formule reste à choisir : la carte s'ouvre dessus.
-        setOpenMenu(trouve)
-      }
+    setChef(carteDuChoix)
+    if (offerParam) {
+      // Formule (et plats) choisis dans la carte : on passe aux détails.
+      setOfferId(offerParam)
+      setStep('infos')
+    } else if (initialMeals.length > 0) {
+      // Les plats arrivent cochés, la formule reste à choisir : la carte s'ouvre dessus.
+      setOpenMenu(carteDuChoix)
     }
   }
 

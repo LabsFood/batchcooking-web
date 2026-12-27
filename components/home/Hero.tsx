@@ -119,7 +119,7 @@ export default function Hero() {
                 />
                 {/* <img
                   src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=900&auto=format&fit=crop&q=80"
-                  alt="Chef cuisinier à domicile"
+                  alt="Batch cooker à domicile"
                   className="w-full h-full object-cover"
                 /> */}
               </div>
