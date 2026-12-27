@@ -15,6 +15,7 @@ import { Surligne } from '@/components/sessions/Surligne'
 import { eurosDits, eurosExacts, prixDetaille } from '@/lib/chef/argent'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
+import { RepereRegulier } from './SessionReguliere'
 import { etiquette, nonRemuneree, prochaineEtape } from './outils'
 
 /** Ce que paie le client d'abord, puis ce que le batch cooker encaisse. */
@@ -90,6 +91,7 @@ export function MissionCard({
           {plats.length} plat{plats.length > 1 ? 's' : ''}
           {portions > 0 ? ` · ${portions.toLocaleString('fr-FR')} portions` : ''}
         </span>
+        <RepereRegulier booking={m} />
       </p>
 
       {ouverte && plats.length > 0 && (
@@ -184,6 +186,7 @@ export function MissionRow({
             <Surligne texte={m.city} recherche={recherche} />
           </p>
         )}
+        <RepereRegulier booking={m} className="text-xs [&>svg]:h-3.5 [&>svg]:w-3.5" />
       </div>
       <p className="hidden font-mono text-xs text-ink-soft md:block">
         {m.reference && <Surligne texte={m.reference} recherche={recherche} />}

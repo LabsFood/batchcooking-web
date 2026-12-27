@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarOff, Info, Lock } from 'lucide-react'
+import { CalendarOff, Info, Lock, Repeat } from 'lucide-react'
 import { Card } from '@/components/chef/ChefPage'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import {
@@ -59,6 +59,7 @@ export function thingsOn(date: Date, a: Agenda) {
     prestations: a.prestations.filter((p) => dayKey(new Date(p.startsAt)) === cle),
     requests: a.requests.filter((r) => r.startsAt && dayKey(new Date(r.startsAt)) === cle),
     blocks: a.blocks.filter((b) => dayKey(new Date(b.startsAt)) === cle),
+    held: (a.held ?? []).filter((h) => dayKey(new Date(h.startsAt)) === cle),
   }
 }
 
@@ -70,7 +71,7 @@ const MARGE_HEURES = 1
 
 interface GridItem {
   id: string
-  kind: 'prestation' | 'request' | 'block'
+  kind: 'prestation' | 'request' | 'block' | 'held'
   start: number
   end: number
   title: string
@@ -80,7 +81,7 @@ interface GridItem {
 }
 
 function itemsOf(date: Date, agenda: Agenda): GridItem[] {
-  const { prestations, requests, blocks } = thingsOn(date, agenda)
+  const { prestations, requests, blocks, held } = thingsOn(date, agenda)
   return [
     ...prestations.map((p) => ({
       id: p.id,
@@ -109,6 +110,16 @@ function itemsOf(date: Date, agenda: Agenda): GridItem[] {
       end: minutesOf(b.endsAt),
       title: b.reason || 'Indisponible',
       sub: null,
+      href: null,
+      alerte: false,
+    })),
+    ...held.map((h) => ({
+      id: h.id,
+      kind: 'held' as const,
+      start: minutesOf(h.startsAt),
+      end: minutesOf(h.endsAt),
+      title: h.client.name ?? 'Client régulier',
+      sub: 'Gardé',
       href: null,
       alerte: false,
     })),
@@ -149,6 +160,7 @@ function place(items: GridItem[]): Array<GridItem & { lane: number; lanes: numbe
 
 const TON: Record<GridItem['kind'], string> = {
   prestation: 'bg-navy text-white hover:bg-navy-mid',
+  held: 'border-[1.5px] border-dashed border-navy bg-paper text-navy hover:bg-cream-soft',
   request: 'border-[1.5px] border-dashed border-amber bg-amber-soft/80 text-navy hover:bg-amber-soft',
   /* Hachuré clair (08/12) : un pavé gris foncé se confondait avec une prestation. */
   block:
@@ -385,6 +397,9 @@ export default function AgendaTimeGrid({
                       {it.kind === 'block' && (
                         <Lock className="mr-1 inline h-2.5 w-2.5 align-[-1px]" aria-hidden />
                       )}
+                      {it.kind === 'held' && (
+                        <Repeat className="mr-1 inline h-2.5 w-2.5 align-[-1px]" aria-hidden />
+                      )}
                       {it.title}
                     </p>
                     {it.sub && bas - haut > 34 && (
@@ -397,7 +412,7 @@ export default function AgendaTimeGrid({
                     )}
                   </>
                 )
-                const classe = `absolute z-10 overflow-hidden rounded-lg px-2 py-1 text-left transition-colors ${TON[it.kind]}`
+                const classe = `absolute z-10 flex flex-col justify-start overflow-hidden rounded-lg px-2 py-1 text-left transition-colors ${TON[it.kind]}`
                 const style = {
                   top: haut + 1,
                   height: bas - haut - 2,
@@ -435,6 +450,13 @@ export default function AgendaTimeGrid({
           élément, pour tout ce qui pourrait prêter à confusion. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[rgba(31,42,55,0.07)] px-3 py-2.5">
         <Pastille ton="bg-navy" label="Prestation" aide={AIDE.prestation} />
+        {(agenda.held ?? []).length > 0 && (
+          <Pastille
+            ton="border-[1.5px] border-dashed border-navy"
+            label="Gardé pour un client régulier"
+            aide={AIDE.garde}
+          />
+        )}
         <Pastille
           ton="border-[1.5px] border-dashed border-amber bg-amber-soft"
           label="Demande sur-mesure"
@@ -463,6 +485,7 @@ export default function AgendaTimeGrid({
 /** Le texte des info-bulles de l'agenda : une phrase simple, et ce qu'on peut faire. */
 const AIDE = {
   prestation: 'Une réservation confirmée par un client. Cliquez dessus pour voir le détail.',
+  garde: 'Le client ne l’a pas encore confirmé ; le créneau se libère seul quelques jours avant.',
   demande:
     'Un client vous demande une prestation hors catalogue à cette date. Rien n’est réservé tant que vous n’avez pas envoyé d’offre et qu’il ne l’a pas acceptée.',
   bloque:

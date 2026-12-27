@@ -115,6 +115,17 @@ const TITRES: Record<string, string> = {
   'booking.cancellation_fee_on_hold':
     'Motif grave noté : envoyez votre justificatif sous 5 jours, rien n’est débité d’ici là.',
   'booking.cancellation_fee_due': 'Des frais d’annulation sont à régler.',
+  // Sessions régulières (27/12) : le client confirme chaque session.
+  'booking_series.to_confirm': 'Votre prochaine session est à confirmer : le créneau vous est gardé.',
+  'booking_series.confirm_reminder':
+    'Dernier rappel : confirmez votre prochaine session, sinon le créneau est libéré.',
+  'booking_series.date_proposed': 'Votre batch cooker vous propose une autre date : confirmez-la si elle vous va.',
+  'booking_series.date_unavailable':
+    'Votre batch cooker n’est plus disponible à une de vos dates : choisissez un autre jour.',
+  'booking_series.date_released': 'Un créneau non confirmé a été libéré, sans frais.',
+  'booking_series.ended': 'Des sessions régulières sont arrêtées : leurs créneaux sont libérés.',
+  'booking_series.paused': 'Un client régulier a mis ses sessions en pause.',
+  'booking_series.resumed': 'Un client régulier reprend ses sessions.',
   // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
   'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
   // Codes, parrainage et cartes cadeaux (23/12).
@@ -174,6 +185,13 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'review.invite': (id) => `/espace-client/commandes/${id}#avis`,
   'review.last_day': (id) => `/espace-client/commandes/${id}#avis`,
   'review.received': () => '/espace-chef/avis',
+  'booking_series.to_confirm': (id) => `/espace-client/commandes/confirmer/${id}`,
+  'booking_series.confirm_reminder': (id) => `/espace-client/commandes/confirmer/${id}`,
+  'booking_series.date_proposed': (id) => `/espace-client/commandes/confirmer/${id}`,
+  'booking_series.date_unavailable': () => '/espace-client/commandes',
+  'booking_series.date_released': () => '/espace-client/commandes',
+  'booking_series.paused': () => '/espace-chef/agenda',
+  'booking_series.resumed': () => '/espace-chef/agenda',
   'booking.card_failed': (id) => `/espace-client/commandes/${id}`,
   'booking.card_abandoned': (id) => `/espace-client/commandes/${id}`,
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
@@ -228,7 +246,12 @@ export const notificationHref = (
         pathname.startsWith('/espace-chef')
         ? '/espace-chef/avis'
         : '/espace-client/commandes'
-      : LIENS[type]?.(subjectId)
+      : type === 'booking_series.ended'
+        ? // Le sujet est la série : chacun retrouve ses dates dans son espace.
+          pathname.startsWith('/espace-chef')
+          ? '/espace-chef/agenda'
+          : '/espace-client/commandes'
+        : LIENS[type]?.(subjectId)
 
 export function useNotifications() {
   const apiFetch = useApiFetch()

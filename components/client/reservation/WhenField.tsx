@@ -5,6 +5,7 @@ import { useChefSlots } from '@/lib/api/bookings'
 import DatePicker, { DayLegend } from '@/components/shared/DatePicker'
 import { SlotPicker } from '@/components/shared/TimeField'
 import { dayKey } from '@/lib/time'
+import { cn } from '@/lib/utils'
 import { SLOTS } from './constantes'
 
 /** « 9 h », « 9 h 30 » : l'heure comme on l'écrit en français. */
@@ -60,6 +61,8 @@ export function WhenField({
   date,
   slot,
   onPick,
+  moisInitial,
+  empile = false,
 }: {
   chefId: string | undefined
   chefName: string | null
@@ -68,8 +71,12 @@ export function WhenField({
   date: string
   slot: string
   onPick: (next: { date: string; slot: string; startsAt: string }) => void
+  /** Le mois ouvert au départ ; aujourd'hui sans lui. */
+  moisInitial?: Date
+  /** Dans un panneau étroit : les heures sous le calendrier. */
+  empile?: boolean
 }) {
-  const [mois, setMois] = useState(() => new Date())
+  const [mois, setMois] = useState(() => moisInitial ?? new Date())
 
   /* La fenêtre lue suit le mois affiché, bornée à 31 jours comme l'API
      l'exige, et jamais avant aujourd'hui. */
@@ -107,8 +114,14 @@ export function WhenField({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-7 lg:grid-cols-1 xl:grid-cols-[auto_minmax(0,1fr)]">
-      <div className="min-w-0">
+    <div
+      className={cn(
+        'grid grid-cols-1 gap-6',
+        !empile &&
+          'sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-7 lg:grid-cols-1 xl:grid-cols-[auto_minmax(0,1fr)]',
+      )}
+    >
+      <div className={cn('min-w-0', empile && 'mx-auto')}>
         <DatePicker
           mode="single"
           selected={choisi}

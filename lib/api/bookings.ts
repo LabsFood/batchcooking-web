@@ -255,6 +255,8 @@ export interface Booking {
    * elle est confirmée et se règle après la séance. `null` sinon.
    */
   proposal?: BookingProposal | null
+  /** Liste et détail (27/12) : la session fait partie de sessions régulières. `weekday` 0 : lundi. */
+  series?: { id: string; everyWeeks: number; weekday: number } | null
   /** Vue batch cooker (06/12) : son dernier « Signaler un problème », `null` sans. */
   issue?: import('./signalements').BookingIssue | null
 }
@@ -462,6 +464,11 @@ export interface NewBooking {
   skipReduction?: boolean
   /** Les cartes cadeaux du compte paient d'abord. */
   useGiftCard?: boolean
+  /**
+   * Sessions régulières (27/12) : cette session est la première, les créneaux suivants
+   * sont gardés. `moved` : la date choisie à la place d'un jour prévu.
+   */
+  repeat?: { everyWeeks: 1 | 2 | 4; moved?: { plannedOn: string; startsAt: string }[] }
 }
 
 /** `GET /chefs/{id}/payment-methods` — les moyens que ce batch cooker accepte. */
@@ -538,6 +545,7 @@ export function useCreateBooking() {
       // Le code est utilisé, le solde de la carte cadeau a baissé.
       qc.invalidateQueries({ queryKey: [...meKey, 'codes'] })
       qc.invalidateQueries({ queryKey: [...meKey, 'checkout-price'] })
+      qc.invalidateQueries({ queryKey: [...meKey, 'series'] })
       return qc.invalidateQueries({ queryKey: [...meKey, 'bookings'] })
     },
   })

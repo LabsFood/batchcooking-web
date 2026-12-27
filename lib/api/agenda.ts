@@ -189,6 +189,18 @@ export interface Agenda {
   prestations: AgendaPrestation[]
   requests: AgendaRequest[]
   blocks: TimeBlock[]
+  /** Absent d'une API plus ancienne. */
+  held?: CreneauGarde[]
+}
+
+/** Un créneau gardé pour un client régulier, qui ne l'a pas encore confirmé (27/12). */
+export interface CreneauGarde {
+  id: string
+  seriesId: string
+  everyWeeks: number
+  startsAt: string
+  endsAt: string
+  client: { name: string | null }
 }
 
 /**

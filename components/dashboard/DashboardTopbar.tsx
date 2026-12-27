@@ -79,6 +79,12 @@ const TITLES: Record<string, { title: string; sub?: string }> = {
   },
 }
 
+/** Une session régulière à confirmer : l'adresse porte son identifiant. */
+const CONFIRMER = {
+  title: 'Confirmer votre session',
+  sub: 'Vos plats, vos accords, puis la demande part.',
+}
+
 /** « mardi 17 novembre » : le jour, dit comme sur un agenda. */
 function aujourdhui() {
   const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -92,7 +98,9 @@ export default function DashboardTopbar() {
 
   const isDetail = /^\/espace-client\/[^/]+\/[^/]+/.test(pathname)
   const baseSegment = '/' + pathname.split('/').slice(1, 3).join('/')
-  const meta = TITLES[pathname] ?? TITLES[isDetail ? baseSegment : pathname] ?? TITLES['/espace-client']
+  const meta =
+    TITLES[pathname] ??
+    (pathname.startsWith('/espace-client/commandes/confirmer/') ? CONFIRMER : undefined) ?? TITLES[isDetail ? baseSegment : pathname] ?? TITLES['/espace-client']
 
   const accueil = pathname === '/espace-client'
   const firstName = user?.name?.split(' ')[0] || ''

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Clock, MapPin, Plus, ShoppingBasket, Star, Users, UtensilsCrossed } from 'lucide-react'
+import { Clock, MapPin, Plus, Repeat, ShoppingBasket, Star, Users, UtensilsCrossed } from 'lucide-react'
 import type { WeekCard, PublicServiceOffer } from '@/lib/api/menus'
 import type { RequestPaymentMethod } from '@/lib/api/bookings'
 import { lieuDuChef } from '@/lib/menu/lieu'
@@ -35,8 +35,9 @@ export function SummaryCard({
   address,
   moyen,
   sansCredit,
+  rythme,
 }: {
-  chef: WeekCard | null
+  chef: Pick<WeekCard, 'chef'> | null
   meals: { id: string; name: string }[]
   date: string
   slot: string
@@ -51,6 +52,8 @@ export function SummaryCard({
   moyen?: RequestPaymentMethod
   /** À Monaco, sans rattachement fiscal à la France : pas de crédit d'impôt. */
   sansCredit?: boolean
+  /** Sessions régulières (27/12) : le rythme, et ce que cette étape engage. */
+  rythme?: { valeur: string; detail: string } | null
 }) {
   const jour = date ? new Date(`${date}T12:00:00`) : null
   const nom = chef?.chef.displayName ?? null
@@ -134,6 +137,11 @@ export function SummaryCard({
       </div>
 
       <ul className="mt-4 space-y-3.5">
+        {rythme && (
+          <Ligne Icon={Repeat} label="Rythme" valeur={rythme.valeur}>
+            <Sous>{rythme.detail}</Sous>
+          </Ligne>
+        )}
         {address && (
           <Ligne Icon={MapPin} label="Où" valeur={rue}>
             {ville && <Sous>{ville}</Sous>}
@@ -195,6 +203,7 @@ export function SummaryCard({
       </ul>
 
       <div className="mt-[18px] border-t border-white/10 pt-3.5">
+        {rythme && <p className="mb-1 text-xs font-semibold text-white/75">Pour cette session</p>}
         {prix ? (
           <PrixRecap
             prix={prix}

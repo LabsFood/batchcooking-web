@@ -105,6 +105,22 @@ export const REASON_TEXT = {
   CHEF_CLOSED_ON_DATE: 'Le batch cooker ne travaille pas ce jour-là. Choisissez une autre date.',
   OFFER_NOT_FOUND:
     'Cette prestation n’est plus proposée. Rechargez la page pour voir celles qui le sont.',
+  // Sessions régulières (27/12).
+  SERIES_DISABLED:
+    'Les sessions régulières ne sont pas ouvertes pour le moment. Choisissez « Une seule fois » pour réserver.',
+  SERIES_NEEDS_PAYMENT_METHOD: 'Choisissez un moyen de paiement pour réserver régulièrement.',
+  SERIES_NOT_FOUND: 'Ces sessions régulières sont introuvables. Rechargez la page.',
+  SERIES_ENDED: 'Ces sessions régulières sont déjà arrêtées. Rechargez la page.',
+  SERIES_DATE_NOT_FOUND: 'Cette date est introuvable. Rechargez la page.',
+  SERIES_DATE_CLOSED:
+    'Cette date est déjà confirmée, ou son créneau a été libéré. Rechargez la page pour voir où vous en êtes.',
+  SERIES_DATE_TOO_SOON:
+    'Cette date est trop proche pour être confirmée à temps. Choisissez un jour plus tard.',
+  SERIES_DATE_TOO_FAR: 'Choisissez un jour à moins d’un mois de la date prévue.',
+  SERIES_DATE_UNKNOWN: 'Les dates ont changé. Rechargez la page, puis choisissez à nouveau.',
+  SERIES_PAUSE_INVALID: 'Choisissez un jour de reprise après aujourd’hui.',
+  SERIES_UNPAID:
+    'Une session précédente reste à payer. Réglez-la, puis revenez confirmer celle-ci.',
   FORMULE_UNAVAILABLE: 'Cette formule n’est plus proposée.',
   MEAL_UNAVAILABLE:
     'Un des plats choisis n’est plus proposé. Retirez-le de votre sélection, puis réessayez.',

@@ -15,6 +15,7 @@ import {
   Lock,
   MapPin,
   Plus,
+  Repeat,
   RotateCw,
   Trash2,
   Users,
@@ -357,7 +358,8 @@ function MonthView({
       .filter((r) => r.startsAt)
       .map((r) => new Date(r.startsAt!))
     const blocked = agenda.blocks.map((b) => new Date(b.startsAt))
-    const pris = new Set([...booked, ...pending].map((d) => dayKey(d)))
+    const held = (agenda.held ?? []).map((h) => new Date(h.startsAt))
+    const pris = new Set([...booked, ...pending, ...held].map((d) => dayKey(d)))
 
     /* « Libre » ne se devine pas : c'est un jour travaillé où rien n'est
        encore posé. Sans ça, un mois vide et un mois fermé se ressemblent. */
@@ -395,6 +397,14 @@ function MonthView({
           href: '/espace-chef/offres',
           ton: 'bg-amber-soft text-navy',
         })),
+      ...(agenda.held ?? []).map((h) => ({
+        id: h.id,
+        at: h.startsAt,
+        title: h.client.name ?? 'Client régulier',
+        sub: 'Créneau gardé, le client doit encore le confirmer',
+        href: '/espace-chef/prestations',
+        ton: 'border-[1.5px] border-dashed border-navy text-navy',
+      })),
     ]
       .filter((i) => new Date(i.at).getMonth() === month.getMonth())
       .sort((a, b) => a.at.localeCompare(b.at))
@@ -666,7 +676,7 @@ function DayPanel({
   const ajouterBloc = useAddBlock()
   const retirerBloc = useRemoveBlock()
 
-  const { prestations, requests, blocks } = thingsOn(date, agenda)
+  const { prestations, requests, blocks, held } = thingsOn(date, agenda)
   const ranges = workingRanges(date, agenda.schedule)
   const ferme = closedReason(date, agenda.schedule)
   const cle = dayKey(date)
@@ -751,7 +761,7 @@ function DayPanel({
 
       {/* Ce qui s'y passe */}
       <div className="mt-4 space-y-2 border-t border-[rgba(31,42,55,0.07)] pt-4">
-        {prestations.length === 0 && requests.length === 0 && blocks.length === 0 ? (
+        {prestations.length + requests.length + blocks.length + held.length === 0 ? (
           <p className="text-[13px] text-ink-soft">Rien de prévu ce jour-là.</p>
         ) : (
           <>
@@ -801,6 +811,19 @@ function DayPanel({
                   {r.city ? ` · ${r.city}` : ''}
                 </p>
               </Link>
+            ))}
+
+            {held.map((h) => (
+              <div key={h.id} className="rounded-xl border-[1.5px] border-dashed border-navy p-3 text-navy">
+                <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span className="min-w-0 truncate">{h.client.name ?? 'Client régulier'}</span>
+                </p>
+                <p className="mt-0.5 text-xs text-ink-mid">
+                  Gardé, {minuteLabel(minutesOf(h.startsAt))}–{minuteLabel(minutesOf(h.endsAt))} : le client
+                  doit encore le confirmer.
+                </p>
+              </div>
             ))}
 
             {blocks.map((b) => (

@@ -48,6 +48,8 @@ import { WhenField } from '@/components/client/reservation/WhenField'
 import { SummaryCard } from '@/components/client/reservation/SummaryCard'
 import { useCodesResa } from '@/components/client/reservation/codes-resa'
 import { aPayerResa, type PrixResa } from '@/components/client/reservation/PrixRecap'
+import { EtapeRythme } from '@/components/client/reservation/EtapeRythme'
+import { useRythmeResa } from '@/components/client/reservation/rythme-resa'
 import { EtapePaiement } from '@/components/client/reservation/EtapePaiement'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
 
@@ -222,6 +224,13 @@ function ReservationFlow() {
   })
   const prix: PrixResa | null = codes.prix ?? tarif.data ?? null
 
+  /* Sessions régulières (27/12) : la première se réserve ici, les suivantes sont gardées. */
+  const rythme = useRythmeResa({
+    regulier: params.get('regulier') === '1',
+    offerId: offre?.id,
+    startsAt: creneauIso,
+  })
+
   const allergenes = useAllergens()
   // Un mot libre qui nomme un des quatorze (« lait ») compte aussi, comme dans l'API.
   const allergies = clientProfile ? allergiesDeclarees(clientProfile, allergenes) : null
@@ -345,6 +354,7 @@ function ReservationFlow() {
         ...(planParam && chef?.chef.id === chefParam ? { mealPlanId: planParam } : {}),
         paymentMethod: moyen,
         ...codes.choix,
+        ...rythme.corps,
         ...(terms ? { consents: consentsOf(terms, ticks) } : {}),
         ...(selectedMeals.length > 0
           ? {
@@ -358,7 +368,7 @@ function ReservationFlow() {
       {
         onSuccess: (b) => {
           oublierChoix()
-          track('booking_requested', { origine: 'formulaire', persons, meals: selectedMeals.length, extraMeals, moyen })
+          track('booking_requested', { origine: 'formulaire', persons, meals: selectedMeals.length, extraMeals, moyen, rythme: rythme.valeur ?? 0 })
           enregistrerCarte(b.id)
         },
         onError: (e) => {
@@ -557,6 +567,21 @@ function ReservationFlow() {
                   />
                 ),
               }}
+              rythme={
+                rythme.ouvert && chef && offre ? (
+                  <EtapeRythme
+                    valeur={rythme.valeur}
+                    onChange={rythme.choisir}
+                    premiere={creneauIso}
+                    dates={rythme.dates}
+                    deplacees={rythme.deplacees}
+                    onDeplacer={rythme.deplacer}
+                    chef={chef.chef}
+                    offerId={offre.id}
+                    joursAvant={rythme.joursAvant}
+                  />
+                ) : null
+              }
               adresse={{
                 rue: address,
                 cp: postcode,
@@ -613,6 +638,7 @@ function ReservationFlow() {
                   coursesParMoi={coursesParMoi}
                   prix={prix}
                   sansCredit={aMonaco}
+                  rythme={rythme.recap}
                   address={adresseComplete ? `${address.trim()}, ${postcode} ${city}` : undefined}
                 />
               }
@@ -710,6 +736,7 @@ function ReservationFlow() {
                   prix={prix}
                   moyen={moyen}
                   sansCredit={aMonaco}
+                  rythme={rythme.recap}
                   address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
                 />
               }

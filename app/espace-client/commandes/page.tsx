@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useMemo, type ReactNode } from 'react'
+import { Suspense, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { fadeUp } from '@/lib/motion'
@@ -15,6 +15,7 @@ import {
   Clock,
   CreditCard,
   MapPin,
+  Repeat,
   RotateCw,
   Search,
   UtensilsCrossed,
@@ -31,6 +32,10 @@ import {
   type Booking,
 } from '@/lib/api/bookings'
 import { refaireHref } from '@/components/client/commande/suite'
+import { SessionsRegulieres } from '@/components/client/series/SessionsRegulieres'
+import { useMesSeries, type DateSerie, type Serie } from '@/lib/api/series'
+import { jourLong, maj, rythmeLabel } from '@/lib/client/series'
+import { estAncienne, JOURS_AFFICHES } from '@/lib/sessions/recentes'
 import { useVue } from '@/lib/chef/vue'
 import {
   A_FAIRE,
@@ -66,6 +71,9 @@ import { cn } from '@/lib/utils'
 
    Une session passée ou annulée ne montre plus l'alerte allergies : elle ne sert
    qu'avant la session. Une annulée sans paiement dit « Rien à régler ».
+
+   27/12 : les sessions régulières ont leur carte, au-dessus d'« À venir ». Une session
+   passée depuis plus de 60 jours ne s'affiche plus, sauf quand on la cherche.
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** CGV V1 : une demande (`request`) ne se règle qu'après la session. */
@@ -131,20 +139,28 @@ export default function OrdersListPage() {
 
 function MesSessions() {
   const query = useAllMyBookings()
+  const series = useMesSeries()
+  const [maintenant] = useState(() => Date.now())
   const [filtres, changer] = useFiltresListe()
   const [vue, choisirVue] = useVue('sessions')
 
   const toutes = useMemo(() => query.data ?? [], [query.data])
+  const cherche = filtres.recherche.trim() !== ''
   const trouvees = useMemo(
-    () => toutes.filter((b) => correspond(textesCherches(b), filtres.recherche)),
-    [toutes, filtres.recherche],
+    () =>
+      toutes.filter((b) =>
+        cherche ? correspond(textesCherches(b), filtres.recherche) : !estAncienne(b, maintenant),
+      ),
+    [toutes, cherche, filtres.recherche, maintenant],
   )
+  /** Il en existe de plus anciennes, que cette vue ne montre pas. */
+  const masquees = !cherche && toutes.length > trouvees.length
   const options = useOptions(trouvees, CATALOGUE, etiquette)
   const liste = trouvees.filter((b) =>
     !filtres.statut ? true : filtres.statut === A_FAIRE ? aFaire(b) : etiquette(b) === filtres.statut,
   )
   const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant)
-  const actif = filtres.recherche.trim() !== '' || filtres.statut !== null
+  const actif = cherche || filtres.statut !== null
 
   // La plus urgente : le règlement dont le créneau expire le premier, puis la carte, puis le report.
   const urgentes = [...toutes.filter(aFaire)].sort((a, b) => {
@@ -157,6 +173,11 @@ function MesSessions() {
     )
   })
   const urgente = urgentes[0]
+  const regulieres = series.data?.data ?? []
+  /** La première date à confirmer, toutes séries confondues : son créneau n'est gardé qu'un temps. */
+  const aConfirmer = regulieres
+    .flatMap((serie) => serie.dates.filter((d) => d.state === 'to_confirm').map((date) => ({ serie, date })))
+    .sort((a, b) => a.date.startsAt.localeCompare(b.date.startsAt))[0]
 
   if (query.isLoadingError) {
     return (
@@ -198,11 +219,13 @@ function MesSessions() {
 
   return (
     <div className="space-y-5">
-      {urgente && (
+      {urgente ? (
         <BandeauSession
           b={urgente}
           autres={{ n: urgentes.length - 1, voir: () => changer({ statut: A_FAIRE, recherche: '' }) }}
         />
+      ) : (
+        aConfirmer && !cherche && <BandeauAConfirmer {...aConfirmer} />
       )}
 
       <div className="space-y-2">
@@ -220,20 +243,28 @@ function MesSessions() {
         <ResumeFiltres n={liste.length} mot="session" actif={actif} effacer={effacer} />
       </div>
 
+      {!actif && regulieres.map((serie) => <SessionsRegulieres key={serie.id} serie={serie} />)}
+
       {liste.length === 0 ? (
         <div className="rounded-2xl card-shell px-6 py-12 text-center">
           <Search className="mx-auto h-6 w-6 text-ink-soft" aria-hidden />
           <p className="mt-3 font-display text-lg font-bold text-navy">
             {filtres.recherche.trim()
               ? `Aucune session ne correspond à « ${filtres.recherche.trim()} »`
-              : 'Aucune session avec ce statut'}
+              : actif
+                ? 'Aucune session avec ce statut'
+                : `Aucune session ces ${JOURS_AFFICHES} derniers jours`}
           </p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-ink-mid">
-            La recherche porte sur la référence, le batch cooker, les plats et la ville.
+            {masquees
+              ? PLUS_ANCIENNES
+              : 'La recherche porte sur la référence, le batch cooker, les plats et la ville.'}
           </p>
-          <button type="button" onClick={effacer} className="btn btn-outline mt-5 text-xs">
-            Effacer les filtres
-          </button>
+          {actif && (
+            <button type="button" onClick={effacer} className="btn btn-outline mt-5 text-xs">
+              Effacer les filtres
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -248,7 +279,10 @@ function MesSessions() {
           )}
           {nbPassees > 0 && (
             <section className="space-y-3">
-              <TitreSection titre="Passées" detail={`${nbPassees} session${nbPassees > 1 ? 's' : ''}`} />
+              <TitreSection
+                titre="Passées"
+                detail={`${nbPassees} session${nbPassees > 1 ? 's' : ''}${cherche ? '' : ` sur les ${JOURS_AFFICHES} derniers jours`}`}
+              />
               {passees.map((g) => (
                 <div key={g.mois} className="space-y-3">
                   <TitreMois mois={g.mois} />
@@ -257,9 +291,35 @@ function MesSessions() {
               ))}
             </section>
           )}
+          {masquees && <p className="text-[13px] leading-relaxed text-ink-mid">{PLUS_ANCIENNES}</p>}
         </>
       )}
     </div>
+  )
+}
+
+const PLUS_ANCIENNES =
+  'Vos sessions plus anciennes restent enregistrées : retrouvez-les avec la recherche.'
+
+/** La prochaine session régulière attend sa confirmation. */
+function BandeauAConfirmer({ serie, date }: { serie: Serie; date: DateSerie }) {
+  return (
+    <BandeauAFaire
+      Icon={CalendarClock}
+      titre={
+        date.proposedByChef
+          ? `${serie.chef.displayName} vous propose une autre date`
+          : 'Votre prochaine session est à confirmer'
+      }
+      action={{
+        label: 'Confirmer la session',
+        href: `/espace-client/commandes/confirmer/${date.id}`,
+        onClick: () => track('serie_confirmer', { depuis: 'bandeau' }),
+      }}
+    >
+      <strong className="font-semibold text-navy">{maj(jourLong(date.startsAt))}</strong> avec{' '}
+      {serie.chef.displayName}. Le créneau est gardé jusqu’au {jourLong(date.confirmBy!)}.
+    </BandeauAFaire>
   )
 }
 
@@ -387,11 +447,12 @@ function Statut({ b }: { b: Booking }) {
 }
 
 function Actions({ b, compact }: { b: Booking; compact?: boolean }) {
+  const regulierPossible = useMesSeries().data?.enabled === true
   const nonEnvoyee = b.status === 'cancelled' && !!b.request?.neverSent
   const recommander =
     nonEnvoyee || ['delivered', 'completed'].includes(b.status) ? refaireHref(b) : null
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {!compact && (
         <Link href={`/espace-client/commandes/${b.id}`} className="btn btn-ghost">
           Détail
@@ -416,6 +477,17 @@ function Actions({ b, compact }: { b: Booking; compact?: boolean }) {
           title="Même batch cooker, mêmes plats"
         >
           {nonEnvoyee ? 'Refaire' : 'Recommander'}
+        </Link>
+      )}
+      {regulierPossible && !compact && recommander && !nonEnvoyee && !b.series && (
+        <Link
+          href={`${recommander}${b.serviceOffer?.id ? `&offer=${b.serviceOffer.id}` : ''}&regulier=1`}
+          onClick={() => track('serie_rendre_regulier')}
+          className="btn btn-outline"
+          title="Même batch cooker, mêmes plats, à votre rythme"
+        >
+          <Repeat className="h-4 w-4" aria-hidden />
+          Rendre régulier
         </Link>
       )}
     </div>
@@ -471,10 +543,14 @@ function OrderCard({ booking: b, index, recherche }: { booking: Booking; index: 
           {plats.length > 0 ? `${plats.length} plat${plats.length > 1 ? 's' : ''}` : 'Plats à définir'}
           {(b.persons ?? 0) > 0 && ` · pour ${b.persons} personne${(b.persons ?? 0) > 1 ? 's' : ''}`}
         </Info>
-        {b.city && (
-          <Info Icon={MapPin}>
-            <Surligne texte={b.city} recherche={recherche} />
-          </Info>
+        {b.series ? (
+          <Info Icon={Repeat}>{rythmeLabel(b.series.everyWeeks)}</Info>
+        ) : (
+          b.city && (
+            <Info Icon={MapPin}>
+              <Surligne texte={b.city} recherche={recherche} />
+            </Info>
+          )
         )}
       </ul>
 

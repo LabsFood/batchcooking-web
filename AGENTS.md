@@ -56,6 +56,8 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 | Prestations (batch cooker) | `components/chef/prestation/` |
 | Menus de la semaine (public et client) | `components/menu/` ; `ChefMenuBrowser.tsx` ne fait que reexporter |
 | Reservation (client) | `components/client/reservation/` |
+| Sessions régulières (client, `/espace-client/commandes/confirmer/[id]`) | `components/client/series/` ; `lib/api/series.ts` ; étape « rythme » de la réservation : `components/client/reservation/EtapeRythme.tsx`, `rythme-resa.ts`. Côté batch cooker : `components/chef/prestation/SessionReguliere.tsx` |
+| « Mes sessions » : 60 jours affichés, la recherche montre tout | `lib/sessions/recentes.ts` |
 | Code promo et carte cadeau à la réservation | `components/client/reservation/CodeEtCarte.tsx`, `codes-resa.ts`, `PrixRecap.tsx` ; tout vient de `POST /me/checkout/price` (`lib/api/codes.ts`) |
 | Codes et cartes cadeaux (compte client), code du batch cooker | `components/client/codes/`, `components/chef/CodeParrainage.tsx` |
 | Achat d'une carte cadeau (public, `/carte-cadeau`) | `components/carte-cadeau/` |
