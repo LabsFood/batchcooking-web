@@ -267,7 +267,7 @@ export function ShoppingCard({
                   {commentees.map((l) => (
                     <li key={`${l.name}|${l.unit}`} className="text-ink-mid">
                       <span className="font-semibold text-navy">{l.name}</span> : « {l.comment} »
-                      {!liste?.shoppingByClient && !fige && (
+                      {!liste?.shoppingByClient && !fige && (liste?.version ?? 0) > 0 && (
                         <ReplyField
                           key={l.chefReply?.repliedAt ?? 'none'}
                           missionId={missionId}

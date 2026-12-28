@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import {
   Check,
   ClipboardCopy,
@@ -88,8 +89,18 @@ function RayonsSkeleton() {
 }
 
 export default function ShoppingListPage() {
+  // `useSearchParams` (la session ouverte depuis sa réservation) impose une limite de Suspense.
+  return (
+    <Suspense fallback={null}>
+      <Courses />
+    </Suspense>
+  )
+}
+
+function Courses() {
   const commandes = useAllMyBookings()
-  const [choisie, setChoisie] = useState<string | null>(null)
+  const demandee = useSearchParams().get('session')
+  const [choisie, setChoisie] = useState<string | null>(demandee)
 
   const concernees = useMemo(() => {
     const tout = commandes.data ?? []
@@ -174,7 +185,7 @@ function Liste(props: ListeProps) {
 
 function ListeLibre({ booking, onRetour }: ListeProps) {
   const courses = useMissionShoppingList(booking.id)
-  const [possedes, setPossedes] = useState<string[]>([])
+  const [coches, setCoches] = useState<string[] | null>(null)
   const [storeId, setStoreId] = useState(STORES[0].id)
   const [copie, setCopie] = useState(false)
 
@@ -182,10 +193,18 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
   const groupes = courses.data?.groups ?? []
   const apportes = courses.data?.providedByChef ?? []
   const total = groupes.reduce((n, g) => n + g.lines.length, 0)
+  // Au départ, ce que le client a dit avoir en composant son menu ; ensuite, ses coches.
+  const possedes =
+    coches ??
+    groupes.flatMap(({ aisle, lines }) =>
+      lines.flatMap((l, i) => (l.alreadyHave ? [clef(aisle, l, i)] : [])),
+    )
   const restants = total - possedes.length
 
   const basculer = (clef: string) =>
-    setPossedes((p) => (p.includes(clef) ? p.filter((x) => x !== clef) : [...p, clef]))
+    setCoches(
+      possedes.includes(clef) ? possedes.filter((x) => x !== clef) : [...possedes, clef],
+    )
 
   const enTexte = () =>
     groupes

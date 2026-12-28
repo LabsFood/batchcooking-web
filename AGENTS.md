@@ -46,6 +46,7 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 | Sessions régulières (client, `/espace-client/commandes/confirmer/[id]`) | `components/client/series/` ; `lib/api/series.ts` ; étape « rythme » de la réservation : `components/client/reservation/EtapeRythme.tsx`, `rythme-resa.ts`. Côté batch cooker : `components/chef/prestation/SessionReguliere.tsx` |
 | « Mes sessions » : 60 jours affichés, la recherche montre tout | `lib/sessions/recentes.ts` |
 | Code promo et carte cadeau à la réservation | `components/client/reservation/CodeEtCarte.tsx`, `codes-resa.ts`, `PrixRecap.tsx` ; tout vient de `POST /me/checkout/price` (`lib/api/codes.ts`) |
+| Liste de courses sans ce que le client a déjà | `lib/courses/partage.ts`, `components/shared/DejaLa.tsx` ; page de réservation : `components/client/commande/ListeCourses.tsx` |
 | Codes et cartes cadeaux (compte client), code du batch cooker | `components/client/codes/`, `components/chef/CodeParrainage.tsx` |
 | Achat d'une carte cadeau (public, `/carte-cadeau`) | `components/carte-cadeau/` |
 | Menu de la semaine et son assistant (client) | `components/client/ma-semaine/` + `assistant/` |

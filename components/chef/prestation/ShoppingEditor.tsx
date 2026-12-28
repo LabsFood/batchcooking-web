@@ -22,6 +22,8 @@ import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { listeEnTexte } from '@/lib/courses/export'
+import { dejaLa, enPartie, quantiteAAcheter, sansReponse } from '@/lib/courses/partage'
+import { DejaLa } from '@/components/shared/DejaLa'
 import { ShoppingListPdfButton } from '@/components/shared/ShoppingListPdfButton'
 import { estComplete, type LigneCourses, LigneOuverte } from './LigneCourses'
 
@@ -53,7 +55,17 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
   const modifie = brouillon !== null
 
   const changer = (i: number, patch: Partial<Row>) =>
-    setBrouillon(lignes.map((l, j) => (j === i ? { ...l, ...patch } : l)))
+    setBrouillon(
+      lignes.map((l, j) =>
+        j === i
+          ? {
+              ...l,
+              ...(('qty' in patch || 'unit' in patch || 'name' in patch) && sansReponse),
+              ...patch,
+            }
+          : l,
+      ),
+    )
 
   if (query.isPending) {
     return (
@@ -84,8 +96,12 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
      format que chez le client. Une ligne garde son rang dans le brouillon. */
   const ordre = aisles.map((a) => a.code)
   const rang = (aisle: string) => (ordre.indexOf(aisle) < 0 ? 99 : ordre.indexOf(aisle))
+  const chezLeClient = lignes.filter(dejaLa)
+  const nbAchats = lignes.filter((l) => !dejaLa(l) && !l.providedByChef).length
   const parRayon = lignes
     .map((l, i) => ({ l, i }))
+    // Ce que le client a déjà est à part, sous la liste.
+    .filter(({ l }) => !dejaLa(l))
     .sort((a, b) => rang(a.l.aisle) - rang(b.l.aisle))
   // Copier le texte (pour un SMS, une appli de courses) ou télécharger le PDF (06/12).
   const copier = () => {
@@ -147,8 +163,9 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
       )}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <p className="flex max-w-prose items-center gap-1 text-[13px] leading-relaxed text-ink-mid">
-          {lignes.length} produit{lignes.length > 1 ? 's' : ''}, d’après vos recettes et les
-          portions de chaque plat.
+          {chezLeClient.length > 0
+            ? `${nbAchats} produit${nbAchats > 1 ? 's' : ''} à acheter · ${chezLeClient.length} déjà chez le client.`
+            : `${lignes.length} produit${lignes.length > 1 ? 's' : ''}, d’après vos recettes et les portions de chaque plat.`}
           <InfoPopover label="Comment marche cette liste ?">
             Elle additionne les fiches de courses de vos plats. Vos corrections survivent aux
             recalculs : une ligne retirée reste retirée. « J’apporte » marque un produit que vous
@@ -203,6 +220,7 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
                     {(l.optional ||
                       (l.edited && !modifie) ||
                       !estComplete(l) ||
+                      enPartie(l) ||
                       (l.fromDishes?.length ?? 0) > 0) && (
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
                         {!estComplete(l) && (
@@ -213,11 +231,17 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
                           <span className="font-semibold text-amber-ink">Corrigé</span>
                         )}
                         {(l.fromDishes?.length ?? 0) > 0 && <span>{l.fromDishes!.join(' · ')}</span>}
+                        {enPartie(l) && (
+                          <span className="font-semibold text-mint-ink">
+                            Il en a {displayQuantity(l.haveQty ?? 0, l.unit)} sur{' '}
+                            {displayQuantity(l.qty, l.unit)}
+                          </span>
+                        )}
                       </span>
                     )}
                   </span>
                   <span className="shrink-0 text-sm tabular-nums text-ink-mid">
-                    {Number.isFinite(l.qty) ? displayQuantity(l.qty, l.unit) : '—'}
+                    {Number.isFinite(l.qty) ? displayQuantity(quantiteAAcheter(l), l.unit) : '—'}
                   </span>
                   <label className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-mid max-sm:order-last max-sm:w-full">
                     <input
@@ -243,6 +267,15 @@ export function ShoppingEditor({ missionId }: { missionId: string }) {
           ))}
         </ul>
       )}
+
+      <DejaLa
+        titre="Déjà chez le client, à ne pas acheter"
+        aide="Pourquoi ces produits sont-ils à part ?"
+        lignes={chezLeClient}
+      >
+        Le client a indiqué avoir ces produits en quantité suffisante : ne les achetez pas. S’il
+        change d’avis avant la version finale, ils reviennent dans la liste.
+      </DejaLa>
 
       <button
         type="button"

@@ -25,7 +25,6 @@ import { useToast } from '@/components/shared/Toaster'
 import {
   euros,
   useConfirmBookingCard,
-  useMissionShoppingList,
   useMyBooking,
   type Booking,
   type BookingPhoto,
@@ -38,6 +37,7 @@ import OptionalBadge from '@/components/shared/OptionalBadge'
 import GroceriesClient from '@/components/client/GroceriesClient'
 import { EnTeteCommande } from '@/components/client/commande/EnTeteCommande'
 import { EtMaintenant } from '@/components/client/commande/EtMaintenant'
+import { ListeCourses } from '@/components/client/commande/ListeCourses'
 import { TicketSession } from '@/components/client/commande/TicketSession'
 import { TitreCarte } from '@/components/client/commande/TitreCarte'
 import { PropositionChef } from '@/components/client/commande/PropositionChef'
@@ -124,7 +124,6 @@ export default function OrderDetailPage({
 
 function OrderDetail({ booking: b }: { booking: Booking }) {
   const toast = useToast()
-  const courses = useMissionShoppingList(b.id)
   const groceries = useGroceries(b.id, 'client')
   const [aAnnuler, setAAnnuler] = useState(false)
   const document = useBookingDocument()
@@ -229,9 +228,6 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
 
   const nomChef = b.chef?.displayName ?? 'Votre batch cooker'
 
-  const groupes = courses.data?.groups ?? []
-  // Les rayons en vigueur (l'API), dans l'ordre du magasin, à défaut la liste fixe.
-  const aisles = useAisles()
 
   return (
     <div className="space-y-6">
@@ -347,63 +343,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           {/* ── Les photos de la session ───────────────────────────────── */}
           {(b.photos?.length ?? 0) > 0 && <PhotosSession photos={b.photos!} />}
 
-          {/* ── Liste de courses ───────────────────────────────────────── */}
-          <div className={CARTE}>
-            <TitreCarte
-              Icon={ShoppingBasket}
-              extra={
-                <span className="whitespace-nowrap rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
-                  {b.shoppingByClient ? 'À votre charge' : 'Faites par le batch cooker'}
-                </span>
-              }
-            >
-              Liste de courses
-            </TitreCarte>
-
-            {courses.isPending ? (
-              <div className="space-y-2">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-9 animate-pulse rounded-xl bg-cream-soft" />
-                ))}
-              </div>
-            ) : groupes.length === 0 ? (
-              <p className="text-sm leading-relaxed text-ink-soft">
-                {b.shoppingByClient
-                  ? 'Pas encore de liste. Elle se calcule depuis les recettes de vos plats, une fois qu’ils sont choisis.'
-                  : 'Pas encore de liste. Votre batch cooker vous l’envoie à vérifier avant de faire les courses.'}
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {groupes.map((g, gi) => (
-                  <div key={g.aisle || gi}>
-                    {g.aisle && (
-                      <p className="mb-2 text-xs font-semibold text-ink-soft">
-                        {aisleLabel(g.aisle, aisles)}
-                      </p>
-                    )}
-                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {g.lines.map((l, li) => (
-                        <li
-                          key={`${l.name}-${li}`}
-                          className="flex items-center justify-between gap-2.5 rounded-[10px] bg-cream-soft px-3 py-[9px] text-[13px] font-medium"
-                        >
-                          <span className="min-w-0 text-navy">
-                            {l.name}
-                            {l.optional && <OptionalBadge />}
-                          </span>
-                          <span className="shrink-0 text-xs tabular-nums text-ink-soft">
-                            {l.qty > 0
-                              ? `${l.qty.toLocaleString('fr-FR')} ${l.unit}`.trim()
-                              : l.unit}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <ListeCourses booking={b} className={CARTE} />
 
           {/* ── Les courses payées à part (lot 6) ──────────────────────── */}
           {!b.shoppingByClient && (
