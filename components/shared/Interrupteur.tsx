@@ -23,7 +23,7 @@ export function Interrupteur({
       onClick={() => onChange(!on)}
       // La zone cliquable déborde du dessin (Fitts), le dessin reste discret.
       className={`hit relative inline-flex h-[22px] w-10 shrink-0 items-center rounded-full transition-colors duration-150 disabled:opacity-50 ${
-        on ? 'bg-mint-ink' : 'bg-[#C9D3DC]'
+        on ? 'bg-navy' : 'bg-[#C9D3DC]'
       }`}
     >
       <span

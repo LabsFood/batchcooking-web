@@ -56,7 +56,7 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 | Offres sur-mesure (batch cooker) | `components/chef/offres/` |
 | Reponse preparee (messagerie) | `components/messaging/ReponsePreparee.tsx` |
 | Site installable (invitation, nouvelle version) | `components/shared/installation/` + `lib/installation/` ; service worker `public/sw.js`, ecran hors connexion `public/hors-connexion/` |
-| Notifications du telephone (reglage par appareil) | `components/shared/notifications/` + `lib/notifications/telephone.ts` ; reception dans `public/sw.js`, envoi par l'API (`/me/push`) |
+| Notifications du telephone (par appareil, puis par sujet) | `components/shared/notifications/` + `lib/notifications/telephone.ts` ; reception dans `public/sw.js`, envoi par l'API (`/me/push`) |
 
 Cote batch cooker, un prix s'affiche toujours en TTC paye par le client ; le net encaisse
 vient dans le detail (HT, TVA, part Lab's Food). Un seul calcul : `apercuDuPrix`
