@@ -1,3 +1,32 @@
+## [1.15.0](https://github.com/LabsFood/batchcooking-web/compare/v1.14.0...v1.15.0) (2026-12-28)
+
+### Features
+
+* **app:** site installable, icône, hors connexion et invitation à installer ([#188](https://github.com/LabsFood/batchcooking-web/issues/188)) ([f756578](https://github.com/LabsFood/batchcooking-web/commit/f756578175281ee6bfe38b0b70ac62fd71550c7a))
+* **chef:** Mon palier, changement, pause et résiliation ([#179](https://github.com/LabsFood/batchcooking-web/issues/179)) ([4d92c5b](https://github.com/LabsFood/batchcooking-web/commit/4d92c5b44f0154de8b46d1169d58c7b2da34185e))
+* **codes:** codes promo, parrainage et cartes cadeaux ([#187](https://github.com/LabsFood/batchcooking-web/issues/187)) ([34cbbd1](https://github.com/LabsFood/batchcooking-web/commit/34cbbd19bdc7ba5e57305f2ccf09e01f199c6b07))
+* **menus:** menu de la semaine, Mon frigo et assistants Artemis ([#180](https://github.com/LabsFood/batchcooking-web/issues/180)) ([6cfaac7](https://github.com/LabsFood/batchcooking-web/commit/6cfaac7c29d6903e95d307776fd44b0544f2ae47))
+* **notifications:** choisir les sujets affichés sur le téléphone ([#190](https://github.com/LabsFood/batchcooking-web/issues/190)) ([2e9215a](https://github.com/LabsFood/batchcooking-web/commit/2e9215a8cd70ca1013abd686a103de262dd09f5b))
+* **notifications:** notifications sur le téléphone ([#189](https://github.com/LabsFood/batchcooking-web/issues/189)) ([b9a009a](https://github.com/LabsFood/batchcooking-web/commit/b9a009a9621a68c5787f7dc55951f79d710f872f))
+* **notifications:** relances et corrections du formulaire URSSAF ([c5ddc3b](https://github.com/LabsFood/batchcooking-web/commit/c5ddc3bb0fa4ccbfe2945828e43a35473732737c))
+* page de compte bloqué et candidature mise en attente ([005d1ae](https://github.com/LabsFood/batchcooking-web/commit/005d1ae5aac0a6c4e3e9abebd6f2fcda5a916de0))
+* **reservations:** sessions régulières et « Mes sessions » sur 60 jours ([e2eabbf](https://github.com/LabsFood/batchcooking-web/commit/e2eabbf1314e0b0c0931dd04589dfd6d3d1db0c1))
+* **villes:** pages « Nos villes » et « Plan du site » ([45497ee](https://github.com/LabsFood/batchcooking-web/commit/45497ee1f8d42375b58ec966e463aeff40a54ad0))
+
+### Bug Fixes
+
+* **allergenes:** plats de remplacement sûrs, listes complètes et allergènes inconnus ([2397ff6](https://github.com/LabsFood/batchcooking-web/commit/2397ff6fed4e411e4380e273011d937931c72e2e))
+* **courses:** retirer des achats ce que le client a déjà ([6c02644](https://github.com/LabsFood/batchcooking-web/commit/6c026449494c8d3a86c73c8328a95413307a99d5))
+* **messagerie:** conversation en plein écran sur téléphone ([#191](https://github.com/LabsFood/batchcooking-web/issues/191)) ([2385564](https://github.com/LabsFood/batchcooking-web/commit/23855643dee078de86c8d1c03b9755132ff38109))
+* **notifications:** titre et lien pour la version finale de la liste de courses ([5a65911](https://github.com/LabsFood/batchcooking-web/commit/5a659112f0db6cf14528a3cf59cf9bebd3e00c2d))
+* pages publiques allégées, réservation envoyée une seule fois, textes et données fictives ([ef40220](https://github.com/LabsFood/batchcooking-web/commit/ef40220d2465d5a9b4aaecaf48ded0dbf4dceab3))
+* **paiement:** sortie de la confirmation sans fin et textes justes sur l'argent ([28e690f](https://github.com/LabsFood/batchcooking-web/commit/28e690f0ec1e384eb569c67a8f301b856c7991df))
+* **push:** réabonner le téléphone quand les clés VAPID changent ([1de7048](https://github.com/LabsFood/batchcooking-web/commit/1de7048e6d853420d04e0c8e18028b86e6dcd010))
+* revue complète, points 49 à 59 ([61c216b](https://github.com/LabsFood/batchcooking-web/commit/61c216b63d3f40741192a63d712d492b7bf4d063))
+* **security:** corriger les failles de Next.js, Clerk et Node, protéger le relais PostHog ([#177](https://github.com/LabsFood/batchcooking-web/issues/177)) ([7fb780e](https://github.com/LabsFood/batchcooking-web/commit/7fb780ebc46e33a7d87bb46e8872a269fd2293ae))
+* **sessions:** carte refusée à la réservation, réessayer ou refaire la demande ([07b34d8](https://github.com/LabsFood/batchcooking-web/commit/07b34d8e9ea45eb63073bbf6987c145cce413ac1))
+* **site:** page Suggestions et adresses introuvables ([#181](https://github.com/LabsFood/batchcooking-web/issues/181)) ([cc821b9](https://github.com/LabsFood/batchcooking-web/commit/cc821b95dbec13b22338a9d48f7e18716757a990))
+
 ## [1.14.0](https://github.com/LabsFood/batchcooking-web/compare/v1.13.0...v1.14.0) (2026-12-19)
 
 ### Features
