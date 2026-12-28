@@ -58,7 +58,7 @@ export const CATALOGUE: StatutConnu[] = [
   { label: 'En litige', groupe: 'historique', toujours: true },
 ]
 
-export const montant = (m: Booking) => m.netCents ?? 0
+export const montant = (m: Booking) => m.amountTtc ?? m.priceCents
 
 export const textesCherches = (m: Booking) => [
   m.client?.name,

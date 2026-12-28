@@ -117,11 +117,6 @@ export default function Hero() {
                   preload
                   className="w-full h-full object-cover"
                 />
-                {/* <img
-                  src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=900&auto=format&fit=crop&q=80"
-                  alt="Chef cuisinier à domicile"
-                  className="w-full h-full object-cover"
-                /> */}
               </div>
 
               {/* Floating circle badge — top left */}

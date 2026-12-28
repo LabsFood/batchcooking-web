@@ -15,6 +15,7 @@
 import { useEffect, useRef } from 'react'
 import { useAuth } from '@clerk/nextjs'
 import { useQueryClient } from '@tanstack/react-query'
+import { tokenOrTimeout } from './client'
 import { useMeKey } from './keys'
 import { upsertMessage, useMessagingKeys, type Message } from './messaging'
 import { setMessagingSocketLive } from './socket-state'
@@ -109,7 +110,7 @@ export function useMessagingSocket(): void {
 
     async function connect() {
       // Jeton frais à chaque tentative : celui de Clerk ne vit qu'une minute.
-      const token = await getTokenRef.current().catch(() => null)
+      const token = await tokenOrTimeout(getTokenRef.current).catch(() => null)
       if (stopped) return
       if (!token) {
         scheduleRetry()

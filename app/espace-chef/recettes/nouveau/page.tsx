@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useRef } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import ChefPage from '@/components/chef/ChefPage'
 import DishForm from '@/components/chef/recipes/DishForm'
 import ImportButton from '@/components/chef/recipes/ImportButton'
@@ -19,7 +19,16 @@ import { track } from '@/lib/analytics'
  * enverra le même événement avec `mode: 'import'`. Des nombres seulement.
  */
 export default function NouveauPlatPage() {
+  return (
+    <Suspense fallback={null}>
+      <NouveauPlat />
+    </Suspense>
+  )
+}
+
+function NouveauPlat() {
   const router = useRouter()
+  const nom = useSearchParams().get('nom')?.slice(0, 160)
   const toast = useToast()
   const create = useCreateDish()
   const openedAt = useRef<number | null>(null)
@@ -52,6 +61,7 @@ export default function NouveauPlatPage() {
       <ImportButton card />
       <DishForm
         dish={null}
+        nom={nom}
         onSave={save}
         saving={create.isPending}
         error={create.error ? apiMessage(create.error) : null}

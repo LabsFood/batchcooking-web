@@ -36,6 +36,10 @@ export interface ClientProfile {
   favorites: string[]
   spiceLevel: number
   kitchenNotes: string | null
+  /** Ce que la cuisine a déjà : `oven`, `hob`, `microwave`, `blender`, `freezer`, `containers`. */
+  kitchenEquipment?: string[]
+  /** `null` : jamais répondu, à ne pas lire comme « rien ». */
+  kitchenEquipmentAt?: string | null
   /** Le foyer dimensionne les portions : 1 à 20 adultes, 0 à 20 enfants. */
   householdAdults?: number | null
   householdKids?: number | null
@@ -65,7 +69,7 @@ export interface ChefProfile {
   /** Toujours `false` à l'auto-inscription — seul un admin peut l'activer. */
   isActive: boolean
   isVerified: boolean
-  /** Fixé par un admin (`tier_1` d'office). Aucune facturation n'en dépend. */
+  /** `tier_1` d'office. Fixe la commission ; détail par `useChefSubscription`. */
   tier?: 'tier_1' | 'tier_2' | 'tier_3' | 'tier_4'
   /** Le nom du palier, réglé dans la console : sur `GET /me/profile`. */
   tierLabel?: string
@@ -141,6 +145,7 @@ export interface ClientProfilePatch {
   favorites?: string[]
   spiceLevel?: number
   kitchenNotes?: string
+  kitchenEquipment?: string[]
   /** `householdKids` côté API, pas `householdChildren` : l'orthographe compte. */
   householdAdults?: number
   householdKids?: number

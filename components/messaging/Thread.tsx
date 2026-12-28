@@ -18,10 +18,12 @@ import {
   type Conversation,
   type Message,
 } from '@/lib/api/messaging'
+import { useDraftReply } from '@/lib/api/chef-assistant'
 import { cn } from '@/lib/utils'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import Attachments from './Attachments'
 import Composer from './Composer'
+import { ActionsDuBrouillon, BrouillonDeReponse } from './ReponsePreparee'
 import {
   contextLine,
   dateTimeLabel,
@@ -60,15 +62,37 @@ export default function Thread({
   const [showCard, setShowCard] = useState(false)
 
   const scroller = useRef<HTMLDivElement | null>(null)
-  const lastId = messages[messages.length - 1]?.id
+  const dernier = messages[messages.length - 1]
+  const lastId = dernier?.id
   const firstId = messages[0]?.id
   const heightBefore = useRef(0)
+
+  // Au dernier message du client, Artemis prépare une réponse que le batch cooker relit.
+  const aRepondre =
+    conversation.viewerRole === 'chef' &&
+    conversation.type === 'chef_client' &&
+    conversation.writable &&
+    dernier?.senderRole === 'client'
+  const preparee = useDraftReply(conversation.id, lastId ?? null, aRepondre).data
+  /** Le message pour lequel il a choisi : reprendre le brouillon, ou écrire le sien. */
+  const [choix, setChoix] = useState<{ message: string; depart: string } | null>(null)
+  const choisi = choix && choix.message === lastId ? choix : null
+  const brouillon =
+    aRepondre && !choisi && preparee?.status === 'ready' && preparee.text ? preparee : null
+  const choisir = (depart: string) => lastId && setChoix({ message: lastId, depart })
+  const propose = !!brouillon
 
   // Nouveau message en bas (ou fil qui vient de charger) : on suit.
   useEffect(() => {
     const el = scroller.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [lastId])
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+    // Une réponse est proposée : le message auquel elle répond reste sous les yeux.
+    const question = propose ? el.querySelector(`[data-message="${lastId}"]`) : null
+    if (question) {
+      el.scrollTop += question.getBoundingClientRect().top - el.getBoundingClientRect().top - 8
+    }
+  }, [lastId, propose])
 
   // Page plus ancienne ajoutée en haut : on garde sous les yeux ce qu'on lisait.
   useLayoutEffect(() => {
@@ -90,9 +114,11 @@ export default function Thread({
   const showcase = !isSupport ? (counterpart.showcasePath ?? null) : null
 
   return (
-    <section className="flex h-[72vh] min-h-[520px] flex-col rounded-2xl border border-[rgba(31,42,55,0.06)] bg-paper p-5 lg:p-6">
+    // Sur téléphone, la conversation prend tout l'écran au-dessus de la barre basse (3,5 rem
+    // et son filet) : seuls les messages défilent, l'en-tête et la saisie restent en place.
+    <section className="flex flex-col bg-paper max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] max-lg:top-[var(--lf-dev-banner)] max-lg:z-30 max-lg:px-4 max-lg:pb-3 max-lg:pt-[calc(0.75rem+env(safe-area-inset-top))] lg:h-[72vh] lg:min-h-[520px] lg:rounded-2xl lg:border lg:border-[rgba(31,42,55,0.06)] lg:p-6">
       {/* En-tête */}
-      <header className="border-b border-[rgba(31,42,55,0.08)] pb-4">
+      <header className="border-b border-[rgba(31,42,55,0.08)] pb-3 lg:pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -180,7 +206,7 @@ export default function Thread({
                   : '')
               }
             />
-            <Row label="Allergies" value={clientCard.allergies.join(', ') || 'Aucune'} />
+            <Row label="Allergies" value={clientCard.allergies.join(', ') || 'Aucune déclarée'} />
             <Row
               label="Régimes"
               value={clientCard.dietaryPreferences.join(', ') || 'Aucun'}
@@ -198,7 +224,7 @@ export default function Thread({
       </header>
 
       {/* Messages */}
-      <div ref={scroller} className="flex-1 space-y-4 overflow-y-auto py-4">
+      <div ref={scroller} className="flex-1 space-y-4 overflow-y-auto overscroll-contain py-4">
         {messagesQuery.hasNextPage && (
           <div className="text-center">
             <button
@@ -247,15 +273,26 @@ export default function Thread({
             ))}
           </div>
         ))}
+        {brouillon && <BrouillonDeReponse reponse={brouillon} />}
       </div>
 
       {/* Saisie */}
-      {conversation.writable ? (
+      {brouillon ? (
+        <ActionsDuBrouillon
+          key={lastId}
+          conversation={conversation}
+          texte={brouillon.text!}
+          onModifier={() => choisir(brouillon.text!)}
+          onEcrire={() => choisir('')}
+        />
+      ) : conversation.writable ? (
         <Composer
-          key={conversation.id}
+          key={`${conversation.id}${choisi?.depart ? `:${choisi.message}` : ''}`}
           conversation={conversation}
           placeholder={placeholder}
           canned={canned}
+          depart={choisi?.depart}
+          onEcrire={() => aRepondre && !choisi && choisir('')}
         />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(31,42,55,0.08)] pt-4">
@@ -315,7 +352,10 @@ function Bubble({ message, conversation }: { message: Message; conversation: Con
   const fromTeam = message.senderRole === 'support' && conversation.type === 'chef_client'
 
   return (
-    <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+    <div
+      data-message={message.id}
+      className={cn('flex', mine ? 'justify-end' : 'justify-start')}
+    >
       <div className={cn('max-w-[80%]', message.pending && 'opacity-60')}>
         {fromTeam && (
           <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-amber-ink">

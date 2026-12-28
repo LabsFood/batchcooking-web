@@ -40,6 +40,12 @@ function entete(b: Booking): { titre: string; texte?: string; ton: Ton } {
   const etat = b.request?.state
 
   if (b.status === 'cancelled') {
+    if (b.request?.neverSent)
+      return {
+        titre: 'Demande non envoyée',
+        texte: 'Votre carte n’a pas été enregistrée. Rien n’a été prélevé.',
+        ton: 'stop',
+      }
     if (etat === 'refused')
       return { titre: 'Demande refusée', texte: 'Rien n’a été prélevé.', ton: 'stop' }
     if (etat === 'expired')
@@ -51,6 +57,16 @@ function entete(b: Booking): { titre: string; texte?: string; ton: Ton } {
     return { titre: 'Demande refusée', texte: 'Rien n’a été prélevé.', ton: 'stop' }
   if (etat === 'expired')
     return { titre: 'Demande sans réponse', texte: 'Rien n’a été prélevé.', ton: 'stop' }
+  const refus = b.request?.cardFailure
+  if (etat === 'awaiting_card' && refus)
+    return {
+      titre:
+        refus.reason === 'authentication'
+          ? 'Votre banque n’a pas validé la carte'
+          : 'Votre banque a refusé la carte',
+      texte: `${capitale(chef)} n’a pas encore reçu votre demande. Rien n’a été prélevé.`,
+      ton: 'attente',
+    }
   if (etat === 'awaiting_card')
     return {
       titre: 'Encore une étape',

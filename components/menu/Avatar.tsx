@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { UtensilsCrossed } from 'lucide-react'
-import type { WeekCard, WeekDish } from '@/lib/api/menus'
+import type { WeekCard } from '@/lib/api/menus'
 
 /* ── Carte d'un batch cooker ───────────────────────────────────────────────── */
 
@@ -14,6 +14,8 @@ export function Avatar({ card, className }: { card: WeekCard; className: string 
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        loading="lazy"
+        decoding="async"
         src={card.chef.avatarUrl}
         alt=""
         onError={() => setCasse(true)}
@@ -39,13 +41,21 @@ export function Avatar({ card, className }: { card: WeekCard; className: string 
   )
 }
 
-export function DishThumb({ dish, className }: { dish: WeekDish; className: string }) {
+export function DishThumb({
+  dish,
+  className,
+}: {
+  dish: { imageUrl: string | null }
+  className: string
+}) {
   // Même repli que l'avatar : pas de case vide quand la photo ne répond pas.
   const [casse, setCasse] = useState(false)
   if (dish.imageUrl && !casse) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        loading="lazy"
+        decoding="async"
         src={dish.imageUrl}
         alt=""
         onError={() => setCasse(true)}

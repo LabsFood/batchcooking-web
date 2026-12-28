@@ -11,7 +11,10 @@ import DashboardSidebar from '@/components/dashboard/DashboardSidebar'
 import { EspaceMain } from '@/components/espace/EspaceShell'
 import DashboardTopbar from '@/components/dashboard/DashboardTopbar'
 import ClientSignals from '@/components/dashboard/ClientSignals'
+import NouvelleVersion from '@/components/shared/installation/NouvelleVersion'
+import NotificationsAJour from '@/components/shared/notifications/NotificationsAJour'
 import DashboardMobileNav from '@/components/dashboard/DashboardMobileNav'
+import CompteBloque, { estCompteBloque } from '@/components/shared/CompteBloque'
 import LabsLoader from '@/components/shared/LabsLoader'
 import { useTooLong } from '@/lib/use-too-long'
 import MessagingRealtime from '@/components/messaging/MessagingRealtime'
@@ -51,6 +54,8 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
   const attente = !isReady || !isAuthenticated || me.isPending
   const tropLong = useTooLong(attente, 12_000)
 
+  if (isAuthenticated && estCompteBloque(me.error)) return <CompteBloque signOut={signOut} />
+
   if (attente && !tropLong) {
     return <LabsLoader fullscreen label="On allume les feux…" />
   }
@@ -66,9 +71,13 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
     )
   }
 
+  // Une relecture de `/me` en arrière-plan qui échoue (réseau, 503) ne remplace pas
+  // l'écran : le rôle est connu, et la saisie en cours serait perdue.
+  const sessionPerdue = me.error instanceof ApiError && me.error.status === 401
+
   // Erreur API (401 token rejeté, 503, réseau…) : état terminal, pas de
   // redirection. Sortie = se déconnecter.
-  if (me.isError) {
+  if (me.isLoadingError || sessionPerdue) {
     const code = me.error instanceof ApiError ? me.error.status : null
     const expiree = code === 401
     const injoignable = code === 0
@@ -128,6 +137,8 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
           <EspaceMain>{children}</EspaceMain>
         </div>
         <DashboardMobileNav />
+        <NouvelleVersion />
+        <NotificationsAJour />
       </div>
     </ClientSignals>
   )

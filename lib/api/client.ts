@@ -113,6 +113,44 @@ function safeJson(text: string): unknown {
 }
 
 /**
+ * Le jeton de session, sans attendre indéfiniment.
+ *
+ * `getToken()` attend Clerk, qui peut ne jamais répondre (script bloqué, jeton figé
+ * après un long sommeil de l'onglet). L'appel ne partait alors jamais : ni requête ni
+ * erreur, le chargement restait seul. Passé ce délai, l'écran dit quoi faire.
+ */
+const TOKEN_TIMEOUT_MS = 10_000
+const SESSION_LENTE = 'SESSION_TIMEOUT'
+
+/** Le jeton n'est pas venu : réessayer seul ferait attendre trente secondes de plus. */
+export const sessionLente = (error: unknown) =>
+  error instanceof ApiError && (error.body as { code?: string } | null)?.code === SESSION_LENTE
+
+export async function tokenOrTimeout(
+  getToken: () => Promise<string | null>,
+): Promise<string | null> {
+  let minuterie: ReturnType<typeof setTimeout> | undefined
+  const expire = new Promise<never>((_, reject) => {
+    minuterie = setTimeout(
+      () =>
+        reject(
+          new ApiError(
+            0,
+            'Votre connexion n’a pas pu être vérifiée à temps. Rechargez la page, puis réessayez.',
+            { code: SESSION_LENTE },
+          ),
+        ),
+      TOKEN_TIMEOUT_MS,
+    )
+  })
+  try {
+    return await Promise.race([getToken(), expire])
+  } finally {
+    clearTimeout(minuterie)
+  }
+}
+
+/**
  * Retourne un `fetcher` lié au token de session Clerk courant, à utiliser dans
  * les `queryFn` / `mutationFn` de react-query.
  *
@@ -128,10 +166,29 @@ export function useApiFetch() {
       path: string,
       options: Omit<ApiFetchOptions, 'token'> = {},
     ): Promise<T> => {
-      const token = await getToken()
+      const token = await tokenOrTimeout(getToken)
       return apiFetch<T>(path, { ...options, token })
     },
     [getToken],
+  )
+}
+
+/**
+ * Comme `useApiFetch`, pour les lectures publiques (menus, vitrines, référentiels) : elles
+ * partent tout de suite, sans attendre Clerk. Une page publique s'affiche donc même s'il
+ * ne répond pas. Connecté, le jeton part quand même : l'API compte alors par compte, pas
+ * par adresse IP.
+ */
+export function usePublicFetch() {
+  const { isLoaded, isSignedIn, getToken } = useAuth()
+  const connecte = isLoaded && isSignedIn
+
+  return useCallback(
+    async <T>(path: string, options: Omit<ApiFetchOptions, 'token'> = {}): Promise<T> => {
+      const token = connecte ? await tokenOrTimeout(getToken).catch(() => null) : null
+      return apiFetch<T>(path, { ...options, token })
+    },
+    [connecte, getToken],
   )
 }
 
@@ -144,7 +201,7 @@ export function useApiBlob() {
   return useCallback(
     async (path: string): Promise<Blob> => {
       if (!BASE_URL) throw new ApiError(0, texteStatut(503))
-      const token = await getToken()
+      const token = await tokenOrTimeout(getToken)
       let res: Response
       try {
         res = await fetch(`${BASE_URL}${path}`, {

@@ -108,7 +108,7 @@ export default function VitrineClient({
       </section>
 
       <section className="container-xl">
-        {fiche.isError && !card ? (
+        {fiche.isLoadingError && !card ? (
           <p className="py-16 text-center text-ink-mid">
             Cette vitrine ne se charge pas pour l’instant.{' '}
             <button type="button" onClick={() => fiche.refetch()} className="font-semibold text-navy underline">

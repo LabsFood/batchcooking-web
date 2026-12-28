@@ -37,7 +37,7 @@ export default function GoogleReviews() {
         if (!e.isIntersecting) return
         obs.disconnect()
         fetch('/api/avis-google', { signal: ctrl.signal })
-          .then((r) => (r.ok ? (r.json() as Promise<FicheGoogle>) : null))
+          .then((r) => (r.status === 200 ? (r.json() as Promise<FicheGoogle>) : null))
           .then((f) => f && f.avis.length > 0 && setFiche(f))
           .catch(() => {})
       },

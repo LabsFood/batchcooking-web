@@ -24,6 +24,7 @@ import {
 import { apiMessage } from '@/lib/api/messages'
 import { BarreSelection, type Bilan, BilanRefus, ToutChoisir } from './BarreSelection'
 import { Empty, Failure, TabSkeleton } from './Etats'
+import { IdeeEtCarnet } from './IdeeEtCarnet'
 import { VUES } from './constantes'
 import { DishCard, DishRow } from './DishCards'
 
@@ -66,7 +67,7 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   }, [nChoisis, confirmer, groupe])
 
   if (query.isPending) return <TabSkeleton layout="plats" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="vos plats" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="vos plats" />
 
   const tous = query.data ?? []
   const dishes = tous.filter((d) => d.status !== 'archived')
@@ -212,6 +213,7 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
 
   return (
     <section>
+      <IdeeEtCarnet peuDePlats={dishes.length < 5} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-mid">
           {dishes.length === 0

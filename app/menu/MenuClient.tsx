@@ -6,7 +6,7 @@ import ReserveButton from '@/components/shared/ReserveButton'
 import EquipmentSection from '@/components/shared/EquipmentSection'
 import {
   MenuCard,
-  MenuDialog,
+  MenuDialogDiffere,
   MenuFilterButton,
   MenuFilterDrawer,
   MenuFilterToolbar,
@@ -21,6 +21,7 @@ import { ReserverAction } from '@/components/menu/ReserverAction'
 import { vitrinePath } from '@/lib/villes'
 import { useRouter } from 'next/navigation'
 import { useHydrated } from '@/lib/use-hydrated'
+import { dayKey } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes des batch cookers.
@@ -66,7 +67,7 @@ export default function MenuClient() {
   const periode =
     filters.mode === 'mois'
       ? moisLabel(filters.mois).replace(/^./, (c) => c.toUpperCase())
-      : `Semaine ${weekLabel({ start: debut.toISOString(), end: fin.toISOString() })}`
+      : `Semaine ${weekLabel({ start: dayKey(debut), end: dayKey(fin) })}`
 
   return (
     <div className="page-transition min-h-screen bg-cream pt-24">
@@ -168,7 +169,7 @@ export default function MenuClient() {
 
               {filters.isPending ? (
                 <MenusLoading />
-              ) : filters.isError ? (
+              ) : filters.isLoadingError ? (
                 <MenusError onRetry={filters.refetch} />
               ) : menus.length === 0 ? (
                 <NoMenus onReset={filters.reset} filtered={filters.active} filters={filters} />
@@ -224,7 +225,7 @@ export default function MenuClient() {
 
       <MenuFilterDrawer filters={filters} open={tiroir} onOpenChange={setTiroir} />
 
-      <MenuDialog
+      <MenuDialogDiffere
         menu={open}
         onClose={() => setOpen(null)}
         dietLabel={dietLabel}

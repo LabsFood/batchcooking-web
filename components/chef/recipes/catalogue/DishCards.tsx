@@ -33,6 +33,7 @@ import {
 import { ApiError } from '@/lib/api/client'
 import { apiMessage } from '@/lib/api/messages'
 import { STATUS_STYLE } from './constantes'
+import { PastillesAllergenes } from './PastillesAllergenes'
 
 /* Les gestes d'un plat, les mêmes en carte et en ligne : mêmes messages, même
    confirmation avant de supprimer. */
@@ -219,7 +220,7 @@ export function DishCard({
         >
           {dish.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <ImageIcon className="h-5 w-5 text-ink-soft" aria-hidden />
           )}
@@ -289,17 +290,11 @@ export function DishCard({
                 {d}
               </span>
             ))}
-            {dish.allergensNone ? (
-              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs text-navy">
-                Sans allergène
-              </span>
-            ) : (
-              dish.allergens.slice(0, 3).map((a) => (
-                <span key={a} className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">
-                  {refLabel(allergens, a)}
-                </span>
-              ))
-            )}
+            <PastillesAllergenes
+              dish={dish}
+              libelles={allergens}
+              confirmes={!!dish.allergensVerifiedAt}
+            />
           </div>
         </div>
       </div>
@@ -405,7 +400,7 @@ export function DishRow({ dish, choisi, onChoisir, onRefus }: { dish: Dish } & S
       <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-cream-soft">
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
+          <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <ImageIcon className="h-4 w-4 text-ink-soft" aria-hidden />
         )}

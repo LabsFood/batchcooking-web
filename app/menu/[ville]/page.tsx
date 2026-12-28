@@ -4,7 +4,7 @@ import VilleClient from './VilleClient'
 import JsonLd from '@/components/seo/JsonLd'
 import { breadcrumb, villeGraph } from '@/lib/structured-data'
 import { VILLES } from '@/lib/villes'
-import { villeDuSlug } from '@/lib/villes.server'
+import { autourDeLaVille, villeDuSlug } from '@/lib/villes.server'
 
 /* Les trois zones sont construites au build ; une ville hors zone se rend à
    la demande, et seulement si un batch cooker y vit (sinon 404). */
@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
 export default async function VillePage({ params }: { params: Promise<{ ville: string }> }) {
   const ville = await villeDuSlug((await params).ville)
   if (!ville) notFound()
+  const { batchCookers, ailleurs } = await autourDeLaVille(ville.slug)
   return (
     <>
       <JsonLd
@@ -37,7 +38,7 @@ export default async function VillePage({ params }: { params: Promise<{ ville: s
         ])}
       />
       <JsonLd data={villeGraph(ville)} />
-      <VilleClient ville={ville} />
+      <VilleClient ville={ville} batchCookers={batchCookers} ailleurs={ailleurs} />
     </>
   )
 }

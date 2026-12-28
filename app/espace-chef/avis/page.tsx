@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
+import { DitesParVosClients } from '@/components/chef/avis/DitesParVosClients'
 import { ReviewItem } from '@/components/reviews/ReviewItem'
 import { ReviewsControlTip } from '@/components/reviews/ReviewsControlTip'
 import { Stars } from '@/components/reviews/Stars'
@@ -35,7 +36,7 @@ export default function ChefReviewsPage() {
           <SkeletonCard className="h-32" />
           <SkeletonCard className="h-48" />
         </SkeletonGroup>
-      ) : reviews.isError ? (
+      ) : reviews.isLoadingError ? (
         <Card>
           <Empty text={apiMessage(reviews.error, 'Vos avis n’ont pas pu être chargés.')} />
         </Card>
@@ -46,6 +47,7 @@ export default function ChefReviewsPage() {
       ) : (
         <div className="space-y-5">
           <Summary summary={reviews.data.summary} />
+          {page === 1 && <DitesParVosClients />}
           <Card>
             {reviews.data.data.map((review) => (
               <ReceivedItem key={review.id} review={review} />

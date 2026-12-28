@@ -83,7 +83,7 @@ export default function MesVersions() {
       <Card title={`Ma liste${mine.data ? ` (${mine.data.length})` : ""}`}>
         {mine.isPending && approved ? (
           <Skeleton className="h-24 rounded-xl"/>
-        ) : mine.isError ? (
+        ) : mine.isLoadingError ? (
           <p role="alert" className="text-sm text-red-700">
             {messageOf(mine.error)}
           </p>

@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import CookieBanner from '@/components/shared/CookieBanner'
-import PromoBlackFriday from '@/components/shared/PromoBlackFriday'
+import PromoSiBesoin from '@/components/shared/PromoSiBesoin'
 
 /* Espaces connectés et parcours d'inscription : ils portent leur propre
    chrome (sidebar / topbar), la navbar et le footer publics n'y ont pas leur
@@ -25,7 +25,7 @@ export default function PublicChrome({ children }: { children: ReactNode }) {
       <CookieBanner />
       {/* Elle lit `?promo=1` : une page statique veut une limite de Suspense. */}
       <Suspense fallback={null}>
-        <PromoBlackFriday />
+        <PromoSiBesoin />
       </Suspense>
     </>
   )

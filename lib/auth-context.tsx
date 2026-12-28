@@ -3,7 +3,9 @@
 import { useCallback, useMemo } from 'react'
 import { useClerk, useUser } from '@clerk/nextjs'
 import { useMe } from './api/me'
+import { useApiFetch } from './api/client'
 import type { Role } from './api/types'
+import { retirerCeTelephone } from './notifications/telephone'
 
 /** Libellés des rôles applicatifs, affichés dans les dashboards. */
 export const ROLE_LABEL: Record<Role, string> = {
@@ -45,9 +47,14 @@ export function useAuth(): AuthValue {
   const me = useMe()
   const role = me.data?.role ?? null
 
+  const apiFetch = useApiFetch()
   const signOut = useCallback(() => {
-    void clerk.signOut({ redirectUrl: '/' })
-  }, [clerk])
+    // Avant la déconnexion, tant que l'API nous reconnaît ; deux secondes au plus.
+    void Promise.race([
+      retirerCeTelephone(apiFetch).catch(() => undefined),
+      new Promise((fin) => setTimeout(fin, 2000)),
+    ]).then(() => clerk.signOut({ redirectUrl: '/' }))
+  }, [clerk, apiFetch])
 
   return useMemo<AuthValue>(() => {
     const email = user?.primaryEmailAddress?.emailAddress ?? ''

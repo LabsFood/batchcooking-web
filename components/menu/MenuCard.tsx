@@ -14,6 +14,7 @@ import Link from 'next/link'
 import ReserveButton from '@/components/shared/ReserveButton'
 import { Avatar, DishThumb } from './Avatar'
 import { TRACES_DIETS, TRACES_NOTE } from './regimes'
+import { aParis } from '@/lib/time'
 
 /** Vrai dès que l'élément est entré une fois dans l'écran. */
 function useVu<T extends Element>() {
@@ -98,7 +99,7 @@ function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
   const offres = fiche.data?.serviceOffers ?? []
 
   // Sans formule, ou si la fiche ne répond pas : le pied de carte dit déjà le tarif.
-  if (fiche.isError || (fiche.isSuccess && offres.length === 0)) return null
+  if (fiche.isLoadingError || (fiche.isSuccess && offres.length === 0)) return null
 
   return (
     <div className="mt-4 px-5">
@@ -149,7 +150,7 @@ function Formules({ chefId, vu }: { chefId: string; vu: boolean }) {
   )
 }
 
-/** `AAAA-MM-JJ` d'une date, dans le fuseau du visiteur. */
+/** `AAAA-MM-JJ` d'une date, telle que l'affiche le calendrier. */
 const cleJour = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
@@ -171,7 +172,7 @@ const cleJour = (d: Date) =>
 function JoursLibres({ chefId, semaine, vu }: { chefId: string; semaine: string; vu: boolean }) {
   // Une seule lecture de l'heure, au montage : le rendu reste pur.
   const [aujourdhui] = useState(() => {
-    const d = new Date()
+    const d = aParis()
     d.setHours(0, 0, 0, 0)
     return d
   })
@@ -192,7 +193,7 @@ function JoursLibres({ chefId, semaine, vu }: { chefId: string; semaine: string;
     to: cleJour(finExclue),
   })
 
-  if (ecoulee || dispos.isError) return null
+  if (ecoulee || dispos.isLoadingError) return null
   if (dispos.isSuccess && !dispos.data.scheduled) return null
 
   const libres = new Set((dispos.data?.slots ?? []).map((iso) => cleJour(new Date(iso))))
@@ -314,6 +315,8 @@ export function MenuCard({
       {menu.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          loading="lazy"
+          decoding="async"
           src={menu.imageUrl}
           alt=""
           className="aspect-[3/1] w-full object-cover"

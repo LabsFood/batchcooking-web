@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/messaging'
 import { fileSize } from './format'
 import { track } from '@/lib/analytics'
+import { cn } from '@/lib/utils'
 
 interface PendingFile {
   /** Identifiant local, le temps du dépôt. */
@@ -31,12 +32,18 @@ export default function Composer({
   conversation,
   placeholder,
   canned = [],
+  depart = '',
+  onEcrire,
 }: {
   conversation: Conversation
   placeholder: string
   canned?: string[]
+  /** Un texte à reprendre : la réponse préparée que le batch cooker veut modifier. */
+  depart?: string
+  /** Dès qu'on écrit : plus question de proposer un brouillon par-dessus. */
+  onEcrire?: () => void
 }) {
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(depart)
   const [files, setFiles] = useState<PendingFile[]>([])
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement | null>(null)
@@ -160,14 +167,21 @@ export default function Composer({
           type="button"
           aria-label="Joindre un fichier"
           disabled={files.length >= MAX_ATTACHMENTS}
-          onClick={() => fileInput.current?.click()}
+          onClick={() => {
+            onEcrire?.()
+            fileInput.current?.click()
+          }}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream-soft text-ink-soft hover:text-navy disabled:opacity-50"
         >
           <Paperclip className="h-4 w-4" />
         </button>
         <textarea
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            onEcrire?.()
+          }}
+          autoFocus={!!depart}
           onKeyDown={(e) => {
             // Entrée envoie, Maj+Entrée va à la ligne.
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -175,11 +189,14 @@ export default function Composer({
               submit()
             }
           }}
-          rows={1}
+          rows={depart ? 7 : 1}
           maxLength={MAX_BODY_LENGTH}
           placeholder={placeholder}
           aria-label="Votre message"
-          className="max-h-32 min-h-[40px] flex-1 resize-none rounded-2xl bg-cream-soft px-4 py-2.5 text-sm outline-none transition focus:bg-paper focus:ring-2 focus:ring-amber/50"
+          className={cn(
+            'min-h-[40px] flex-1 resize-none rounded-2xl bg-cream-soft px-4 py-2.5 text-sm outline-none transition focus:bg-paper focus:ring-2 focus:ring-amber/50',
+            depart ? 'max-h-56' : 'max-h-32',
+          )}
         />
         <button
           type="submit"
@@ -203,7 +220,10 @@ export default function Composer({
             <button
               type="button"
               key={text}
-              onClick={() => setDraft(text)}
+              onClick={() => {
+                setDraft(text)
+                onEcrire?.()
+              }}
               className="rounded-full bg-cream-soft px-2.5 py-1 text-xs text-ink-mid transition-colors hover:bg-amber-soft hover:text-amber-ink"
             >
               {text}

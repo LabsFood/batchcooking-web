@@ -104,7 +104,7 @@ export default function MessagingView({
     return <MessagingSkeleton />
   }
 
-  if (conversations.isError) {
+  if (conversations.isLoadingError) {
     return (
       <div role="alert" className="rounded-2xl bg-paper p-8 text-center">
         <p className="text-sm text-ink-mid">La messagerie n&apos;a pas pu être chargée.</p>

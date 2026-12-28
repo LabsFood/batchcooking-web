@@ -232,6 +232,15 @@ export interface MenuDish {
   readiness?: Readiness;
 }
 
+/**
+ * Un plat d'un menu proposé par Lab's Food : `/me/suggestions` et `/me/offers`
+ * n'envoient ni son statut ni l'état de sa recette, qui n'ont de sens que chez un chef.
+ */
+export type SuggestedMenuDish = Omit<
+  MenuDish,
+  "status" | "recipeComplete" | "readiness"
+>;
+
 export interface Menu {
   id: string;
   title: string;
@@ -841,7 +850,7 @@ export interface Suggestions {
     pitch: string | null;
     period: string;
     updatedAt: string;
-    dishes: MenuDish[];
+    dishes: SuggestedMenuDish[];
     adoptedCopyId: string | null;
   }[];
 }

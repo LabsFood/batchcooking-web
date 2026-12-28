@@ -5,7 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useDiets, useRegions } from '@/lib/api/referentials'
 import { type MenuFilters, nbFiltres } from './etat'
-import { PeriodeCalendrier } from './PeriodeCalendrier'
+import { PeriodeCalendrier } from './PeriodeDifferee'
 import { CASE, LIGNE_CASE } from './styles'
 
 function FilterGroup({ title, children }: { title: string; children: ReactNode }) {

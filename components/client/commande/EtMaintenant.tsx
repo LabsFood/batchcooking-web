@@ -12,7 +12,7 @@ import {
   type Booking,
 } from '@/lib/api/bookings'
 import { cn } from '@/lib/utils'
-import { estArretee, etapesSession, type Etape } from './suite'
+import { estArretee, etapesSession, refaireHref, type Etape } from './suite'
 
 /**
  * « Et maintenant ? » (piste B, MajorD, 06/12) : la suite de la session en
@@ -27,6 +27,8 @@ export function EtMaintenant({ booking: b }: { booking: Booking }) {
   const ics = useBookingIcs()
   const carte = useStartBookingCard()
   const arretee = estArretee(b)
+  const nonEnvoyee = b.status === 'cancelled' && !!b.request?.neverSent
+  const refaire = nonEnvoyee ? refaireHref(b) : null
   const etapes = arretee ? [] : etapesSession(b)
   const enCours = etapes.some((e) => e.etat === 'encours')
   const chef = b.chef?.displayName ?? null
@@ -38,7 +40,20 @@ export function EtMaintenant({ booking: b }: { booking: Booking }) {
         {enCours ? 'Et maintenant ?' : 'Le suivi de la session'}
       </h2>
 
-      {arretee ? (
+      {nonEnvoyee ? (
+        <>
+          <p className="mt-3 text-sm leading-relaxed text-ink-mid">
+            {chef ?? 'Votre batch cooker'} n’a pas reçu cette demande et le créneau a été libéré.
+            {refaire && ' Vous pouvez la refaire avec le même batch cooker et les mêmes plats.'}
+          </p>
+          {refaire && (
+            <Link href={refaire} className="btn btn-amber mt-3">
+              Refaire ma demande
+              <ArrowRight className="icon-arrow h-4 w-4" aria-hidden />
+            </Link>
+          )}
+        </>
+      ) : arretee ? (
         <p className="mt-3 text-sm leading-relaxed text-[var(--bad-ink)]">
           {b.status === 'disputed'
             ? 'Cette session fait l’objet d’un litige. Notre équipe vous répond par la messagerie.'
@@ -82,7 +97,7 @@ export function EtMaintenant({ booking: b }: { booking: Booking }) {
                     disabled={carte.isPending}
                     className="btn btn-amber mt-3"
                   >
-                    {carte.isPending ? 'Ouverture…' : 'Enregistrer ma carte'}
+                    {carte.isPending ? 'Ouverture…' : (e.bouton ?? 'Enregistrer ma carte')}
                     <ArrowRight className="icon-arrow h-4 w-4" aria-hidden />
                   </button>
                 )}

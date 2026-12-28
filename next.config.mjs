@@ -10,7 +10,23 @@ if (process.env.NEXT_PUBLIC_API_URL?.startsWith('/')) {
   )
 }
 
+// Sur toutes les réponses. Pas de CSP sur les scripts : Clerk, Stripe, PostHog et Google
+// en chargent d'autres domaines, il faudrait d'abord la passer en « report-only ».
+const SECURITY_HEADERS = [
+  // Le site ne s'affiche dans le cadre d'aucun autre site (détournement de clic).
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // Ce domaine seulement : les autres sous-domaines de labsfood.fr n'en dépendent pas.
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+]
+
 const nextConfig = {
+  // Version livrée, figée au build : le service worker s'en sert pour vider ses caches.
+  env: {
+    NEXT_PUBLIC_VERSION_SITE: (process.env.RAILWAY_GIT_COMMIT_SHA ?? Date.now().toString(36)).slice(0, 12),
+  },
   // 'standalone' sert a construire l'image Docker (Coolify).
   // Sur Vercel il casse le file tracing : onBuildComplete cherche
   // .next/next-server.js.nft.json, absent en mode standalone.
@@ -18,23 +34,26 @@ const nextConfig = {
   output: process.env.VERCEL ? undefined : 'standalone',
   // Les chemins de l'API PostHog finissent par « / » : pas de redirection.
   skipTrailingSlashRedirect: true,
-  async rewrites() {
-    const rules = [
-      // PostHog (UE) relaye same-origin : les bloqueurs de pub laissent passer.
-      // Tout passe par eu.i.posthog.com : eu-assets est derrière Cloudflare (erreur 1000 depuis un site Cloudflare).
-      { source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*' },
+  poweredByHeader: false,
+  async headers() {
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      // Ni le navigateur ni Cloudflare ne gardent le service worker.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ]
-    // Plus de relais /lf-api : le navigateur appelle l'API en direct
-    // (NEXT_PUBLIC_API_URL). Le CORS du backend annonce GET, HEAD, POST, PUT,
-    // PATCH et DELETE depuis le 03/10, et le relais bloquait en prod.
-    return rules
   },
+  // Aucun relais ici. PostHog (/ingest) est dans proxy.ts, qui en retire les
+  // cookies. Plus de /lf-api : le navigateur appelle l'API en direct
+  // (NEXT_PUBLIC_API_URL). Le CORS du backend annonce GET, HEAD, POST, PUT,
+  // PATCH et DELETE depuis le 03/10, et le relais bloquait en prod.
   images: {
+    // Les photos de `components/home/Concept.tsx`, et rien d'autre : un domaine entier
+    // laisserait n'importe qui faire redimensionner ses images par notre serveur.
     remotePatterns: [
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'plus.unsplash.com' },
-      { protocol: 'https', hostname: 'randomuser.me' },
-    ],
+      '/photo-1547592180-85f173990554',
+      '/photo-1490474418585-ba9bad8fd0ea',
+      '/photo-1466637574441-749b8f19452f',
+    ].map((pathname) => ({ protocol: 'https', hostname: 'images.unsplash.com', pathname })),
   },
 }
 

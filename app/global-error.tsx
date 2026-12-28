@@ -29,7 +29,7 @@ export default function GlobalError({
             Oups, quelque chose s&apos;est mal passé.
           </h1>
           <p className="max-w-md text-sm text-ink-mid">
-            L&apos;équipe est prévenue. Réessaie, ou reviens à l&apos;accueil.
+            L&apos;équipe est prévenue. Réessayez, ou revenez à l&apos;accueil.
           </p>
           <div className="flex gap-3">
             <button

@@ -32,6 +32,7 @@ import {
   type Dish,
   type Menu,
   type MenuDish,
+  type SuggestedMenuDish,
 } from '@/lib/api/chef-catalog'
 import { apiMessage } from '@/lib/api/messages'
 import { Empty, Failure, TabSkeleton } from './Etats'
@@ -52,7 +53,7 @@ export function MenusTab({
   const [composing, setComposing] = useState(false)
 
   if (query.isPending) return <TabSkeleton layout="cartes" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="vos menus" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="vos menus" />
 
   const menus = query.data ?? []
 
@@ -194,7 +195,7 @@ function MenuCard({ menu, dishes }: { menu: Menu; dishes: Dish[] }) {
         >
           {menu.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={menu.imageUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={menu.imageUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <ImageIcon className="h-5 w-5 text-ink-soft" aria-hidden />
           )}
@@ -422,14 +423,18 @@ function MenuCard({ menu, dishes }: { menu: Menu; dishes: Dish[] }) {
   )
 }
 
-/** Un plat vu depuis une carte : assez pour savoir s'il est prêt. */
-export function MenuDishRow({ dish }: { dish: MenuDish }) {
+/**
+ * Un plat vu depuis une carte : assez pour savoir s'il est prêt. Un plat proposé
+ * par Lab's Food n'a pas de statut : ni pastille, ni « pas encore Prête ».
+ */
+export function MenuDishRow({ dish }: { dish: MenuDish | SuggestedMenuDish }) {
+  const own = 'status' in dish ? dish : null
   const diets = useDiets()
   return (
     <li className="flex items-center gap-2.5 rounded-xl bg-cream-soft p-2">
       {dish.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={dish.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+        <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
       ) : (
         <span
           aria-hidden
@@ -441,10 +446,12 @@ export function MenuDishRow({ dish }: { dish: MenuDish }) {
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2">
           <span className="truncate text-[13px] font-semibold text-navy">{dish.name}</span>
-          <span
-            aria-hidden
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_STYLE[dish.status].dot}`}
-          />
+          {own && (
+            <span
+              aria-hidden
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_STYLE[own.status].dot}`}
+            />
+          )}
         </p>
         <p className="truncate text-xs text-ink-soft">
           {[
@@ -465,7 +472,7 @@ export function MenuDishRow({ dish }: { dish: MenuDish }) {
           </p>
         )}
       </div>
-      {!dish.readiness?.ready && (
+      {own && !own.readiness?.ready && (
         <span className="shrink-0 text-xs font-semibold text-amber-ink">
           pas encore Prête
         </span>

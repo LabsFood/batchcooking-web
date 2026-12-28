@@ -13,7 +13,7 @@ import {
   hour,
   isBookingOpen,
   longDate,
-  useMyBookings,
+  useAllMyBookings,
   type Booking,
 } from '@/lib/api/bookings'
 import { useMyQuotes } from '@/lib/api/quotes'
@@ -22,9 +22,12 @@ import { previewOf } from '@/components/messaging/format'
 import CulinaryMap from '@/components/dashboard/CulinaryMap'
 import BienDemarrer from '@/components/client/BienDemarrer'
 import AvanceAActiver, { useAvanceAActiver } from '@/components/client/AvanceAActiver'
+import InvitationInstaller from '@/components/shared/installation/InvitationInstaller'
 import { Prix, PrixLigne } from '@/components/shared/Prix'
+import { prixSession } from '@/lib/client/a-payer'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { cn } from '@/lib/utils'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Accueil client.
@@ -70,8 +73,9 @@ const JOUR_MS = 86_400_000
 
 /** « Aujourd'hui », « Demain », « Dans 4 jours » — en jours de calendrier. */
 function echeance(iso: string, maintenant: Date): string {
-  const debut = new Date(iso)
-  const a = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
+  const debut = aParis(iso)
+  const ici = aParis(maintenant)
+  const a = new Date(ici.getFullYear(), ici.getMonth(), ici.getDate())
   const b = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate())
   const n = Math.round((b.getTime() - a.getTime()) / JOUR_MS)
   // Une séance passée mais pas encore clôturée ne se dit pas « Aujourd'hui ».
@@ -85,9 +89,9 @@ function echeance(iso: string, maintenant: Date): string {
 export default function DashboardOverviewPage() {
   // Une seule lecture de l'heure, au montage : le rendu reste pur.
   const [maintenant] = useState(() => new Date())
-  const query = useMyBookings({ limit: 50 })
+  const query = useAllMyBookings()
   const devis = useMyQuotes()
-  const toutes = query.data?.data ?? []
+  const toutes = query.data ?? []
 
   /* La prochaine : la première encore ouverte, dans l'ordre du temps. */
   const aVenir = [...toutes]
@@ -109,7 +113,9 @@ export default function DashboardOverviewPage() {
   const platsCuisines = terminees.reduce((n, b) => n + bookingPortions(b), 0)
   const creditCumule = terminees.reduce(
     (n, b) =>
-      n + (b.amountTtc != null && b.amountAfterTax != null ? b.amountTtc - b.amountAfterTax : 0),
+      n +
+      (b.taxCreditCents ??
+        (b.amountTtc != null && b.amountAfterTax != null ? b.amountTtc - b.amountAfterTax : 0)),
     0,
   )
 
@@ -187,10 +193,7 @@ export default function DashboardOverviewPage() {
           </span>
           <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tabular-nums text-navy">
             Régler
-            <PrixLigne
-              apresCredit={euros(aRegler.amountAfterTax)}
-              total={euros(aRegler.amountTtc)}
-            />
+            <PrixLigne {...prixSession(aRegler)} />
             {/* action secondaire : la flèche avance de 2 px */}
             <ArrowRight
               className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
@@ -270,8 +273,7 @@ export default function DashboardOverviewPage() {
             <div className="flex flex-col justify-between gap-6 border-t border-white/10 p-6 lg:border-l lg:border-t-0 lg:p-8">
               {(prochaine.amountAfterTax != null || prochaine.amountTtc != null) && (
                 <Prix
-                  apresCredit={euros(prochaine.amountAfterTax)}
-                  total={euros(prochaine.amountTtc ?? prochaine.priceCents)}
+                  {...prixSession(prochaine)}
                   lead="Ce que vous payez"
                   tone="dark"
                   taille="lg"
@@ -308,6 +310,8 @@ export default function DashboardOverviewPage() {
           </div>
         )}
       </section>
+
+      {prochaine && <InvitationInstaller />}
 
       {/* ── Le corps : l'histoire à gauche, les nouvelles à droite ────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -503,7 +507,7 @@ function Avancement({ etape }: { etape: number }) {
 
 /** Une ligne de l'historique : le jour en vignette, le chef, ce qu'il reste à charge. */
 function SessionRow({ booking: o }: { booking: Booking }) {
-  const d = new Date(o.startsAt)
+  const d = aParis(o.startsAt)
   const mois = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
   const jourSemaine = d.toLocaleDateString('fr-FR', { weekday: 'long' })
   const aPayer = o.status === 'pending' && !o.paidCents && !o.request && !o.proposal
@@ -530,8 +534,7 @@ function SessionRow({ booking: o }: { booking: Booking }) {
         </span>
       </span>
       <PrixLigne
-        apresCredit={euros(o.amountAfterTax)}
-        total={euros(o.amountTtc ?? o.priceCents)}
+        {...prixSession(o)}
         className="hidden shrink-0 text-sm sm:inline-flex"
       />
       {/* action secondaire : la flèche avance de 2 px */}

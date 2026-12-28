@@ -25,16 +25,19 @@ import { useToast } from '@/components/shared/Toaster'
 import {
   euros,
   useConfirmBookingCard,
-  useMissionShoppingList,
   useMyBooking,
   type Booking,
   type BookingPhoto,
 } from '@/lib/api/bookings'
-import { aisleLabel } from '@/lib/recipe-fields'
+import { aisleLabel, REGULATED_ALLERGENS } from '@/lib/recipe-fields'
+import { allergiesDeclarees } from '@/lib/allergenes'
+import { useMeProfile } from '@/lib/api/me-profile'
+import type { ClientProfile } from '@/lib/api/types'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import GroceriesClient from '@/components/client/GroceriesClient'
 import { EnTeteCommande } from '@/components/client/commande/EnTeteCommande'
 import { EtMaintenant } from '@/components/client/commande/EtMaintenant'
+import { ListeCourses } from '@/components/client/commande/ListeCourses'
 import { TicketSession } from '@/components/client/commande/TicketSession'
 import { TitreCarte } from '@/components/client/commande/TitreCarte'
 import { PropositionChef } from '@/components/client/commande/PropositionChef'
@@ -43,10 +46,12 @@ import { FraisAnnulation } from '@/components/client/commande/FraisAnnulation'
 import { ProposerReport } from '@/components/shared/report/ProposerReport'
 import { ReponseReport } from '@/components/shared/report/ReponseReport'
 import { useGroceries } from '@/lib/api/groceries'
-import { useAisles } from '@/lib/api/referentials'
+import { useAisles, useAllergens } from '@/lib/api/referentials'
 import { AllergyBadge, AllergyConflicts } from '@/components/shared/AllergyStatus'
 import { useChefPublic } from '@/lib/api/menus'
 import { apiMessage } from '@/lib/api/messages'
+import { reductionLabel } from '@/lib/api/codes'
+import { aPayerSession } from '@/lib/client/a-payer'
 import { reasonText } from '@/lib/reason-codes'
 import { ApiError } from '@/lib/api/client'
 import { InfoPopover } from '@/components/shared/InfoPopover'
@@ -92,7 +97,7 @@ export default function OrderDetailPage({
     )
   }
 
-  if (query.isError || !query.data) {
+  if (query.isLoadingError || !query.data) {
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
         <UtensilsCrossed className="mx-auto h-8 w-8 text-ink-soft" aria-hidden />
@@ -119,7 +124,6 @@ export default function OrderDetailPage({
 
 function OrderDetail({ booking: b }: { booking: Booking }) {
   const toast = useToast()
-  const courses = useMissionShoppingList(b.id)
   const groceries = useGroceries(b.id, 'client')
   const [aAnnuler, setAAnnuler] = useState(false)
   const document = useBookingDocument()
@@ -163,12 +167,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
     ? (groceries.data!.capture?.cents ?? groceries.data!.dueCents ?? b.groceriesAmountCents)
     : b.groceriesAmountCents
   const totalCourses = totalCoursesCents != null ? euros(totalCoursesCents) : null
-  const reste = euros(b.amountAfterTax)
-  const credit =
-    b.amountTtc != null && b.amountAfterTax != null
-      ? euros(b.amountTtc - b.amountAfterTax)
-      : null
-  const paye = euros(b.paidCents)
+  /* Codes et cartes cadeaux (23/12) : `amountTtc` est déjà réduit, et le crédit d'impôt
+     ne porte que sur ce que la carte cadeau ne paie pas. */
+  const carteCents = b.giftCents ?? 0
+  const aRendre = b.taxCreditCents ?? (b.amountTtc ?? 0) - (b.amountAfterTax ?? b.amountTtc ?? 0)
+  const credit = aRendre > 0 ? euros(aRendre) : null
+  const reste = euros(aPayerSession(b).cents)
+  const payeCents = Math.max(0, (b.paidCents ?? 0) - carteCents)
+  const paye = euros(payeCents)
   /**
    * Quand le crédit d'impôt tombe, et donc ce que le client doit réellement
    * sortir.
@@ -188,7 +194,13 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
    */
   const creditImmediat = b.request?.paymentMethod === 'avance_immediate'
   const resteAPayer =
-    b.amountTtc != null ? euros(Math.max(0, b.amountTtc - (b.paidCents ?? 0))) : null
+    b.amountTtc == null
+      ? null
+      : euros(
+          b.request?.chargedAt
+            ? 0
+            : Math.max(0, b.amountTtc - Math.max(b.paidCents ?? 0, carteCents)),
+        )
 
   // CGV V1 : une demande ne se règle pas avant la session ; seul l'ancien modèle « paie pour confirmer ».
   // Une proposition du batch cooker s'accepte d'abord, et se règle après la séance.
@@ -216,9 +228,6 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
 
   const nomChef = b.chef?.displayName ?? 'Votre batch cooker'
 
-  const groupes = courses.data?.groups ?? []
-  // Les rayons en vigueur (l'API), dans l'ordre du magasin, à défaut la liste fixe.
-  const aisles = useAisles()
 
   return (
     <div className="space-y-6">
@@ -334,63 +343,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
           {/* ── Les photos de la session ───────────────────────────────── */}
           {(b.photos?.length ?? 0) > 0 && <PhotosSession photos={b.photos!} />}
 
-          {/* ── Liste de courses ───────────────────────────────────────── */}
-          <div className={CARTE}>
-            <TitreCarte
-              Icon={ShoppingBasket}
-              extra={
-                <span className="whitespace-nowrap rounded-full bg-cream-soft px-2.5 py-1 text-xs font-semibold text-ink-mid">
-                  {b.shoppingByClient ? 'À votre charge' : 'Faites par le batch cooker'}
-                </span>
-              }
-            >
-              Liste de courses
-            </TitreCarte>
-
-            {courses.isPending ? (
-              <div className="space-y-2">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-9 animate-pulse rounded-xl bg-cream-soft" />
-                ))}
-              </div>
-            ) : groupes.length === 0 ? (
-              <p className="text-sm leading-relaxed text-ink-soft">
-                {b.shoppingByClient
-                  ? 'Pas encore de liste. Elle se calcule depuis les recettes de vos plats, une fois qu’ils sont choisis.'
-                  : 'Pas encore de liste. Votre batch cooker vous l’envoie à vérifier avant de faire les courses.'}
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {groupes.map((g, gi) => (
-                  <div key={g.aisle || gi}>
-                    {g.aisle && (
-                      <p className="mb-2 text-xs font-semibold text-ink-soft">
-                        {aisleLabel(g.aisle, aisles)}
-                      </p>
-                    )}
-                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {g.lines.map((l, li) => (
-                        <li
-                          key={`${l.name}-${li}`}
-                          className="flex items-center justify-between gap-2.5 rounded-[10px] bg-cream-soft px-3 py-[9px] text-[13px] font-medium"
-                        >
-                          <span className="min-w-0 text-navy">
-                            {l.name}
-                            {l.optional && <OptionalBadge />}
-                          </span>
-                          <span className="shrink-0 text-xs tabular-nums text-ink-soft">
-                            {l.qty > 0
-                              ? `${l.qty.toLocaleString('fr-FR')} ${l.unit}`.trim()
-                              : l.unit}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <ListeCourses booking={b} className={CARTE} />
 
           {/* ── Les courses payées à part (lot 6) ──────────────────────── */}
           {!b.shoppingByClient && (
@@ -434,6 +387,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     {lignesEnPlus.map((l) => (
                       <Row key={l.label} label={l.label} value={euros(l.cents) ?? ''} info={l.info} />
                     ))}
+                    {b.reduction && b.reduction.amountCents > 0 && (
+                      <Row
+                        label={reductionLabel(b.reduction)}
+                        value={`− ${euros(b.reduction.amountCents)}`}
+                        accent
+                        info="Lab’s Food vous l’offre : votre batch cooker touche la même somme."
+                      />
+                    )}
                     <Row label={franchiseTva ? 'Total' : 'Total TTC'} value={ttc} />
                   </>
                 ) : (
@@ -449,6 +410,14 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     info="Votre batch cooker bénéficie de la franchise en base de TVA (article 293 B du CGI) : il ne facture pas de TVA, le prix affiché est le prix final."
                   />
                 )}
+                {carteCents > 0 && (
+                  <Row
+                    label="Carte cadeau"
+                    value={`− ${euros(carteCents)}`}
+                    accent
+                    info="Elle se déduit du total, puis le crédit d’impôt s’applique au reste."
+                  />
+                )}
                 {creditImmediat && credit && (
                   <Row
                     label="Crédit d’impôt immédiat"
@@ -458,7 +427,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                   />
                 )}
                 {/* Rien de réglé : pas de « Déjà réglé 0,00 € », le client croirait avoir payé (06/12). */}
-                {(b.paidCents ?? 0) > 0 && paye && <Row label="Déjà réglé" value={`− ${paye}`} />}
+                {payeCents > 0 && paye && <Row label="Déjà réglé" value={`− ${paye}`} />}
                 {creditImmediat
                   ? reste && <Row label="Reste à charge" value={reste} bold />
                   : resteAPayer && (
@@ -517,7 +486,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     // Courses annulées (06/12) : plus de mandat à télécharger, il est révoqué.
                     <li key={d.kind} className="text-[13px] text-ink-mid">
                       <span className="font-semibold text-navy">Mandat de débours révoqué</span> le{' '}
-                      {new Date(d.revokedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} :
+                      {new Date(d.revokedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} :
                       aucune course ne vous sera débitée.
                     </li>
                   ) : (
@@ -793,8 +762,24 @@ function ResteAPayer({ bookingId }: { bookingId: string }) {
 
 /** Les plats de remplacement : la carte publiée du batch cooker, lue seulement s'il en faut. */
 function ClientConflicts({ booking }: { booking: Booking }) {
-  const chef = useChefPublic(booking.allergyConflicts?.length ? booking.chef?.id : undefined)
+  const [maintenant] = useState(() => new Date())
+  // Passée, même pas encore clôturée : l'API ne ferme le remplacement qu'à la clôture.
+  const terminee =
+    ['cancelled', 'delivered', 'completed'].includes(booking.status) ||
+    new Date(booking.endsAt) <= maintenant
+  const chef = useChefPublic(
+    booking.allergyConflicts?.length && !terminee ? booking.chef?.id : undefined,
+  )
+  const moi = useMeProfile().data
+  const reglementes = useAllergens(REGULATED_ALLERGENS)
+  const fiche = moi?.profileType === 'client' ? (moi.profile as ClientProfile | null) : null
   return (
-    <AllergyConflicts booking={booking} side="client" candidates={chef.data?.dishes ?? []} />
+    <AllergyConflicts
+      booking={booking}
+      side="client"
+      candidates={chef.data?.dishes ?? []}
+      allergies={fiche && chef.data ? allergiesDeclarees(fiche, reglementes) : null}
+      terminee={terminee}
+    />
   )
 }

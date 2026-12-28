@@ -18,6 +18,7 @@ import {
 import ChefPage, { Card } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import ChefLegalForm from '@/components/chef/ChefLegalForm'
+import MonPalier from '@/components/chef/palier/MonPalier'
 import MoyensAcceptes from '@/components/chef/paiements/MoyensAcceptes'
 import { StripeGuide, StripeProgress, StripeVirementsLigne } from '@/components/chef/StripeOnboarding'
 import { useToast } from '@/components/shared/Toaster'
@@ -67,7 +68,7 @@ const VOIES: { id: SapDeclarationType; titre: string; quoi: string; pour: string
     id: 'type_a_nova',
     titre: SAP_LABEL.type_a_nova,
     quoi: 'Vous déclarez votre activité de service à la personne en votre nom, avec un numéro NOVA obtenu auprès de la DDETS.',
-    pour: 'Lab’s Food facture vos clients et vous règle le prix net de vos prestations. Votre numéro NOVA sert à vérifier votre dossier.',
+    pour: 'Lab’s Food facture vos clients et vous verse le net de chaque prestation. Votre numéro NOVA sert à vérifier votre dossier.',
   },
 ]
 
@@ -204,6 +205,9 @@ function PayoutMode() {
       <div className="space-y-5">
         <ApprovalGate quoi="Votre déclaration s’enregistre" />
 
+        {/* ── Le palier, sa commission, l'abonnement (MajorD, 22/12) ─────── */}
+        <MonPalier />
+
         {/* ── La voie de déclaration ───────────────────────────────────── */}
         <Card
           title="Ma déclaration SAP"
@@ -217,7 +221,7 @@ function PayoutMode() {
         >
           {sap.isPending ? (
             <div className="h-24 animate-pulse rounded-2xl bg-cream-soft" />
-          ) : sap.isError ? (
+          ) : sap.isLoadingError ? (
             <p className="text-[13px] text-ink-soft">{apiMessage(sap.error)}</p>
           ) : v ? (
             <>
@@ -319,7 +323,7 @@ function PayoutMode() {
                   </p>
                   <p className="mt-1 text-[13px] leading-relaxed text-ink-mid">
                     Votre attestation de coopérative est dans votre dossier. Lab’s Food facture
-                    vos clients et vous verse le prix net, comme pour tous les batch cookers.
+                    vos clients et vous verse le net de chaque prestation, comme pour tous les batch cookers.
                   </p>
                   <button onClick={() => ouvrir(true)} className="btn btn-outline mt-3 text-xs">
                     J’ai reçu ma propre déclaration
@@ -356,7 +360,7 @@ function PayoutMode() {
 
             {stripe.isPending ? (
               <div className="mt-3 h-16 animate-pulse rounded-2xl bg-cream-soft" />
-            ) : stripe.isError ? (
+            ) : stripe.isLoadingError ? (
               <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(stripe.error)}</p>
             ) : (
               <>
@@ -446,7 +450,7 @@ function PayoutMode() {
 
             {sepa.isPending ? (
               <div className="mt-3 h-16 animate-pulse rounded-2xl bg-cream-soft" />
-            ) : sepa.isError ? (
+            ) : sepa.isLoadingError ? (
               <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(sepa.error)}</p>
             ) : (
               <>
@@ -458,7 +462,7 @@ function PayoutMode() {
                   {sepa.data?.signedAt && (
                     <Ligne
                       label="Signé le"
-                      value={new Date(sepa.data.signedAt).toLocaleDateString('fr-FR')}
+                      value={new Date(sepa.data.signedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
                     />
                   )}
                 </dl>

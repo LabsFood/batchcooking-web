@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import * as Dialog from '@radix-ui/react-dialog'
 import { AlertTriangle, ArrowRight, Camera, FileUp, Link2, Loader2, Sparkles, Type, X } from 'lucide-react'
 import ActivityTrail, { type ActivityStep } from '@/components/shared/ActivityTrail'
@@ -50,13 +51,32 @@ const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp'
 type Progress = { current: string | null; done: number; total: number; created: boolean }
 const NO_PROGRESS: Progress = { current: null, done: 0, total: 0, created: false }
 
-export default function RecipeImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Ce qui est déjà donné à l'ouverture. Un titre part tout seul et ouvre son brouillon. */
+export type DepartImport =
+  | { sourceType: 'title'; title: string }
+  | { sourceType: 'file'; files: File[] }
+  | { sourceType: 'text' }
+
+export default function RecipeImportDialog({
+  open,
+  onClose,
+  depart,
+  onBrouillon,
+}: {
+  open: boolean
+  onClose: () => void
+  /** Le brouillon est écrit. */
+  onBrouillon?: () => void
+  /** Lu au montage : changer de départ, c'est remonter la fenêtre (`key`). */
+  depart?: DepartImport
+}) {
   const router = useRouter()
-  const [tab, setTab] = useState<ImportSourceType>('file')
-  const [files, setFiles] = useState<File[]>([])
+  const qc = useQueryClient()
+  const [tab, setTab] = useState<ImportSourceType>(depart?.sourceType ?? 'file')
+  const [files, setFiles] = useState<File[]>(depart?.sourceType === 'file' ? depart.files : [])
   const [text, setText] = useState('')
   const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(depart?.sourceType === 'title' ? depart.title : '')
   const [localError, setLocalError] = useState<string | null>(null)
   const [importId, setImportId] = useState<string | null>(null)
   const [progress, setProgress] = useState<Progress>(NO_PROGRESS)
@@ -71,8 +91,9 @@ export default function RecipeImportDialog({ open, onClose }: { open: boolean; o
     if (open && !opened.current) {
       opened.current = true
       track('recipe_import_opened', {})
+      if (depart?.sourceType === 'title') submit()
     }
-  }, [open])
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- une fois, à l'ouverture
 
   function onUploadEvent(e: UploadEvent) {
     setProgress((p) =>
@@ -88,12 +109,15 @@ export default function RecipeImportDialog({ open, onClose }: { open: boolean; o
   // l'ouvre quand il a vu ce que l'IA a fait.
   useEffect(() => {
     if (data?.status === 'done' && data.meals[0]) {
+      void qc.invalidateQueries({ queryKey: ['me', 'dishes'] })
       track('recipe_import_done', {
         source: data.sourceType,
         seconds: data.finishedAt ? Math.round((Date.parse(data.finishedAt) - Date.parse(data.createdAt)) / 1000) : 0,
         linked: data.linked ?? 0,
         toVerify: data.toVerify ?? 0,
       })
+      onBrouillon?.()
+      if (depart?.sourceType === 'title') openDraft()
     }
     if (data?.status === 'failed') track('recipe_import_failed', { source: data.sourceType, code: data.error?.code ?? 'unknown' })
   }, [data?.status]) // eslint-disable-line react-hooks/exhaustive-deps -- une fois par changement d'état
@@ -263,8 +287,10 @@ export default function RecipeImportDialog({ open, onClose }: { open: boolean; o
                 )}
                 {tab === 'text' && (
                   <label className="block">
-                    <span className="sr-only">Texte de la recette</span>
-                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} maxLength={30000} placeholder="Collez ici la recette : ingrédients, étapes, portions…" className="input-base min-h-40 w-full resize-y text-sm" />
+                    <span className="mb-1.5 block text-[13px] text-ink-mid">
+                      Collez la recette, ou dictez-la avec le micro de votre clavier.
+                    </span>
+                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} maxLength={30000} placeholder="Ingrédients, étapes, portions…" autoFocus={depart?.sourceType === 'text'} className="input-base min-h-40 w-full resize-y text-sm" />
                   </label>
                 )}
                 {tab === 'url' && (

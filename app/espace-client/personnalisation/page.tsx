@@ -22,7 +22,7 @@ import DatePicker from '@/components/shared/DatePicker'
 import { Prix } from '@/components/shared/Prix'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import OfferDishes from '@/components/shared/OfferDishes'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { ApiError } from '@/lib/api/client'
 import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
@@ -99,9 +99,9 @@ const STATUS_DOT: Record<QuoteStatus, string> = {
 const DIETS = ['Végétarien', 'Vegan', 'Sans-gluten', 'Sans-lactose', 'Halal', 'Casher', 'High-protein']
 const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
-/** Un jour à `n` jours d'ici, en date locale, au format des champs date. */
+/** Un jour à `n` jours d'ici, à l'heure de Paris, au format des champs date. */
 function dayFromNow(n: number): string {
-  const d = new Date()
+  const d = aParis()
   d.setDate(d.getDate() + n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
@@ -167,22 +167,28 @@ function Personnalisation() {
 /* ── Le formulaire ────────────────────────────────────────────────────────── */
 
 function RequestForm() {
-  const preselected = useSearchParams().get('chef') ?? ''
+  // Le menu de la semaine arrive déjà écrit : le client relit et complète.
+  const params = useSearchParams()
+  const preselected = params.get('chef') ?? ''
+  const nombreDe = (cle: string, sinon: number) => {
+    const n = Number(params.get(cle))
+    return Number.isInteger(n) && n >= 1 && n <= 20 ? n : sinon
+  }
   // Le batch cooker venu d'un lien : son nom, pour dire s'il ne couvre pas la commune.
   const linked = useChefPublic(preselected || undefined)
   const create = useCreateQuote()
   const champ = useId()
 
   const [chefId, setChefId] = useState(preselected)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(params.get('title') ?? '')
   const [date, setDate] = useState('')
   const [slot, setSlot] = useState<TimeSlot>('evening')
-  const [persons, setPersons] = useState(3)
-  const [meals, setMeals] = useState(4)
+  const [persons, setPersons] = useState(() => nombreDe('persons', 3))
+  const [meals, setMeals] = useState(() => nombreDe('meals', 4))
   const [cuisine, setCuisine] = useState('')
   const [diets, setDiets] = useState<string[]>([])
   const [allergies, setAllergies] = useState('')
-  const [brief, setBrief] = useState('')
+  const [brief, setBrief] = useState(params.get('brief') ?? '')
   const [addressLine, setAddressLine] = useState('')
   const [postalCode, setPostalCode] = useState('')
   const [city, setCity] = useState('')

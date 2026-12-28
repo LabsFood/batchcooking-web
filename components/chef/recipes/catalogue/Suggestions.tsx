@@ -12,6 +12,7 @@ import type { SuggestionDish, SuggestionMenu } from './constantes'
 import { Empty, Failure, TabSkeleton } from './Etats'
 import { SuggestionDialog } from './SuggestionDialog'
 import { MenuDishRow } from './MenusTab'
+import { PastillesAllergenes } from './PastillesAllergenes'
 
 /** Ce qu'on s'apprête à adopter, le temps de le confirmer. */
 interface ADopter {
@@ -57,7 +58,7 @@ export function SuggestionsTab() {
   }
 
   if (query.isPending) return <TabSkeleton layout="propositions" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="les propositions" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="les propositions" />
 
   const { dishes = [], menus = [] } = query.data ?? {}
 
@@ -183,6 +184,8 @@ export function SuggestionCard({
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            loading="lazy"
+            decoding="async"
             src={dish.imageUrl}
             alt=""
             className="aspect-[4/3] w-full object-cover"
@@ -248,17 +251,7 @@ export function SuggestionCard({
               {refLabel(dietList, d)}
             </span>
           ))}
-          {dish.allergensNone ? (
-            <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs text-navy">
-              Sans allergène
-            </span>
-          ) : (
-            dish.allergens.slice(0, 2).map((a) => (
-              <span key={a} className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">
-                {refLabel(allergenList, a)}
-              </span>
-            ))
-          )}
+          <PastillesAllergenes dish={dish} libelles={allergenList} />
         </div>
 
         <div className="mt-auto pt-3.5">

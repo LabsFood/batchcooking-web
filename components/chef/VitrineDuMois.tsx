@@ -27,7 +27,7 @@ import { useChefShowcase } from '@/lib/api/menus'
    ───────────────────────────────────────────────────────────────────────────── */
 
 const lundi = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 
 export default function VitrineDuMois({
   chefProfileId,
@@ -86,7 +86,7 @@ export default function VitrineDuMois({
     )
   }
 
-  if (semaines.isError) {
+  if (semaines.isLoadingError) {
     return (
       <p className="text-sm text-ink-mid">
         {apiMessage(semaines.error, 'Vos semaines n’ont pas pu être chargées.')}

@@ -1,117 +1,35 @@
 'use client'
 
 import { useState } from 'react'
-import {
-  ChefHat,
-  Clock,
-  Wallet,
-  Soup,
-  ArrowRight,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
-import { Skeleton } from '@/components/shared/Skeleton'
-import {
-  bookingPortions,
-  euros,
-  useMyBookings,
-  type Booking,
-} from '@/lib/api/bookings'
+import { ChiffresFoyer } from '@/components/client/statistiques/ChiffresFoyer'
+import { useAllMyBookings } from '@/lib/api/bookings'
+import { repasParSemaine } from '@/lib/client/repas-par-semaine'
 
 /* ──────────────────────────────────────────────────────────────────────────────
-   Mes statistiques — `GET /me/bookings`.
-
-   Cet écran lisait quatre nombres écrits en dur, dont un histogramme de sept
-   semaines qui ne bougeait jamais. Tout se calcule maintenant sur les
-   prestations réellement **terminées** : une session annulée n'a fait gagner
-   de temps à personne, et un plat non cuisiné ne se compte pas.
-
-   Deux hypothèses restent, et elles sont dites à l'écran plutôt que glissées
-   dans le calcul : deux heures gagnées par session, et le crédit d'impôt
-   cumulé tel que l'API le rend (`amountTtc − amountAfterTax`).
+   Mes statistiques. Les chiffres viennent de `GET /me/household-stats` ; le
+   graphique par semaine, de `GET /me/bookings`. Seules les sessions réalisées
+   comptent.
    ────────────────────────────────────────────────────────────────────────────── */
 
-const HEURES_PAR_SESSION = 2
-
-/** Les sept dernières semaines ISO, et ce qui y a été cuisiné. */
-function parSemaine(prestations: Booking[], depuis: Date) {
-  const semaines: { week: string; meals: number }[] = []
-  for (let i = 6; i >= 0; i -= 1) {
-    const fin = new Date(depuis)
-    fin.setDate(depuis.getDate() - i * 7)
-    const debut = new Date(fin)
-    debut.setDate(fin.getDate() - 6)
-    const meals = prestations
-      .filter((b) => {
-        const d = new Date(b.startsAt)
-        return d >= debut && d <= fin
-      })
-      .reduce((n, b) => n + bookingPortions(b), 0)
-    semaines.push({
-      week: fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
-      meals,
-    })
-  }
-  return semaines
-}
-
 export default function StatistiquesPage() {
-  const query = useMyBookings({ limit: 100 })
-  const toutes = query.data?.data ?? []
+  const query = useAllMyBookings()
+  const toutes = query.data ?? []
 
   const terminees = toutes.filter(
     (b) => b.status === 'completed' || b.status === 'delivered',
   )
 
-  const portions = terminees.reduce((n, b) => n + bookingPortions(b), 0)
-  const credit = terminees.reduce(
-    (n, b) =>
-      n + (b.amountTtc != null && b.amountAfterTax != null ? b.amountTtc - b.amountAfterTax : 0),
-    0,
-  )
-
   /* Une seule lecture de l'heure : comparer des dates pendant le rendu avec
      `Date.now()` rendrait l'écran impur. */
   const [aujourdhui] = useState(() => new Date())
-  const semaines = parSemaine(terminees, aujourdhui)
+  const semaines = repasParSemaine(terminees, aujourdhui)
   const max = Math.max(...semaines.map((w) => w.meals)) || 1
 
   return (
     <div className="space-y-6">
-      {/* KPI tiles */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        <KpiTile
-          Icon={ChefHat}
-          label="Sessions"
-          value={terminees.length}
-          loading={query.isPending}
-          sub="réalisées depuis votre inscription"
-          tone="amber"
-        />
-        <KpiTile
-          Icon={Soup}
-          label="Repas cuisinés"
-          value={portions}
-          loading={query.isPending}
-          sub="fraîches & maison"
-          tone="mint"
-        />
-        <KpiTile
-          Icon={Clock}
-          label="Heures gagnées"
-          value={`${terminees.length * HEURES_PAR_SESSION} h`}
-          loading={query.isPending}
-          sub={`à faire autre chose · ${HEURES_PAR_SESSION} h par session`}
-          tone="navy"
-        />
-        <KpiTile
-          Icon={Wallet}
-          label="Crédit d’impôt"
-          value={euros(credit) ?? '0 €'}
-          loading={query.isPending}
-          sub="cumulé sur vos prestations"
-          tone="amber"
-        />
-      </section>
+      <ChiffresFoyer />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Bars chart */}
@@ -175,48 +93,6 @@ export default function StatistiquesPage() {
           </div>
         </section>
       </div>
-    </div>
-  )
-}
-
-function KpiTile({
-  Icon,
-  label,
-  value,
-  sub,
-  tone,
-  loading,
-}: {
-  Icon: any
-  label: string
-  value: string | number
-  sub: string
-  /** Les chiffres dépendent des sessions : tant qu'elles arrivent, un bloc à la hauteur du nombre. */
-  loading?: boolean
-  tone: 'amber' | 'mint' | 'navy'
-}) {
-  const styles =
-    tone === 'amber'
-      ? 'bg-amber-soft text-amber-ink'
-      : tone === 'mint'
-        ? 'bg-mint text-mint-ink'
-        : 'bg-navy text-amber'
-  return (
-    <div
-      className="card-shell rounded-2xl p-5"
-    >
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${styles} mb-4`}>
-        <Icon className="w-4 h-4" />
-      </div>
-      {loading ? (
-        <Skeleton className="h-9 w-20" />
-      ) : (
-        <p className="font-display text-3xl font-bold text-navy">{value}</p>
-      )}
-      <p className="text-xs uppercase tracking-[0.16em] text-ink-soft mt-1.5 font-semibold">
-        {label}
-      </p>
-      <p className="text-xs text-ink-soft mt-1">{sub}</p>
     </div>
   )
 }

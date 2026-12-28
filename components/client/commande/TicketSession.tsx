@@ -5,9 +5,12 @@ import Link from 'next/link'
 import { Clock, CreditCard, MapPin, Star, Utensils, type LucideIcon } from 'lucide-react'
 import { euros, PAYMENT_METHOD_LABEL, slot, type Booking } from '@/lib/api/bookings'
 import { useChefPublic } from '@/lib/api/menus'
+import { reductionLabel } from '@/lib/api/codes'
+import { prixSession } from '@/lib/client/a-payer'
 import { platsLabel } from '@/lib/api/service-offers'
 import { personnesLabel } from '@/lib/offres/supplements'
 import { carteLabel, duree, estArretee, estReglee, jourCourt } from './suite'
+import { aParis } from '@/lib/time'
 
 /**
  * Le ticket de la session (piste B, MajorD, 06/12) : le récapitulatif bleu nuit
@@ -23,16 +26,13 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
   const nom = b.chef?.displayName ?? null
   const note = chef.data?.rating ?? null
   const avis = chef.data?.reviewCount ?? null
-  const jour = b.startsAt ? new Date(b.startsAt) : null
+  const jour = b.startsAt ? aParis(b.startsAt) : null
   const horaire = slot(b)
   const temps = duree(b.startsAt, b.endsAt)
   const formule = b.serviceOffer?.name ?? null
   const plats = b.meals?.length ?? b.mealsCount ?? 0
   const r = b.request
-  const ttc = euros(b.amountTtc ?? b.priceCents)
-  const apresCredit = euros(b.amountAfterTax)
-  const avecCredit =
-    b.amountAfterTax != null && b.amountTtc != null && b.amountAfterTax < b.amountTtc
+  const { apresCredit, total, creditPlusTard } = prixSession(b)
   const reglement = !estArretee(b) && (r ? r.state === 'accepted' : b.status !== 'pending')
 
   return (
@@ -129,31 +129,53 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
         )}
       </ul>
 
-      {ttc && (
-        <div className="mt-[18px] flex items-end justify-between gap-3 border-t border-white/10 pt-3.5">
-          <span>
-            <span className="block text-[13px] font-semibold">
-              {estReglee(b)
-                ? 'Ce que vous avez payé'
-                : estArretee(b)
-                  ? 'Montant prévu'
-                  : 'Ce que vous payez'}
+      {total && (
+        <div className="mt-[18px] border-t border-white/10 pt-3.5">
+          {b.reduction && b.reduction.amountCents > 0 && (
+            <Montant label={reductionLabel(b.reduction)} valeur={`− ${euros(b.reduction.amountCents)}`} />
+          )}
+          {!!b.giftCents && <Montant label="Carte cadeau" valeur={`− ${euros(b.giftCents)}`} />}
+          <div className="flex items-end justify-between gap-3">
+            <span>
+              <span className="block text-[13px] font-semibold">
+                {estReglee(b)
+                  ? 'Ce que vous avez payé'
+                  : estArretee(b)
+                    ? 'Montant prévu'
+                    : 'Ce que vous payez'}
+              </span>
+              {apresCredit ? (
+                <>
+                  <span className="mt-0.5 block text-xs text-white/85">après crédit d’impôt</span>
+                  <span className="mt-0.5 block text-xs tabular-nums text-white/70">
+                    {total} avant déduction
+                  </span>
+                </>
+              ) : (
+                creditPlusTard &&
+                !estArretee(b) && (
+                  <span className="mt-0.5 block text-xs tabular-nums text-white/85">
+                    puis {creditPlusTard} de crédit d’impôt
+                  </span>
+                )
+              )}
             </span>
-            {avecCredit && (
-              <>
-                <span className="mt-0.5 block text-xs text-white/85">après crédit d’impôt</span>
-                <span className="mt-0.5 block text-xs tabular-nums text-white/70">
-                  {ttc} avant déduction
-                </span>
-              </>
-            )}
-          </span>
-          <span className="whitespace-nowrap font-display text-[32px] font-bold leading-none tabular-nums text-amber">
-            {avecCredit ? apresCredit : ttc}
-          </span>
+            <span className="whitespace-nowrap font-display text-[32px] font-bold leading-none tabular-nums text-amber">
+              {apresCredit ?? total}
+            </span>
+          </div>
         </div>
       )}
     </aside>
+  )
+}
+
+function Montant({ label, valeur }: { label: string; valeur: string }) {
+  return (
+    <p className="mb-2 flex items-center justify-between gap-3 text-[13px]">
+      <span className="text-white/90">{label}</span>
+      <span className="font-semibold tabular-nums text-amber">{valeur}</span>
+    </p>
   )
 }
 
@@ -161,6 +183,7 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
 function lignePaiement(b: Booking): string {
   const r = b.request!
   const carte = carteLabel(r.card)
+  if (r.neverSent) return 'Aucune carte enregistrée'
   if (r.paymentMethod === 'cb') {
     if (!carte) return 'Carte bancaire à enregistrer'
     if (r.chargedAt) return `${carte}, débitée le ${jourCourt(r.chargedAt)}`

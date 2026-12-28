@@ -5,7 +5,6 @@ import { Card } from '@/components/chef/ChefPage'
 import {
   bookingPortions,
   bookingStatusTone,
-  euros,
   isBookingOpen,
   longDate,
   slot,
@@ -13,27 +12,30 @@ import {
 } from '@/lib/api/bookings'
 import { aAccepter, reportARepondre } from '@/lib/sessions/chef'
 import { Surligne } from '@/components/sessions/Surligne'
+import { eurosDits, eurosExacts, prixDetaille } from '@/lib/chef/argent'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
+import { RepereRegulier } from './SessionReguliere'
 import { etiquette, nonRemuneree, prochaineEtape } from './outils'
 
-function NetPrestation({ m, compact }: { m: Booking; compact?: boolean }) {
+/** Ce que paie le client d'abord, puis ce que le batch cooker encaisse. */
+function PrixPrestation({ m, compact }: { m: Booking; compact?: boolean }) {
   if (nonRemuneree(m)) return <p className={cn('whitespace-nowrap text-sm text-ink-soft', compact && 'text-right')}>Non rémunérée</p>
-  const net = euros(m.netCents)
-  if (!net) return null
+  const prix = prixDetaille(m)
+  if (!prix) return null
   return (
-    <div className="text-right">
+    <div className="whitespace-nowrap text-right tabular-nums">
       <p
         className={cn(
-          'font-display font-bold tabular-nums text-navy',
+          'font-display font-bold text-navy',
           compact ? 'text-[15px]' : 'text-xl',
         )}
       >
-        {net}
+        {eurosDits(prix.ttcCents)} <span className="font-sans text-xs font-semibold">TTC</span>
       </p>
-      {!compact && (
-        <p className="text-[11px] text-ink-soft">{m.commissionEstimated ? 'net estimé' : 'net perçu'}</p>
-      )}
+      <p className="text-[12px] text-ink-mid">
+        {eurosExacts(prix.netCents)} {m.commissionEstimated ? 'net estimé' : 'net'}
+      </p>
     </div>
   )
 }
@@ -73,7 +75,7 @@ export function MissionCard({
           <span className={`status ${reportARepondre(m) ? 'status-warn' : bookingStatusTone(m.status)}`}>
             {etiquette(m)}
           </span>
-          <NetPrestation m={m} />
+          <PrixPrestation m={m} />
         </div>
       </div>
 
@@ -89,6 +91,7 @@ export function MissionCard({
           {plats.length} plat{plats.length > 1 ? 's' : ''}
           {portions > 0 ? ` · ${portions.toLocaleString('fr-FR')} portions` : ''}
         </span>
+        <RepereRegulier booking={m} />
       </p>
 
       {ouverte && plats.length > 0 && (
@@ -183,6 +186,7 @@ export function MissionRow({
             <Surligne texte={m.city} recherche={recherche} />
           </p>
         )}
+        <RepereRegulier booking={m} className="text-xs [&>svg]:h-3.5 [&>svg]:w-3.5" />
       </div>
       <p className="hidden font-mono text-xs text-ink-soft md:block">
         {m.reference && <Surligne texte={m.reference} recherche={recherche} />}
@@ -192,7 +196,7 @@ export function MissionRow({
         {portions > 0 ? ` · ${portions.toLocaleString('fr-FR')} port.` : ''}
       </p>
       <div className="hidden md:block">
-        <NetPrestation m={m} compact />
+        <PrixPrestation m={m} compact />
       </div>
       <div className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
         <span className={`status ${reportARepondre(m) ? 'status-warn' : bookingStatusTone(m.status)}`}>
@@ -204,7 +208,7 @@ export function MissionRow({
           {etape?.texte.replace(/^Prochaine étape : /, '') ?? '—'}
         </p>
         <div className="md:hidden">
-          <NetPrestation m={m} compact />
+          <PrixPrestation m={m} compact />
         </div>
       </div>
     </li>

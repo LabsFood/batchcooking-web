@@ -269,7 +269,7 @@ export default function ZonePicker({
                 <p className="flex items-center gap-2 text-[13px] text-ink-soft">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Recherche en cours…
                 </p>
-              ) : remote.isError ? (
+              ) : remote.isLoadingError ? (
                 <p className="text-[13px] text-ink-soft">
                   Recherche indisponible pour le moment. Choisissez dans la liste ou toute la région.
                 </p>

@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/client'
 import { useDeclareAllergies, useWithdrawHealthConsent } from '@/lib/api/me-profile'
 import { useAllergens, type RefItem } from '@/lib/api/referentials'
 import type { ClientProfile } from '@/lib/api/types'
+import { cheminInterne } from '@/lib/auth/retour'
 import { REASON_TEXT, reasonText } from '@/lib/reason-codes'
 
 /** Les 14 allergènes réglementaires, au cas où la liste de l'API tarde. */
@@ -109,8 +110,8 @@ export function AllergyDeclaration({
         onSuccess: () => {
           toast.success('Allergies enregistrées', 'Vos menus sont vérifiés avec cette réponse.')
           // Venu d'une réservation bloquée : on y retourne.
-          const back = new URLSearchParams(window.location.search).get('retour')
-          if (back?.startsWith('/')) router.push(back)
+          const back = cheminInterne(new URLSearchParams(window.location.search).get('retour'))
+          if (back) router.push(back)
         },
         onError: (e) =>
           toast.error(
@@ -147,7 +148,7 @@ export function AllergyDeclaration({
         </InfoPopover>
         {declared && profile?.allergiesDeclaredAt && (
           <span className="text-ink-soft">
-            · réponse du {new Date(profile.allergiesDeclaredAt).toLocaleDateString('fr-FR')}
+            · réponse du {new Date(profile.allergiesDeclaredAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
           </span>
         )}
       </p>
