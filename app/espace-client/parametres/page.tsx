@@ -53,7 +53,9 @@ export default function ParametresPage() {
         </Section>
       )}
 
-      <Notifications prefs={me.data?.notificationPreferences} />
+      <Section title="Notifications" Icon={Bell}>
+        <LigneNotifications espace="client" />
+      </Section>
 
       <MesDonnees />
 
@@ -294,44 +296,6 @@ function Securite() {
       ) : (
         <ChangePassword onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
       )}
-    </Section>
-  )
-}
-
-/* ── Notifications ─────────────────────────────────────────────────────────── */
-
-/**
- * Ce que l'API envoie, sans interrupteur : elle les fixe pour tout le monde.
- * Les emails accompagnent les prestations (on ne s'en désabonne pas), et le
- * SMS n'existe pas encore. Il n'y a ni newsletter ni offre promotionnelle.
- */
-function Notifications({ prefs }: { prefs?: { email: boolean; sms: boolean } }) {
-  const rows = [
-    {
-      label: 'Emails de service',
-      sub: 'Confirmations, rappels, listes de courses : ils accompagnent vos sessions.',
-      on: prefs?.email ?? true,
-    },
-    { label: 'SMS de session', sub: 'Pour le jour J, par votre batch cooker.', on: prefs?.sms ?? false },
-  ]
-  return (
-    <Section title="Notifications" Icon={Bell}>
-      <LigneNotifications mot="session" />
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center justify-between gap-3 py-2.5 border-b border-[rgba(31,42,55,0.06)] last:border-0">
-          <div>
-            <p className="text-sm font-semibold text-navy">{row.label}</p>
-            <p className="text-xs text-ink-soft mt-0.5">{row.sub}</p>
-          </div>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              row.on ? 'bg-mint text-mint-ink' : 'bg-cream-deep text-ink-mid'
-            }`}
-          >
-            {row.on ? 'Activés' : 'Bientôt'}
-          </span>
-        </div>
-      ))}
     </Section>
   )
 }

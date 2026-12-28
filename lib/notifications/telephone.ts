@@ -7,8 +7,8 @@ import { useMeKey } from '@/lib/api/keys'
 import { abonnementAJour, abonner } from './abonnement'
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Les notifications sur ce téléphone (`/me/push`). Le réglage vaut pour l'appareil, pas
-   pour le compte : chacun accepte dans la fenêtre de son navigateur.
+   Les notifications sur ce téléphone (`/me/push`). Les recevoir se règle par appareil :
+   chacun accepte dans la fenêtre de son navigateur. Les sujets se règlent pour le compte.
    ───────────────────────────────────────────────────────────────────────────── */
 
 export type EtatNotifications =
@@ -20,7 +20,17 @@ export type EtatNotifications =
   | 'a-installer'
   | 'impossibles'
 
-type Appel = <T>(chemin: string, options?: { method?: 'PUT' | 'DELETE'; body?: unknown }) => Promise<T>
+/** Les sujets de l'API ; ceux de l'équipe (`todo`) ne concernent que la console. */
+export type SujetNotifications = 'messages' | 'requests' | 'bookings' | 'groceries' | 'money'
+
+interface Lecture {
+  publicKey: string | null
+  /** Les sujets coupés. */
+  coupes: string[]
+  etat: EtatNotifications
+}
+
+type Appel = <T>(chemin: string, options?: { method?: 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }) => Promise<T>
 
 const surIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
 
@@ -57,18 +67,21 @@ export function useNotificationsTelephone(actif = true) {
     queryKey: cle,
     enabled: actif && !!isSignedIn,
     retry: false,
-    queryFn: async (): Promise<{ publicKey: string | null; etat: EtatNotifications }> => {
-      const { publicKey } = await apiFetch<{ publicKey: string | null }>('/me/push')
+    queryFn: async (): Promise<Lecture> => {
+      const { publicKey, mutedTopics: coupes = [] } = await apiFetch<{
+        publicKey: string | null
+        mutedTopics?: string[]
+      }>('/me/push')
       if (!notificationsPossibles()) {
-        return { publicKey, etat: surIphone() ? 'a-installer' : 'impossibles' }
+        return { publicKey, coupes, etat: surIphone() ? 'a-installer' : 'impossibles' }
       }
-      if (Notification.permission === 'denied') return { publicKey, etat: 'bloquees' }
+      if (Notification.permission === 'denied') return { publicKey, coupes, etat: 'bloquees' }
       const sw = await navigator.serviceWorker.getRegistration()
       const abo = publicKey && sw ? await abonnementAJour(sw, publicKey) : null
-      if (!abo) return { publicKey, etat: 'inactives' }
+      if (!abo) return { publicKey, coupes, etat: 'inactives' }
       // Le navigateur renouvelle parfois son adresse : l'API garde la dernière.
       await envoyer(apiFetch, abo)
-      return { publicKey, etat: 'actives' }
+      return { publicKey, coupes, etat: 'actives' }
     },
   })
 
@@ -91,7 +104,29 @@ export function useNotificationsTelephone(actif = true) {
     onSettled: () => qc.invalidateQueries({ queryKey: cle }),
   })
 
-  return { lecture: lecture.data?.publicKey ? lecture.data : null, changer }
+  const choisir = useMutation({
+    mutationFn: ({ sujet, oui }: { sujet: SujetNotifications; oui: boolean }) =>
+      apiFetch('/me/push/topics', { method: 'PATCH', body: { topic: sujet, enabled: oui } }),
+    // L'interrupteur bouge tout de suite ; un refus le remet où il était.
+    onMutate: async ({ sujet, oui }) => {
+      await qc.cancelQueries({ queryKey: cle })
+      basculer(sujet, oui)
+    },
+    onError: (_erreur, { sujet, oui }) => basculer(sujet, !oui),
+  })
+
+  function basculer(sujet: SujetNotifications, oui: boolean) {
+    qc.setQueryData<Lecture>(
+      cle,
+      (l) =>
+        l && {
+          ...l,
+          coupes: oui ? l.coupes.filter((c) => c !== sujet) : [...l.coupes, sujet],
+        },
+    )
+  }
+
+  return { lecture: lecture.data?.publicKey ? lecture.data : null, changer, choisir }
 }
 
 /** Au réglage et à la déconnexion : le prochain compte ne reçoit pas les avis du précédent. */
