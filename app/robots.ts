@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/seo'
 
 /**
  * Les espaces connectés répondent déjà 302 vers Clerk pour un visiteur anonyme
- * (voir `middleware.ts`) : ce `disallow` évite surtout que les crawlers brûlent
+ * (voir `proxy.ts`) : ce `disallow` évite surtout que les crawlers brûlent
  * leur budget sur des redirections, et que les URL d'auth remontent en SERP.
  */
 export default function robots(): MetadataRoute.Robots {

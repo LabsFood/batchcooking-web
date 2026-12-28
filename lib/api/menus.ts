@@ -2,6 +2,7 @@
 
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { usePublicFetch } from './client'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes de la semaine — `GET /menus/week`.
@@ -380,9 +381,8 @@ export function euros(centimes?: number | null): string | null {
 /** « du 5 au 11 octobre ». */
 export function weekLabel(week?: { start: string; end: string }): string {
   if (!week) return 'cette semaine'
-  const d = (iso: string) => new Date(iso)
-  const start = d(week.start)
-  const end = d(week.end)
+  const start = aParis(week.start)
+  const end = aParis(week.end)
   const memeMois = start.getMonth() === end.getMonth()
   const jour = (x: Date) =>
     x.toLocaleDateString('fr-FR', memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })
@@ -393,9 +393,9 @@ export function weekLabel(week?: { start: string; end: string }): string {
 /** Le lundi de la semaine décalée de `n` semaines, au format attendu. */
 export function weekParam(offset: number): string | undefined {
   if (offset === 0) return undefined
-  const d = new Date()
+  const d = aParis()
   d.setDate(d.getDate() + offset * 7)
-  return d.toISOString().slice(0, 10)
+  return jourISO(d)
 }
 
 /* ── La vitrine du mois, vue du public ─────────────────────────────────────── */
@@ -460,7 +460,7 @@ export function lundiDe(d: Date): string {
  * Six suffisent : au-delà, personne ne sait encore ce qu'il mangera, et les
  * batch cookers n'ont pas posé leurs menus.
  */
-export function semainesAVenir(depuis = new Date(), combien = 6): string[] {
+export function semainesAVenir(depuis = aParis(), combien = 6): string[] {
   const premier = new Date(`${lundiDe(depuis)}T00:00:00`)
   return Array.from({ length: combien }, (_, i) => {
     const d = new Date(premier)
@@ -479,7 +479,7 @@ export function semainesAVenir(depuis = new Date(), combien = 6): string[] {
  * croire que la plateforme est déserte. On ouvre alors sur la suivante, et le
  * sélecteur permet de revenir en arrière.
  */
-export function semaineParDefaut(maintenant = new Date()): string {
+export function semaineParDefaut(maintenant = aParis()): string {
   const semaines = semainesAVenir(maintenant, 2)
   // 5 = vendredi, 6 = samedi, 0 = dimanche.
   const jour = maintenant.getDay()
@@ -493,7 +493,7 @@ export function semaineParDefaut(maintenant = new Date()): string {
  * Les mois proposés au filtre « au mois », `AAAA-MM`, à partir du mois en
  * cours. Trois : au-delà, les batch cookers n'ont pas encore posé leurs menus.
  */
-export function moisAVenir(depuis = new Date(), combien = 3): string[] {
+export function moisAVenir(depuis = aParis(), combien = 3): string[] {
   return Array.from({ length: combien }, (_, i) => {
     const d = new Date(depuis.getFullYear(), depuis.getMonth() + i, 1)
     return jourISO(d).slice(0, 7)

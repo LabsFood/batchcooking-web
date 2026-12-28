@@ -14,6 +14,7 @@ import { CodesEtCartes } from '@/components/client/codes/CodesEtCartes'
 import DossierUrssaf from '@/components/client/DossierUrssaf'
 import type { ClientProfile } from '@/lib/api/types'
 import { centimes, useFiscalAttestation } from '@/lib/api/fiscal'
+import { aParis } from '@/lib/time'
 
 type Tab = 'addresses' | 'payments' | 'codes' | 'advance' | 'invoices' | 'fiscal'
 
@@ -168,7 +169,7 @@ function MoyensDePaiement() {
  * de notre part.
  */
 function Attestation() {
-  const [annee, setAnnee] = useState(() => new Date().getFullYear() - 1)
+  const [annee, setAnnee] = useState(() => aParis().getFullYear() - 1)
   const a = useFiscalAttestation(annee)
   const annees = [annee + 1, annee, annee - 1]
 

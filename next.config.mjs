@@ -42,16 +42,18 @@ const nextConfig = {
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ]
   },
-  // Aucun relais ici. PostHog (/ingest) est dans middleware.ts, qui en retire les
+  // Aucun relais ici. PostHog (/ingest) est dans proxy.ts, qui en retire les
   // cookies. Plus de /lf-api : le navigateur appelle l'API en direct
   // (NEXT_PUBLIC_API_URL). Le CORS du backend annonce GET, HEAD, POST, PUT,
   // PATCH et DELETE depuis le 03/10, et le relais bloquait en prod.
   images: {
+    // Les photos de `components/home/Concept.tsx`, et rien d'autre : un domaine entier
+    // laisserait n'importe qui faire redimensionner ses images par notre serveur.
     remotePatterns: [
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'plus.unsplash.com' },
-      { protocol: 'https', hostname: 'randomuser.me' },
-    ],
+      '/photo-1547592180-85f173990554',
+      '/photo-1490474418585-ba9bad8fd0ea',
+      '/photo-1466637574441-749b8f19452f',
+    ].map((pathname) => ({ protocol: 'https', hostname: 'images.unsplash.com', pathname })),
   },
 }
 

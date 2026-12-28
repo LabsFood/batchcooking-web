@@ -10,6 +10,7 @@ import { eurosDits, eurosExacts } from '@/lib/chef/argent'
 import { nomDuMois } from '@/lib/chef/mois'
 import { MICRO_ALERT_RATIO, MICRO_CEILING_EUR } from '@/lib/chef/states'
 import { cn } from '@/lib/utils'
+import { aParis } from '@/lib/time'
 
 /** Ce que les clients ont payé ce mois-ci, ce qui en est encaissé, et le plafond de l'année. */
 export function RevenusCarte({
@@ -27,7 +28,7 @@ export function RevenusCarte({
   // Ce qui est entré, pas ce que la prestation rapportera une fois payée en entier.
   const netAnnee =
     prestations
-      .filter((b) => b.paidCents && new Date(b.startsAt).getFullYear() === annee)
+      .filter((b) => b.paidCents && aParis(b.startsAt).getFullYear() === annee)
       .reduce((n, b) => n + (b.collectedNetCents ?? 0), 0) - mois.fraisCesuAnnee
   const ratio = netAnnee / 100 / MICRO_CEILING_EUR
   const alerte = ratio >= MICRO_ALERT_RATIO

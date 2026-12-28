@@ -546,7 +546,7 @@ function OrderDetail({ booking: b }: { booking: Booking }) {
                     // Courses annulées (06/12) : plus de mandat à télécharger, il est révoqué.
                     <li key={d.kind} className="text-[13px] text-ink-mid">
                       <span className="font-semibold text-navy">Mandat de débours révoqué</span> le{' '}
-                      {new Date(d.revokedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} :
+                      {new Date(d.revokedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} :
                       aucune course ne vous sera débitée.
                     </li>
                   ) : (

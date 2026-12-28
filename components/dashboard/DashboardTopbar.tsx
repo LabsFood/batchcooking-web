@@ -87,7 +87,7 @@ const CONFIRMER = {
 
 /** « mardi 17 novembre » : le jour, dit comme sur un agenda. */
 function aujourdhui() {
-  const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
   return d.charAt(0).toUpperCase() + d.slice(1)
 }
 

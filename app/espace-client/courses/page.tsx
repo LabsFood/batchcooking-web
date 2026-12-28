@@ -16,7 +16,7 @@ import {
   bookingStatusText,
   hour,
   useMissionShoppingList,
-  useMyBookings,
+  useAllMyBookings,
   useSaveShoppingMarks,
   useSubmitShoppingList,
   type Booking,
@@ -88,11 +88,11 @@ function RayonsSkeleton() {
 }
 
 export default function ShoppingListPage() {
-  const commandes = useMyBookings({ limit: 50 })
+  const commandes = useAllMyBookings()
   const [choisie, setChoisie] = useState<string | null>(null)
 
   const concernees = useMemo(() => {
-    const tout = (commandes.data?.data ?? []) as Booking[]
+    const tout = commandes.data ?? []
     return tout
       .filter((b) => A_VENIR.includes(b.status))
       .sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''))
@@ -497,6 +497,7 @@ function Reponse({
         weekday: 'long',
         day: 'numeric',
         month: 'long',
+        timeZone: 'Europe/Paris',
       })} à ${hour(liste.deadline)}`
     : null
 
@@ -853,7 +854,7 @@ const quantite = (l: MissionLine) => displayQuantity(l.qty, l.unit)
 function sessionLabel(b: Booking): string {
   if (!b.startsAt) return bookingStatusText(b.status)
   const d = new Date(b.startsAt)
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · ${hour(b.startsAt)}`
+  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} · ${hour(b.startsAt)}`
 }
 
 /** La version finale envoyée par le batch cooker : figée, la même des deux côtés. */

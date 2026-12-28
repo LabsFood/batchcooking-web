@@ -87,7 +87,7 @@ export default function ProfilPage() {
           Votre profil n’a pas pu être chargé
         </h2>
         <p className="text-ink-mid text-sm mb-6">
-          {error instanceof ApiError ? error.message : 'Réessaie dans un instant.'}
+          {error instanceof ApiError ? error.message : 'Réessayez dans un instant.'}
         </p>
         <button onClick={() => refetch()} className="btn btn-primary">
           <RotateCw className="w-4 h-4" /> Réessayer
@@ -223,7 +223,7 @@ function ProfileForm({
         </button>
         {update.isError && (
           <p className="text-xs text-red-700 text-center">
-            Échec de l&apos;enregistrement. Réessaie.
+            Échec de l&apos;enregistrement. Réessayez.
           </p>
         )}
       </aside>

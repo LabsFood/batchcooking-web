@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
 import { useMeKey } from './keys'
-import { dayKey, weekdayIndex } from '@/lib/time'
+import { aParis, dayKey, weekdayIndex } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    L'agenda du batch cooker.
@@ -377,8 +377,8 @@ export function workingRanges(date: Date, s: Schedule | undefined): Range[] {
 export const closedReason = (date: Date, s: Schedule | undefined) =>
   s?.exceptions.find((e) => e.date === dayKey(date) && e.kind === 'closed')?.reason ?? null
 
-/** Minutes locales depuis minuit, pour poser un instant sur une grille. */
+/** Minutes depuis minuit à Paris, pour poser un instant sur une grille. */
 export const minutesOf = (iso: string) => {
-  const d = new Date(iso)
+  const d = aParis(iso)
   return d.getHours() * 60 + d.getMinutes()
 }

@@ -16,9 +16,10 @@ import { ProchainePrestation } from '@/components/chef/accueil/ProchainePrestati
 import { RevenusCarte } from '@/components/chef/accueil/RevenusCarte'
 import { Semaine } from '@/components/chef/accueil/Semaine'
 import { SessionProche } from '@/components/chef/accueil/SessionProche'
-import { isBookingOpen, useChefBookings } from '@/lib/api/bookings'
+import { isBookingOpen, useAllChefBookings } from '@/lib/api/bookings'
 import { useChefToday } from '@/lib/api/chef-assistant'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Accueil batch cooker.
@@ -58,8 +59,8 @@ export default function ChefHomePage() {
   const miseEnRouteVisible = miseEnRoute.data?.verified === true && !miseEnRoute.data.online
 
   const jour = useChefToday()
-  const bookings = useChefBookings()
-  const prestations = bookings.data?.data ?? []
+  const bookings = useAllChefBookings()
+  const prestations = bookings.data ?? []
   const aVenir = prestations
     .filter((b) => isBookingOpen(b) && new Date(b.startsAt) >= maintenant)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
@@ -144,7 +145,7 @@ export default function ChefHomePage() {
             <RevenusCarte
               prestations={prestations}
               aVenir={aVenir.length}
-              annee={maintenant.getFullYear()}
+              annee={aParis(maintenant).getFullYear()}
               chargement={bookings.isPending}
             />
           </aside>

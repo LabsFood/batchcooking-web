@@ -24,7 +24,7 @@ import {
 import { track } from '@/lib/analytics'
 import { apercuDuPrix, eurosDits, prixSaisi, refusDuPrix } from '@/lib/chef/argent'
 import { nomDuMois } from '@/lib/chef/mois'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { Allergies } from './Demandes'
 import OfferDishesPicker, { countDishes, type OfferDishesChoice } from './OfferDishesPicker'
@@ -35,7 +35,7 @@ import { REFUS, refusDit } from './refus'
 const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
 const dansJours = (n: number) => {
-  const d = new Date()
+  const d = aParis()
   d.setHours(0, 0, 0, 0)
   d.setDate(d.getDate() + n)
   return d

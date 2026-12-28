@@ -22,7 +22,7 @@ import DatePicker from '@/components/shared/DatePicker'
 import { Prix } from '@/components/shared/Prix'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import OfferDishes from '@/components/shared/OfferDishes'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { ApiError } from '@/lib/api/client'
 import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
@@ -99,9 +99,9 @@ const STATUS_DOT: Record<QuoteStatus, string> = {
 const DIETS = ['Végétarien', 'Vegan', 'Sans-gluten', 'Sans-lactose', 'Halal', 'Casher', 'High-protein']
 const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
-/** Un jour à `n` jours d'ici, en date locale, au format des champs date. */
+/** Un jour à `n` jours d'ici, à l'heure de Paris, au format des champs date. */
 function dayFromNow(n: number): string {
-  const d = new Date()
+  const d = aParis()
   d.setDate(d.getDate() + n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }

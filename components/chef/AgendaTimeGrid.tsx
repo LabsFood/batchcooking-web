@@ -16,6 +16,7 @@ import {
   type Agenda,
   type TimeBlock,
 } from '@/lib/api/agenda'
+import { aParis } from '@/lib/time'
 
 /* ──────────────────────────────────────────────────────────────────────────────
    La grille horaire de l'agenda — une colonne le jour, sept la semaine.
@@ -56,10 +57,10 @@ export function extrasOn(date: Date, a: Agenda) {
 export function thingsOn(date: Date, a: Agenda) {
   const cle = dayKey(date)
   return {
-    prestations: a.prestations.filter((p) => dayKey(new Date(p.startsAt)) === cle),
-    requests: a.requests.filter((r) => r.startsAt && dayKey(new Date(r.startsAt)) === cle),
-    blocks: a.blocks.filter((b) => dayKey(new Date(b.startsAt)) === cle),
-    held: (a.held ?? []).filter((h) => dayKey(new Date(h.startsAt)) === cle),
+    prestations: a.prestations.filter((p) => dayKey(aParis(p.startsAt)) === cle),
+    requests: a.requests.filter((r) => r.startsAt && dayKey(aParis(r.startsAt)) === cle),
+    blocks: a.blocks.filter((b) => dayKey(aParis(b.startsAt)) === cle),
+    held: (a.held ?? []).filter((h) => dayKey(aParis(h.startsAt)) === cle),
   }
 }
 
@@ -182,9 +183,9 @@ export default function AgendaTimeGrid({
   onPick?: (pick: GridPick) => void
 }) {
   /** L'heure courante, pour le trait de « maintenant ». Relue chaque minute. */
-  const [maintenant, setMaintenant] = useState(() => new Date())
+  const [maintenant, setMaintenant] = useState(() => aParis())
   useEffect(() => {
-    const t = setInterval(() => setMaintenant(new Date()), 60_000)
+    const t = setInterval(() => setMaintenant(aParis()), 60_000)
     return () => clearInterval(t)
   }, [])
 

@@ -258,7 +258,7 @@ export function SlotPicker({
             >
               {libelle
                 ? libelle(iso)
-                : new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                : new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}
             </button>
           )
         })}
@@ -274,6 +274,7 @@ export function SlotPicker({
           : new Date(iso).toLocaleTimeString('fr-FR', {
               hour: '2-digit',
               minute: '2-digit',
+              timeZone: 'Europe/Paris',
             })
         if (!onSelect) {
           return (

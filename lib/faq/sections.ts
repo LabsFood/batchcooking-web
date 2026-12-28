@@ -1,10 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Les questions fréquentes, côté client.
 
-   Ce n'est pas un mock : c'est du contenu éditorial, relu et validé par
-   l'équipe. Il vit ici plutôt que dans `mock-data.ts` pour que personne ne le
-   remplace un jour par un appel d'API en faisant le ménage des faux jeux de
-   données.
+   Du contenu éditorial, relu et validé par l'équipe : il ne vient pas de l'API.
 
    Le texte suit le document « FAQ client » de l'équipe (décembre 2026) :
    vingt-cinq questions, rangées dans l'ordre où un client se les pose. On y a

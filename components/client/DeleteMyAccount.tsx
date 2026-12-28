@@ -143,6 +143,7 @@ function ligne(b: BlockingBooking): string {
       new Date(b.startsAt).toLocaleDateString('fr-FR', {
         day: 'numeric',
         month: 'long',
+        timeZone: 'Europe/Paris',
       }),
     )
   }

@@ -197,25 +197,9 @@ export interface ExpressDish {
   decisionBlockedBy: 'OFFER_PENDING' | 'PRESTATION_PENDING' | null
 }
 
-export interface PricingRules {
-  commissionBps: number
-  taxCreditBps: number
-  /** TVA que le vendeur facture au foyer (10 % en « prix net »). Absente d'une API plus ancienne : 0. */
-  saleVatRateBps?: number
-}
-
 // ── Règles de prix ──
 
-/** Le taux en vigueur, réglé par l'équipe. Sert à afficher le calcul en direct. */
-export function usePricingRules() {
-  const apiFetch = useApiFetch()
-  return useQuery({
-    // Même clé que `usePricingRules` de `bookings.ts` : une seule lecture pour la même route.
-    queryKey: ['pricing-rules'],
-    queryFn: () => apiFetch<PricingRules>('/pricing-rules'),
-    staleTime: 5 * 60 * 1000,
-  })
-}
+export { usePricingRules, type PricingRules } from './bookings'
 
 // ── Côté client ──
 

@@ -13,7 +13,7 @@ import {
   hour,
   isBookingOpen,
   longDate,
-  useMyBookings,
+  useAllMyBookings,
   type Booking,
 } from '@/lib/api/bookings'
 import { useMyQuotes } from '@/lib/api/quotes'
@@ -27,6 +27,7 @@ import { Prix, PrixLigne } from '@/components/shared/Prix'
 import { prixSession } from '@/lib/client/a-payer'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { cn } from '@/lib/utils'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Accueil client.
@@ -72,8 +73,9 @@ const JOUR_MS = 86_400_000
 
 /** « Aujourd'hui », « Demain », « Dans 4 jours » — en jours de calendrier. */
 function echeance(iso: string, maintenant: Date): string {
-  const debut = new Date(iso)
-  const a = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
+  const debut = aParis(iso)
+  const ici = aParis(maintenant)
+  const a = new Date(ici.getFullYear(), ici.getMonth(), ici.getDate())
   const b = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate())
   const n = Math.round((b.getTime() - a.getTime()) / JOUR_MS)
   // Une séance passée mais pas encore clôturée ne se dit pas « Aujourd'hui ».
@@ -87,9 +89,9 @@ function echeance(iso: string, maintenant: Date): string {
 export default function DashboardOverviewPage() {
   // Une seule lecture de l'heure, au montage : le rendu reste pur.
   const [maintenant] = useState(() => new Date())
-  const query = useMyBookings({ limit: 50 })
+  const query = useAllMyBookings()
   const devis = useMyQuotes()
-  const toutes = query.data?.data ?? []
+  const toutes = query.data ?? []
 
   /* La prochaine : la première encore ouverte, dans l'ordre du temps. */
   const aVenir = [...toutes]
@@ -505,7 +507,7 @@ function Avancement({ etape }: { etape: number }) {
 
 /** Une ligne de l'historique : le jour en vignette, le chef, ce qu'il reste à charge. */
 function SessionRow({ booking: o }: { booking: Booking }) {
-  const d = new Date(o.startsAt)
+  const d = aParis(o.startsAt)
   const mois = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
   const jourSemaine = d.toLocaleDateString('fr-FR', { weekday: 'long' })
   const aPayer = o.status === 'pending' && !o.paidCents && !o.request && !o.proposal

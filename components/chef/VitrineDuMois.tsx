@@ -27,7 +27,7 @@ import { useChefShowcase } from '@/lib/api/menus'
    ───────────────────────────────────────────────────────────────────────────── */
 
 const lundi = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 
 export default function VitrineDuMois({
   chefProfileId,

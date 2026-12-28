@@ -462,7 +462,7 @@ function PayoutMode() {
                   {sepa.data?.signedAt && (
                     <Ligne
                       label="Signé le"
-                      value={new Date(sepa.data.signedAt).toLocaleDateString('fr-FR')}
+                      value={new Date(sepa.data.signedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
                     />
                   )}
                 </dl>

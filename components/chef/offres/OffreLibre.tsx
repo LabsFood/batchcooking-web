@@ -20,7 +20,7 @@ import {
   type TimeSlot,
 } from '@/lib/api/quotes'
 import { apercuDuPrix, prixSaisi, refusDuPrix } from '@/lib/chef/argent'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { track } from '@/lib/analytics'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 const VALIDITES = [3, 7, 14]
 
 const dansJours = (n: number) => {
-  const d = new Date()
+  const d = aParis()
   d.setHours(0, 0, 0, 0)
   d.setDate(d.getDate() + n)
   return d

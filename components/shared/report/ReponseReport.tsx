@@ -112,6 +112,7 @@ export function ReponseReport({
           {new Date(r.to).toLocaleDateString('fr-FR', {
             day: 'numeric',
             month: 'long',
+            timeZone: 'Europe/Paris',
           })}
         </button>
         <button

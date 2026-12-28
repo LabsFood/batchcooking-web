@@ -5,6 +5,7 @@ import { CalendarCheck, Info } from 'lucide-react'
 import { useServiceOffers } from '@/lib/api/service-offers'
 import { useOwnSlots } from '@/lib/api/agenda'
 import { semaineCourte, semainesAVenir } from '@/lib/api/menus'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    « Pourquoi je n'apparais pas sur la carte de cette semaine ? »
@@ -38,7 +39,7 @@ export default function PresenceCarte() {
     Number.POSITIVE_INFINITY,
   )
 
-  const [cette, suivante] = semainesAVenir(new Date(), 2)
+  const [cette, suivante] = semainesAVenir(aParis(), 2)
   const fin = finDeSemaine(cette)
 
   const creneaux = useOwnSlots(

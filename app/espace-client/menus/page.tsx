@@ -17,6 +17,7 @@ import {
 } from '@/components/menu/ChefMenuBrowser'
 import { moisLabel, weekLabel, type WeekCard } from '@/lib/api/menus'
 import { useDiets } from '@/lib/api/referentials'
+import { dayKey } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Menus et plats, côté client connecté.
@@ -53,7 +54,7 @@ function DashboardMenusInner() {
   const periode =
     filters.mode === 'mois'
       ? moisLabel(filters.mois).replace(/^./, (c) => c.toUpperCase())
-      : `Semaine ${weekLabel({ start: debut.toISOString(), end: fin.toISOString() })}`
+      : `Semaine ${weekLabel({ start: dayKey(debut), end: dayKey(fin) })}`
 
   return (
     <div className="space-y-8">

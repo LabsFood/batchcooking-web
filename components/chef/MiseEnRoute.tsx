@@ -75,7 +75,7 @@ const ETAPES: Record<
 const SEUIL_MASQUER = 0.8
 
 const jourMois = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' }) : undefined
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Paris' }) : undefined
 
 export default function MiseEnRoute() {
   const onboarding = useChefOnboarding()

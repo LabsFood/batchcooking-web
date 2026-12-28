@@ -52,6 +52,7 @@ const when = (iso: string | null | undefined) =>
         month: 'long',
         hour: '2-digit',
         minute: '2-digit',
+        timeZone: 'Europe/Paris',
       })
     : ''
 
@@ -271,7 +272,7 @@ function Autorisation({
   acceptedAt: string
 }) {
   const document = useBookingDocument()
-  const le = new Date(acceptedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+  const le = new Date(acceptedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' })
   return (
     <div className="mt-3 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-4 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -16,14 +16,13 @@ Le repo couvre trois surfaces :
 
 | Couche | Choix |
 |--------|-------|
-| Runtime | Node.js 20 (voir [.nvmrc](.nvmrc)) |
+| Runtime | Node.js 24 (voir [.nvmrc](.nvmrc)) |
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript |
-| Style | Tailwind CSS + shadcn/ui (Radix) |
+| Style | Tailwind CSS + Radix et Base UI |
 | Auth | Clerk (`@clerk/nextjs`, localisation `frFR`) |
 | Données serveur | TanStack Query + client HTTP typé maison ([lib/api/](lib/api/)) |
-| État local | Zustand |
-| Formulaires | React Hook Form + Zod |
-| Animations | Framer Motion, Lottie |
+| Animations | Framer Motion |
+| Tests | Vitest ([tests/](tests/)) |
 | Cartographie | d3-geo + topojson (carte culinaire de l'espace client) |
 | PWA | Service worker + manifest ([components/shared/PWARegister.tsx](components/shared/PWARegister.tsx)) |
 | Build / déploiement | `output: 'standalone'` + image Docker multi-stage |
@@ -49,11 +48,11 @@ L'app écoute sur **http://localhost:3005** (port fixé dans `package.json`).
 | `npm start` | Sert le build de production |
 | `npm run lint` | ESLint sur tout le repo |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Tests des règles (prix, dates, codes), sans navigateur ni API |
 
 ### Variables d'environnement
 
-Voir [.env.example](.env.example). Les seules réellement consommées par le code
-aujourd'hui :
+Toutes sont commentées dans [.env.example](.env.example). Au minimum :
 
 | Variable | Rôle |
 |----------|------|
@@ -62,41 +61,26 @@ aujourd'hui :
 | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` / `..._SIGN_UP_...` | Redirection post-auth |
 | `NEXT_PUBLIC_API_URL` | Base URL de l'API `LF-BackEnd` (appelée directement depuis le navigateur) |
 
-Les blocs `DATABASE_URL`, SMTP, Stripe et OpenAI présents dans `.env.example`
-sont des reliquats de starter : aucun code ne les lit.
-
 > ⚠️ L'API étant appelée depuis le navigateur, l'origine du front doit être
 > autorisée côté backend (`CORS_ORIGINS`, qui alimente aussi
 > `authorizedParties` Clerk).
 
 ## Authentification & rôles
 
-- [middleware.ts](middleware.ts) monte `clerkMiddleware` et **protège
-  `/espace-client/*`**. Le reste du site (vitrine, menu, réservation publique)
-  reste ouvert : la *reservation gate* côté client invite à se connecter au bon
-  moment ([lib/reservation-gate-context.tsx](lib/reservation-gate-context.tsx)).
-- `/espace-chef/*` n'est **pas** protégé par le middleware : la garde vit côté
-  client dans [app/espace-chef/layout.tsx](app/espace-chef/layout.tsx), et son
-  `DEMO_MODE = true` laisse entrer tout compte authentifié tant que `/me` n'est
-  pas exploitable. À repasser à `false` (et à ajouter au matcher du middleware)
-  une fois le backend prêt.
+- [proxy.ts](proxy.ts) monte `clerkMiddleware` et **protège `/espace-client/*` et
+  `/espace-chef/*`**. Le reste du site (vitrine, menu, réservation publique) reste
+  ouvert : la *reservation gate* côté client invite à se connecter au bon moment
+  ([lib/reservation-gate-context.tsx](lib/reservation-gate-context.tsx)).
+- Le rôle est vérifié dans [app/espace-chef/layout.tsx](app/espace-chef/layout.tsx) ;
+  l'API, elle, refuse toute donnée qui n'est pas celle du compte.
 - [lib/auth-context.tsx](lib/auth-context.tsx) est un **adaptateur au-dessus de
-  Clerk** : il conserve la signature de l'ancien contexte mock (`useAuth()`) et
-  expose le rôle applicatif (`client` / `chef` / `admin`) issu de `GET /me`.
+  Clerk** : il donne `useAuth()` et expose le rôle applicatif (`client` / `chef` / `admin`) issu de `GET /me`.
 
 ## État du projet
 
-UI **livrée en données simulées**, branchement API en cours.
-
-**Déjà branché sur l'API** (TanStack Query, [lib/api/](lib/api/)) :
-`GET /me`, `GET|PATCH /me/profile`, `GET|PATCH /me/chef-profile`.
-
-**Encore mocké** — tout le reste des dashboards :
-[lib/mock-data.ts](lib/mock-data.ts), [lib/chef/mock.ts](lib/chef/mock.ts).
-
-Le détail écran par écran (livré / partiel / à faire) et le découpage des tâches
-frontend-backend sont dans [docs/RECAP-v1-vs-v2-et-taches.md](docs/RECAP-v1-vs-v2-et-taches.md).
-L'audit d'écart et le séquencement sont dans [docs/PLAN-dashboards-v2.md](docs/PLAN-dashboards-v2.md).
+Tous les écrans lisent l'API réelle (TanStack Query, [lib/api/](lib/api/)). Seuls les
+premiers témoignages de l'accueil sont écrits dans le code
+([lib/temoignages.ts](lib/temoignages.ts)).
 
 ## Routes
 
@@ -145,11 +129,12 @@ labs-food/
 │   └── shared/                # modales, loader, logo, PWA, animations
 ├── lib/
 │   ├── api/                   # client HTTP typé + hooks React Query
-│   ├── chef/                  # machines à états + mocks du module chef
-│   ├── client/                # mocks du module client
+│   ├── chef/                  # règles de l'espace batch cooker
+│   ├── client/                # règles de l'espace client
 │   ├── auth-context.tsx       # adaptateur Clerk (useAuth)
 │   └── reservation-gate-context.tsx
-├── docs/                      # plan v2 + récap des tâches
+├── tests/                     # tests des règles (Vitest)
+├── docs/
 └── types/index.ts
 ```
 
@@ -160,7 +145,7 @@ chargement, checklist de revue) sont dans
 [docs/ui-ux-guidelines.md](docs/ui-ux-guidelines.md).
 
 **Typographie** — Fraunces (titres ; variable font servie en local depuis
-`public/fraunces-font-family/`), Montserrat (corps), DM Mono (labels et
+`app/fonts/`), Montserrat (corps), DM Mono (labels et
 références).
 
 **Charte de marque** trois branches, documentées sur `/brand`

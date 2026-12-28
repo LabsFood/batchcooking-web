@@ -21,6 +21,7 @@ import { ReserverAction } from '@/components/menu/ReserverAction'
 import { vitrinePath } from '@/lib/villes'
 import { useRouter } from 'next/navigation'
 import { useHydrated } from '@/lib/use-hydrated'
+import { dayKey } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes des batch cookers.
@@ -66,7 +67,7 @@ export default function MenuClient() {
   const periode =
     filters.mode === 'mois'
       ? moisLabel(filters.mois).replace(/^./, (c) => c.toUpperCase())
-      : `Semaine ${weekLabel({ start: debut.toISOString(), end: fin.toISOString() })}`
+      : `Semaine ${weekLabel({ start: dayKey(debut), end: dayKey(fin) })}`
 
   return (
     <div className="page-transition min-h-screen bg-cream pt-24">

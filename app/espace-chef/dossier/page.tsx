@@ -113,6 +113,7 @@ const formatDate = (iso: string) =>
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Europe/Paris',
   })
 
 const formatSize = (b: number) =>

@@ -5,6 +5,7 @@ import { Receipt } from 'lucide-react'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { apiMessage } from '@/lib/api/messages'
 import { euros, useGroceriesStatement } from '@/lib/api/groceries'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Le relevé mensuel des courses remboursées (Recettes, lot 6).
@@ -15,7 +16,7 @@ import { euros, useGroceriesStatement } from '@/lib/api/groceries'
    ───────────────────────────────────────────────────────────────────────────── */
 
 const thisMonth = () => {
-  const d = new Date()
+  const d = aParis()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
@@ -51,7 +52,7 @@ export default function GroceriesStatementCard() {
             {s.rows.map((row) => (
               <li key={row.bookingId} className="flex flex-wrap justify-between gap-2 rounded-xl bg-cream-soft px-3 py-2">
                 <span className="text-navy">
-                  {row.reference ?? 'Prestation'} · {new Date(row.startsAt).toLocaleDateString('fr-FR')}
+                  {row.reference ?? 'Prestation'} · {new Date(row.startsAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
                 </span>
                 <span className="tabular-nums text-ink-mid">
                   {euros(row.reimbursedCents)}

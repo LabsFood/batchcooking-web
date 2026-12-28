@@ -13,7 +13,7 @@ import { useChangerDate, useReglerSerie, type DateSerie, type Serie } from '@/li
 import { platsLabel } from '@/lib/api/service-offers'
 import { heures, jourDuRythme, jourLong, jourSeul, maj, nomDuJour } from '@/lib/client/series'
 import { personnesLabel } from '@/lib/offres/supplements'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { ChangerLaDate, refusSerie } from './ChangerLaDate'
 
@@ -275,7 +275,7 @@ function MettreEnPause({
   /** De demain à six mois : au-delà, l'API refuse la pause. */
   const [[demain, fin]] = useState(() =>
     [1, 183].map((n) => {
-      const d = new Date()
+      const d = aParis()
       d.setDate(d.getDate() + n)
       return d
     }),

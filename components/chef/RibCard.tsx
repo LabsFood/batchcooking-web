@@ -242,7 +242,7 @@ export default function RibCard() {
                   {c.submittedAt && (
                     <Ligne
                       label="Déposé le"
-                      value={new Date(c.submittedAt).toLocaleDateString('fr-FR')}
+                      value={new Date(c.submittedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
                     />
                   )}
                 </dl>

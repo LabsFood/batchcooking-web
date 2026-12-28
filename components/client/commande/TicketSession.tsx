@@ -10,6 +10,7 @@ import { prixSession } from '@/lib/client/a-payer'
 import { platsLabel } from '@/lib/api/service-offers'
 import { personnesLabel } from '@/lib/offres/supplements'
 import { carteLabel, duree, estArretee, estReglee, jourCourt } from './suite'
+import { aParis } from '@/lib/time'
 
 /**
  * Le ticket de la session (piste B, MajorD, 06/12) : le récapitulatif bleu nuit
@@ -25,7 +26,7 @@ export function TicketSession({ booking: b }: { booking: Booking }) {
   const nom = b.chef?.displayName ?? null
   const note = chef.data?.rating ?? null
   const avis = chef.data?.reviewCount ?? null
-  const jour = b.startsAt ? new Date(b.startsAt) : null
+  const jour = b.startsAt ? aParis(b.startsAt) : null
   const horaire = slot(b)
   const temps = duree(b.startsAt, b.endsAt)
   const formule = b.serviceOffer?.name ?? null

@@ -17,6 +17,7 @@ import { CASE, LIGNE_CASE, OUTIL, OUTIL_ACTIF, OUTIL_REPOS } from './styles'
 import { bornes, type MenuFilters } from './etat'
 import { PeriodeCalendrier } from './PeriodeDifferee'
 import { useHydrated } from '@/lib/use-hydrated'
+import { dayKey } from '@/lib/time'
 
 /**
  * Un bouton de la barre qui déplie un panneau dessous : le calendrier, les
@@ -135,7 +136,7 @@ export function MenuFilterToolbar({
     filters.mode === 'mois'
       ? `Tout ${moisLabel(filters.mois)}`
       : // « Du 23 au 29 novembre » : le titre des résultats dit déjà « Semaine ».
-        weekLabel({ start: from.toISOString(), end: to.toISOString() })
+        weekLabel({ start: dayKey(from), end: dayKey(to) })
 
   return (
     <div

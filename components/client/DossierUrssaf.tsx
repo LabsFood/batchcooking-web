@@ -206,7 +206,7 @@ function Formulaire({ mine, initial }: { mine: MyUrssafDossier; initial: Form })
         {mine.filled && mine.updatedAt && (
           <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-cream-soft px-3 py-1 text-xs font-semibold text-mint-ink">
             <Check className="h-3.5 w-3.5" aria-hidden />
-            Dossier enregistré le {new Date(mine.updatedAt).toLocaleDateString('fr-FR')}
+            Dossier enregistré le {new Date(mine.updatedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
           </p>
         )}
       </div>

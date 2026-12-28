@@ -21,7 +21,7 @@ import { VersBanque } from '@/components/chef/paiements/VersBanque'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { apiMessage } from '@/lib/api/messages'
 import { MICRO_ALERT_RATIO, MICRO_CEILING_EUR } from '@/lib/chef/states'
-import { useChefBookings } from '@/lib/api/bookings'
+import { useAllChefBookings } from '@/lib/api/bookings'
 import {
   moneyCents,
   PAYOUT_METHOD_LABEL,
@@ -35,6 +35,7 @@ import {
   type CommissionInvoice,
   type PayoutStatement,
 } from '@/lib/api/chef-money'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Revenus & paiements, flux « prix net » (26/11/2026).
@@ -59,17 +60,17 @@ import {
    connaît que ce qui passe par Lab's Food.
    ───────────────────────────────────────────────────────────────────────────── */
 
-const ANNEE = new Date().getFullYear()
+const ANNEE = aParis().getFullYear()
 const DEBUT_ANNEE = `${ANNEE}-01-01`
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString('fr-FR')} %`
 const jourLong = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 const jour = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '—'
 
 export default function ChefEarningsPage() {
-  const bookings = useChefBookings()
+  const bookings = useAllChefBookings()
   const aRecevoir = useMyPayouts('payable')
   const verses = useMyPayouts('paid', DEBUT_ANNEE)
   const autofactures = useMyPayoutStatements()
@@ -79,9 +80,9 @@ export default function ChefEarningsPage() {
 
   /* Le plafond se juge sur tout ce qui est encaissé, carte comprise : la somme
      des prestations payées de l'année. */
-  const prestations = bookings.data?.data ?? []
+  const prestations = bookings.data ?? []
   const netAnnee = prestations
-    .filter((b) => b.paidCents && new Date(b.startsAt).getFullYear() === ANNEE)
+    .filter((b) => b.paidCents && aParis(b.startsAt).getFullYear() === ANNEE)
     .reduce((n, b) => n + (b.collectedNetCents ?? 0), 0)
   const ratio = netAnnee / 100 / MICRO_CEILING_EUR
   const alerte = ratio >= MICRO_ALERT_RATIO
@@ -434,9 +435,11 @@ function FactureRow({ facture: f }: { facture: CommissionInvoice }) {
   const periode = `${new Date(f.periodStart).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'short',
+    timeZone: 'Europe/Paris',
   })} → ${new Date(f.periodEnd).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'short',
+    timeZone: 'Europe/Paris',
   })}`
   const echoue = f.debits.some((d) => d.status === 'failed')
 

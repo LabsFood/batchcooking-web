@@ -195,7 +195,7 @@ function MenuCard({ menu, dishes }: { menu: Menu; dishes: Dish[] }) {
         >
           {menu.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={menu.imageUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={menu.imageUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <ImageIcon className="h-5 w-5 text-ink-soft" aria-hidden />
           )}
@@ -434,7 +434,7 @@ export function MenuDishRow({ dish }: { dish: MenuDish | SuggestedMenuDish }) {
     <li className="flex items-center gap-2.5 rounded-xl bg-cream-soft p-2">
       {dish.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={dish.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+        <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
       ) : (
         <span
           aria-hidden

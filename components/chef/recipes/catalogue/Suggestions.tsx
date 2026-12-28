@@ -184,6 +184,8 @@ export function SuggestionCard({
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            loading="lazy"
+            decoding="async"
             src={dish.imageUrl}
             alt=""
             className="aspect-[4/3] w-full object-cover"
