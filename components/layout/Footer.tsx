@@ -11,6 +11,7 @@ const LINKS = {
   service: [
     { label: 'Notre concept', href: '/#concept' },
     { label: 'Comment ça marche ?', href: '/#how-it-works' },
+    { label: 'Nos villes', href: '/nos-villes' },
     { label: 'Offrir une carte cadeau', href: '/carte-cadeau' },
     { label: 'Devenir batch cooker', href: '/devenir-chef' },
     { label: 'Espace batch cooker', href: '/auth/login' },
@@ -20,6 +21,7 @@ const LINKS = {
     { label: 'FAQ', href: '/faq' },
     { label: 'Nos guides', href: 'https://blog.labsfood.fr/guides/' },
     { label: 'Contact', href: '/contact' },
+    { label: 'Plan du site', href: '/plan-du-site' },
   ],
   legal: [
     { label: 'Mentions légales', href: '/mentions-legales' },

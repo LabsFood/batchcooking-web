@@ -29,11 +29,13 @@ const ROUTES: Array<{
 }> = [
   { path: '/', priority: 1, changeFrequency: 'weekly', updated: '2026-12-02' },
   { path: '/menu', priority: 0.9, changeFrequency: 'daily' },
+  { path: '/nos-villes', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/carte-cadeau', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-23' },
   { path: '/a-propos', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/devenir-chef', priority: 0.8, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/faq', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/contact', priority: 0.6, changeFrequency: 'yearly', updated: '2026-12-02' },
+  { path: '/plan-du-site', priority: 0.3, changeFrequency: 'monthly', updated: '2026-12-28' },
   { path: '/cgu', priority: 0.2, changeFrequency: 'yearly', updated: '2026-11-21' },
   { path: '/cgv', priority: 0.2, changeFrequency: 'yearly', updated: '2026-11-21' },
   { path: '/confidentialite', priority: 0.2, changeFrequency: 'yearly', updated: '2026-11-21' },

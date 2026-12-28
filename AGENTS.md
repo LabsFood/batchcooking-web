@@ -42,6 +42,7 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 | Relevés mensuels et factures d'abonnement (batch cooker) | `components/chef/paiements/RelevesEtFactures.tsx` ; `lib/api/chef-statements.ts` |
 | Prestations (batch cooker) | `components/chef/prestation/` |
 | Menus de la semaine (public et client) | `components/menu/` ; `ChefMenuBrowser.tsx` ne fait que reexporter |
+| « Nos villes » (`/nos-villes`) et « Plan du site » (`/plan-du-site`, villes et thèmes du blog seulement) | `components/villes/` ; règles et dessins : `lib/villes.ts`, `public/villes/` ; thèmes : `lib/guides.server.ts` |
 | Reservation (client) | `components/client/reservation/` |
 | Sessions régulières (client, `/espace-client/commandes/confirmer/[id]`) | `components/client/series/` ; `lib/api/series.ts` ; étape « rythme » de la réservation : `components/client/reservation/EtapeRythme.tsx`, `rythme-resa.ts`. Côté batch cooker : `components/chef/prestation/SessionReguliere.tsx` |
 | « Mes sessions » : 60 jours affichés, la recherche montre tout | `lib/sessions/recentes.ts` |

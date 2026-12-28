@@ -333,7 +333,7 @@ export default function ContactForm() {
           </p>
           <ul className="mt-4 space-y-2">
             <Shortcut href="/faq" label="Questions fréquentes" detail="Tarifs, déroulé, matériel" />
-            <Shortcut href="/avantage-fiscal" label="Crédit d’impôt" detail="Ce qu’il reste à votre charge" />
+            <Shortcut href="/#tax-credit" label="Crédit d’impôt" detail="Ce qu’il reste à votre charge" />
             {MONTRER_RECRUTEMENT && (
               <Shortcut href="/devenir-chef" label="Devenir batch cooker" detail="Candidater en quelques minutes" />
             )}
