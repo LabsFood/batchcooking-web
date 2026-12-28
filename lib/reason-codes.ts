@@ -51,6 +51,10 @@ export const REASON_TEXT = {
   TOO_MANY_MEMOS: 'Vous avez déjà 20 notes en attente : cochez-en ou supprimez-en une.',
   TASTE_NOTE_NOT_FOUND: 'Artemis l’a déjà oublié.',
   CONSENT_REQUIRED: 'Le texte de l’accord a changé : rechargez la page pour le relire.',
+  // Protection contre les robots (28/12).
+  ACCOUNT_BLOCKED: 'Votre compte est bloqué. Écrivez-nous si vous pensez que c’est une erreur.',
+  AI_DAILY_LIMIT: 'Artemis ne peut plus répondre aujourd’hui. Revenez demain, ou continuez sans son aide.',
+  AI_PAUSED: 'Artemis est en pause pour le moment. Continuez sans son aide, ou réessayez plus tard.',
   // Codes promo, parrainage et cartes cadeaux (23/12). Un code inconnu, arrêté, terminé
   // ou déjà utilisé reçoit la même phrase : on n'aide pas à deviner.
   CODE_FORMAT: 'Ce code n’est pas complet. Vérifiez-le, puis réessayez.',

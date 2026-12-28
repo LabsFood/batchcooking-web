@@ -546,7 +546,9 @@ export interface ApplicationDocument {
 /** Réponse de `POST /chef-applications`. */
 export interface ApplicationCreated {
   id: string
-  reference: string
+  /** `null` tant que la candidature attend l'équipe (`status: held`). */
+  reference: string | null
+  /** `held` : reçue pendant une attaque de robots, sans compte ni e-mail pour l'instant. */
   status: string
   submittedAt: string
   documents: ApplicationDocument[]

@@ -8,6 +8,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ChefHat,
   CheckCircle2,
   Clock,
   FileText,
@@ -285,7 +286,8 @@ function ApplicationForm({
     }
   }
 
-  if (done) return <Confirmation email={done.email} reference={done.reference} documents={done.documents} />
+  if (done?.status === 'held') return <EnAttente email={done.email} />
+  if (done) return <Confirmation email={done.email} reference={done.reference ?? ''} documents={done.documents} />
 
   return (
     <div className="min-h-screen bg-cream">
@@ -936,6 +938,42 @@ function DocumentPreview({ doc }: { doc: { label: string; hint: string } }) {
         <span className="mt-0.5 block text-[13px] leading-snug text-ink-mid">{doc.hint}</span>
       </span>
     </li>
+  )
+}
+
+/**
+ * Candidature reçue pendant une attaque de robots : l'équipe la vérifie avant d'ouvrir le
+ * compte, donc aucun lien n'est encore parti.
+ */
+function EnAttente({ email }: { email: string }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-cream">
+      <Header />
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <motion.div
+          {...fadeUp()}
+          className="w-full max-w-lg rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper p-7 sm:p-10"
+        >
+          <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-navy text-amber">
+            <ChefHat className="h-6 w-6" aria-hidden />
+          </span>
+          <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-navy">
+            Candidature bien reçue
+          </h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-mid">
+            Nous la vérifions, puis nous enverrons à{' '}
+            <strong className="font-semibold text-navy">{email}</strong> un lien pour ouvrir
+            votre espace et déposer vos pièces.
+          </p>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-mid">
+            Vous n’avez rien à refaire.
+          </p>
+          <Link href="/" className="btn btn-primary mt-7">
+            Retour au site <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </motion.div>
+      </main>
+    </div>
   )
 }
 

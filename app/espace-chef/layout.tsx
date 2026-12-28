@@ -10,6 +10,7 @@ import { ChefSidebar, ChefMobileNav } from '@/components/chef/ChefNav'
 import NouvelleVersion from '@/components/shared/installation/NouvelleVersion'
 import NotificationsAJour from '@/components/shared/notifications/NotificationsAJour'
 import ChefSignals from '@/components/chef/ChefSignals'
+import CompteBloque, { estCompteBloque } from '@/components/shared/CompteBloque'
 import LabsLoader from '@/components/shared/LabsLoader'
 import { useTooLong } from '@/lib/use-too-long'
 import MessagingRealtime from '@/components/messaging/MessagingRealtime'
@@ -71,6 +72,8 @@ export default function EspaceChefLayout({ children }: { children: ReactNode }) 
     horsDossier ||
     (approval.pending && !pageLibre)
   const tropLong = useTooLong(attente, 12_000)
+
+  if (isAuthenticated && estCompteBloque(me.error)) return <CompteBloque signOut={signOut} />
 
   if (attente && !tropLong) {
     return <LabsLoader fullscreen label="On allume les fourneaux…" />
