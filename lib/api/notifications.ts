@@ -137,6 +137,11 @@ const TITRES: Record<string, string> = {
   'gift_card.added_by_team': 'Une carte cadeau a été ajoutée à votre compte.',
   'payout.adjusted':
     'Un client a été remboursé : votre part sur cette prestation baisse dans la même proportion.',
+  // Avance immédiate (28/12) : ce que l'équipe attend du client, ou a corrigé pour lui.
+  'urssaf_dossier.form': 'Remplissez votre formulaire pour ne payer que la moitié de vos sessions.',
+  'urssaf_dossier.correction': 'Une information de votre formulaire d’avance immédiate est à corriger.',
+  'urssaf_dossier.acceptance': 'Validez l’e-mail de l’URSSAF pour activer votre avance immédiate.',
+  'urssaf_dossier.corrected': 'Notre équipe a corrigé votre formulaire d’avance immédiate.',
   'chef_statement.ready': 'Votre relevé du mois est disponible',
   'chef_subscription.invoice_ready': 'Votre facture d’abonnement est disponible',
   'chef_subscription.payment_failed':
@@ -202,6 +207,10 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'code.applied_by_team': () => '/espace-client/compte?onglet=codes',
   'gift_card.added_by_team': () => '/espace-client/compte?onglet=codes',
   'payout.adjusted': (id) => `/espace-chef/prestations?prestation=${id}`,
+  'urssaf_dossier.form': () => '/espace-client/compte/avance-immediate',
+  'urssaf_dossier.correction': () => '/espace-client/compte/avance-immediate',
+  'urssaf_dossier.acceptance': () => '/espace-client/compte/avance-immediate',
+  'urssaf_dossier.corrected': () => '/espace-client/compte/avance-immediate',
   'chef_statement.ready': () => '/espace-chef/revenus',
   'chef_subscription.invoice_ready': () => '/espace-chef/revenus',
   'chef_subscription.payment_failed': () => '/espace-chef/remuneration',
