@@ -4,9 +4,9 @@ import JsonLd from '@/components/seo/JsonLd'
 import { breadcrumb } from '@/lib/structured-data'
 
 export const metadata = pageMetadata({
-  title: 'Contact : réserver un batch cooking à domicile',
+  title: 'Contacter Lab\'s Food : téléphone et message',
   description:
-    "Une question, une réservation, une envie de rejoindre le réseau ? Écrivez ou appelez l'équipe Lab's Food, du lundi au vendredi de 9 h à 17 h.",
+    "Contactez Lab's Food au 07 49 75 56 84, du lundi au vendredi de 9 h à 17 h, ou par message : réponse sous un jour ouvré. Réservation, tarifs, candidature.",
   path: '/contact',
 })
 

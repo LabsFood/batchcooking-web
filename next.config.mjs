@@ -42,6 +42,20 @@ const nextConfig = {
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ]
   },
+  async redirects() {
+    return [
+      // L'ancien domaine servait une copie du site. Les liens déjà partis (e-mails, retours
+      // de Stripe) arrivent au bon endroit, paramètres compris. Restent en place : les
+      // fichiers et relais dont se sert une page encore ouverte, et le service worker,
+      // qui ne se met pas à jour à travers une redirection.
+      {
+        source: '/:path((?!_next/|monitoring|ingest/|sw\\.js).*)',
+        has: [{ type: 'host', value: 'batchcooking.labsfood.fr' }],
+        destination: 'https://www.labsfood.fr/:path',
+        statusCode: 301,
+      },
+    ]
+  },
   // Aucun relais ici. PostHog (/ingest) est dans proxy.ts, qui en retire les
   // cookies. Plus de /lf-api : le navigateur appelle l'API en direct
   // (NEXT_PUBLIC_API_URL). Le CORS du backend annonce GET, HEAD, POST, PUT,

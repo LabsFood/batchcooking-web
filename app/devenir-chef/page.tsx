@@ -60,6 +60,7 @@ import {
   useReapply,
   type ChefApplication,
 } from '@/lib/api/chef-documents'
+import { ApresLaCandidature, Presentation } from '@/components/chef/application/Presentation'
 import { track } from '@/lib/analytics'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -294,7 +295,9 @@ function ApplicationForm({
       <Header />
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
-        {/* ── En-tête ────────────────────────────────────────────────────── */}
+        {!redepot && step === 'identity' ? (
+          <Presentation />
+        ) : (
         <header className="mb-6 lg:mb-8">
           <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-navy lg:text-[32px]">
             {redepot ? 'Corriger ma candidature' : 'Rejoindre Lab’s Food'}
@@ -317,9 +320,10 @@ function ApplicationForm({
           )}
 
         </header>
+        )}
 
         {/* ── Formulaire, étapes en tête (stepper horizontal, 24/11) ─────── */}
-        <section className="rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-5 py-6 sm:px-8 sm:py-8 lg:px-11 lg:py-10">
+        <section id="candidature" className="scroll-mt-4 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-5 py-6 sm:px-8 sm:py-8 lg:px-11 lg:py-10">
           {/* Ordre imposé, mais une étape déjà atteinte se rouvre d'un clic. */}
           <div className="sm:hidden">
             <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -898,6 +902,7 @@ function ApplicationForm({
             )}
           </div>
         </section>
+        {!redepot && step === 'identity' && <ApresLaCandidature />}
       </main>
     </div>
   )
@@ -909,10 +914,9 @@ function Shell() {
     <div className="min-h-screen bg-cream">
       <Header />
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
-        <h1 className="mb-6 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-navy lg:mb-8 lg:text-[32px]">
-          Rejoindre Lab’s Food
-        </h1>
+        <Presentation />
         <section
+          id="candidature"
           aria-busy
           className="min-h-[520px] rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-5 py-7 sm:px-8 sm:py-9 lg:px-11 lg:py-11"
         >
@@ -921,6 +925,7 @@ function Shell() {
             <Skeleton className="mt-3 h-4 w-80 max-w-full" />
           </SkeletonGroup>
         </section>
+        <ApresLaCandidature />
       </main>
     </div>
   )
