@@ -29,6 +29,12 @@ export const toMinutes = (hhmm: string) => {
   return (h || 0) * 60 + (m || 0)
 }
 
+/** `10:30` → « 10 h 30 », `09:00` → « 9 h ». Espaces insécables : l'heure ne se coupe pas. */
+export const heureLabel = (hhmm: string) => {
+  const [h, m] = hhmm.split(':')
+  return m === '00' ? `${Number(h)}\u00a0h` : `${Number(h)}\u00a0h\u00a0${m}`
+}
+
 /**
  * Une durée, pas un horaire : « 3 h 30 », jamais « 3h30 » qui se lit comme
  * l'heure qu'il est.

@@ -7,19 +7,20 @@ import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import { BarreBasse } from '@/components/shared/BarreBasse'
 import DatePicker from '@/components/shared/DatePicker'
+import HeureArrivee from '@/components/shared/HeureArrivee'
 import OfferDishes from '@/components/shared/OfferDishes'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import { useMenus } from '@/lib/api/chef-catalog'
 import { useOfferDraft, type OfferDraft } from '@/lib/api/chef-assistant'
 import {
   MAX_OFFER_DISHES,
-  SLOT_LABEL,
+  deHeureAHeure,
+  finDeSession,
   dayLabel,
   useChefQuotes,
   usePricingRules,
   useSendOffer,
   type Quote,
-  type TimeSlot,
 } from '@/lib/api/quotes'
 import { track } from '@/lib/analytics'
 import { apercuDuPrix, eurosDits, prixSaisi, refusDuPrix } from '@/lib/chef/argent'
@@ -32,7 +33,6 @@ import { PlatsEcartes, PlatsPrepares, aPrepare, choixPrepare } from './PlatsPrep
 import { PrixClient, PrixLu } from './PrixClient'
 import { REFUS, refusDit } from './refus'
 
-const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
 const dansJours = (n: number) => {
   const d = aParis()
@@ -168,7 +168,7 @@ function Formulaire({ quote, onEnvoyee }: { quote: Quote; onEnvoyee: () => void 
   /* Sans date demandée il n'y a pas de date à garder : on en propose une. */
   const [otherDate, setOtherDate] = useState(!quote.desiredDate)
   const [date, setDate] = useState(quote.desiredDate ?? '')
-  const [slot, setSlot] = useState<TimeSlot>(quote.timeSlot ?? 'evening')
+  const [heure, setHeure] = useState(quote.startTime ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const cents = prixSaisi(saisie)
@@ -188,6 +188,7 @@ function Formulaire({ quote, onEnvoyee }: { quote: Quote; onEnvoyee: () => void 
       if (!date) return 'Indiquez la date que vous proposez.'
       if (date < dayKey(dansJours(1))) return REFUS.DATE_TOO_SOON
       if (date > dayKey(dansJours(365))) return REFUS.DATE_TOO_FAR
+      if (!heure) return 'Indiquez l’heure d’arrivée que vous proposez.'
     }
     return null
   }
@@ -202,7 +203,7 @@ function Formulaire({ quote, onEnvoyee }: { quote: Quote; onEnvoyee: () => void 
         clientPriceCents: cents,
         validityDays,
         conditions: conditions.trim() || undefined,
-        ...(otherDate && date ? { proposedDate: date, proposedTimeSlot: slot } : {}),
+        ...(otherDate && date ? { proposedDate: date, proposedStartTime: heure } : {}),
         ...(choix.menuIds.length ? { menuIds: choix.menuIds } : {}),
         ...(choix.dishIds.length ? { dishIds: choix.dishIds } : {}),
         ...(choix.express.length ? { expressDishes: choix.express } : {}),
@@ -297,15 +298,15 @@ function Formulaire({ quote, onEnvoyee }: { quote: Quote; onEnvoyee: () => void 
                   <strong className="font-semibold text-navy">
                     {quote.desiredDate ? dayLabel(quote.desiredDate) : 'non précisée'}
                   </strong>
-                  {quote.timeSlot ? `, ${SLOT_LABEL[quote.timeSlot].toLowerCase()}` : ''}
+                  {quote.startTime ? `, ${deHeureAHeure(quote.startTime, quote.endTime)} environ` : ''}
                 </p>
                 {quote.desiredDate && (
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     <Choix on={!otherDate} onClick={() => setOtherDate(false)}>
-                      Je garde cette date
+                      Je garde ce moment
                     </Choix>
                     <Choix on={otherDate} onClick={() => setOtherDate(true)}>
-                      J’en propose une autre
+                      J’en propose un autre
                     </Choix>
                   </div>
                 )}
@@ -320,24 +321,12 @@ function Formulaire({ quote, onEnvoyee }: { quote: Quote; onEnvoyee: () => void 
                       className="w-fit rounded-2xl bg-cream-soft p-3"
                     />
                     <div className="min-w-[11rem] flex-1">
-                      <label
-                        htmlFor={`${id}-slot`}
-                        className="mb-1.5 block text-[13px] font-semibold text-navy"
-                      >
-                        Créneau
-                      </label>
-                      <select
-                        id={`${id}-slot`}
-                        value={slot}
-                        onChange={(e) => setSlot(e.target.value as TimeSlot)}
-                        className="input-base"
-                      >
-                        {SLOTS.map((sl) => (
-                          <option key={sl} value={sl}>
-                            {SLOT_LABEL[sl]}
-                          </option>
-                        ))}
-                      </select>
+                      <HeureArrivee id={`${id}-arrivee`} value={heure} onChange={setHeure} />
+                      {heure && (
+                        <p className="cap-first mt-1.5 text-xs leading-relaxed text-ink-soft">
+                          {deHeureAHeure(heure, finDeSession(heure))} environ
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}

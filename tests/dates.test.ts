@@ -6,6 +6,7 @@ import { jourDeParis, jourEntier, joursAvant } from '@/lib/client/jours'
 import { repasParSemaine } from '@/lib/client/repas-par-semaine'
 import { creneau, jourDuRythme, jourLong } from '@/lib/client/series'
 import { sections } from '@/lib/sessions/liste'
+import { ARRIVEE_HEURES, deHeureAHeure, finDeSession } from '@/lib/api/quotes'
 import { weekLabel } from '@/lib/api/menus'
 import { minutesOf } from '@/lib/api/agenda'
 import { estAncienne } from '@/lib/sessions/recentes'
@@ -34,6 +35,10 @@ describe('les dates, vues de l’étranger', () => {
     expect(jourEntier('2027-03-01')).toBe('lundi 1er mars')
     expect(dureeDite(45)).toBe('45 min')
     expect(dureeDite(125)).toBe('2 h 05')
+    expect(deHeureAHeure('10:30', finDeSession('10:30'))).toBe('de 10\u00a0h\u00a030 à 14\u00a0h\u00a030')
+    expect(deHeureAHeure('09:00', '13:00')).toBe('de 9\u00a0h à 13\u00a0h')
+    expect(deHeureAHeure(null, null)).toBe('')
+    expect([ARRIVEE_HEURES[0], ARRIVEE_HEURES.at(-1)]).toEqual(['08', '19'])
     expect(moisPrecedent('2027-01')).toBe('2026-12')
     expect(jourDuRythme(2, 2)).toBe('Un mercredi sur deux')
   })

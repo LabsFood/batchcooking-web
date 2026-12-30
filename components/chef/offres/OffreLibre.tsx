@@ -3,6 +3,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Loader2, Minus, Plus } from 'lucide-react'
 import DatePicker from '@/components/shared/DatePicker'
+import HeureArrivee from '@/components/shared/HeureArrivee'
 import { useToast } from '@/components/shared/Toaster'
 import OfferDishesPicker, {
   EMPTY_CHOICE,
@@ -14,10 +15,10 @@ import { useMenus } from '@/lib/api/chef-catalog'
 import { apiMessage } from '@/lib/api/messages'
 import {
   MAX_OFFER_DISHES,
-  SLOT_LABEL,
+  deHeureAHeure,
+  finDeSession,
   usePricingRules,
   useSendFreeOffer,
-  type TimeSlot,
 } from '@/lib/api/quotes'
 import { apercuDuPrix, prixSaisi, refusDuPrix } from '@/lib/chef/argent'
 import { aParis, dayKey } from '@/lib/time'
@@ -26,14 +27,13 @@ import { track } from '@/lib/analytics'
 /* ─────────────────────────────────────────────────────────────────────────────
    L'offre libre (MajorD, 14/12) : le batch cooker propose une prestation comme
    un client fait sa demande sur mesure, sans passer par une formule. Mêmes
-   champs que la demande du client (titre, date, créneau, personnes, plats,
+   champs que la demande du client (titre, date, heure, personnes, plats,
    cuisine, texte), sans les régimes ni l'adresse : la séance a lieu à celle du
    profil du client. Le montant est le prix payé par le client, TTC, comme dans une
    réponse à une demande ; le client reçoit l'offre dans « Mes demandes » et l'accepte ou la
    refuse.
    ───────────────────────────────────────────────────────────────────────────── */
 
-const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 const VALIDITES = [3, 7, 14]
 
 const dansJours = (n: number) => {
@@ -61,7 +61,7 @@ export default function OffreLibre({
   const [titre, setTitre] = useState('')
   const [cuisine, setCuisine] = useState('')
   const [jour, setJour] = useState<Date | undefined>()
-  const [creneau, setCreneau] = useState<TimeSlot>('afternoon')
+  const [heure, setHeure] = useState('')
   const [personnes, setPersonnes] = useState(2)
   const [plats, setPlats] = useState(4)
   const [texte, setTexte] = useState('')
@@ -90,6 +90,7 @@ export default function OffreLibre({
     !titre.trim() && 'un titre',
     !cuisine.trim() && 'un style culinaire',
     !jour && 'une date',
+    !heure && 'une heure d’arrivée',
     !texte.trim() && 'ce que vous proposez',
     cents == null && 'le prix payé par le client',
   ].filter(Boolean) as string[]
@@ -112,7 +113,7 @@ export default function OffreLibre({
         clientId,
         title: titre.trim(),
         desiredDate: dayKey(jour),
-        timeSlot: creneau,
+        startTime: heure,
         persons: personnes,
         mealsCount: plats,
         cuisine: cuisine.trim(),
@@ -176,20 +177,14 @@ export default function OffreLibre({
         />
       </div>
 
-      <Champ label="Créneau" htmlFor={`${id}-creneau`}>
-        <select
-          id={`${id}-creneau`}
-          value={creneau}
-          onChange={(e) => setCreneau(e.target.value as TimeSlot)}
-          className="input-base sm:max-w-xs"
-        >
-          {SLOTS.map((s) => (
-            <option key={s} value={s}>
-              {SLOT_LABEL[s]}
-            </option>
-          ))}
-        </select>
-      </Champ>
+      <div>
+        <HeureArrivee id={`${id}-arrivee`} value={heure} onChange={setHeure} />
+        {heure && (
+          <p className="cap-first mt-1.5 text-xs leading-relaxed text-ink-soft">
+            {deHeureAHeure(heure, finDeSession(heure))} environ
+          </p>
+        )}
+      </div>
 
       <div className="flex flex-wrap gap-6">
         <Compteur label="Personnes" value={personnes} onChange={setPersonnes} max={200} />
