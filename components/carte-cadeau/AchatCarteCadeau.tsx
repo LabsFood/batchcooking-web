@@ -2,7 +2,6 @@
 
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { ArrowRight, Check } from 'lucide-react'
 import { Partie } from '@/components/client/reservation/Etapes'
 import { track } from '@/lib/analytics'
@@ -37,10 +36,8 @@ function jourParis({ jours = 0, mois = 0, depuis }: { jours?: number; mois?: num
   return new Date(Date.UTC(a, m - 1 + mois, Math.min(j, dernier) + jours)).toISOString().slice(0, 10)
 }
 
-export function AchatCarteCadeau() {
-  const params = useSearchParams()
-  const retour = params.get('carte')
-  if (retour === 'payee') return <Merci sessionId={params.get('session_id')} />
+export function AchatCarteCadeau({ retour, sessionId }: { retour: string; sessionId: string | null }) {
+  if (retour === 'payee') return <Merci sessionId={sessionId} />
   return <Formulaire annulee={retour === 'annulee'} />
 }
 

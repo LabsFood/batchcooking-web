@@ -21,7 +21,8 @@ import JoinUs from '@/components/home/JoinUs'
    Les avis Google (16/12) viennent juste avant les témoignages. */
 export default function HomePage() {
   return (
-    <div className="page-transition">
+    // Sans `page-transition` : le fondu retardait l’affichage du titre (LCP).
+    <div>
       <JsonLd data={homeGraph()} />
       <Hero />
       <HowItWorks />

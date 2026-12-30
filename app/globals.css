@@ -688,6 +688,21 @@ body {
   animation-name: hero-in-scale;
 }
 
+/* Le titre et le chapeau : la montée seule, lisibles dès le premier rendu. */
+@keyframes hero-in-texte {
+  from {
+    transform: translateY(24px);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.hero-in--texte {
+  animation-name: hero-in-texte;
+}
+
 /* ─── Utilities ─────────────────────────────────────────────────────────────── */
 @layer utilities {
   .text-navy {

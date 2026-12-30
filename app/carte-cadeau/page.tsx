@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import JsonLd from '@/components/seo/JsonLd'
 import { AchatCarteCadeau } from '@/components/carte-cadeau/AchatCarteCadeau'
 import { pageMetadata } from '@/lib/seo'
@@ -11,7 +10,13 @@ export const metadata = pageMetadata({
   path: '/carte-cadeau',
 })
 
-export default function CarteCadeauPage() {
+/** Le retour de Stripe se lit dans l'adresse (`?carte=payee`), ici pour que la page soit servie entière. */
+export default async function CarteCadeauPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ carte?: string | string[]; session_id?: string | string[] }>
+}) {
+  const { carte, session_id } = await searchParams
   return (
     <>
       <JsonLd
@@ -20,10 +25,7 @@ export default function CarteCadeauPage() {
           { name: 'Carte cadeau', path: '/carte-cadeau' },
         ])}
       />
-      {/* Le retour de Stripe se lit dans l'adresse (`?carte=payee`). */}
-      <Suspense fallback={<div className="min-h-screen bg-cream" />}>
-        <AchatCarteCadeau />
-      </Suspense>
+      <AchatCarteCadeau retour={String(carte ?? '')} sessionId={session_id ? String(session_id) : null} />
     </>
   )
 }
