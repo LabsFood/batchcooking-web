@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch as appel, ApiError, useApiFetch } from './client'
 import { useMeKey } from './keys'
-import { codePropre } from '@/lib/codes'
+import { codePropre, type CodesEnLigne } from '@/lib/codes'
 import type { OfferPrice } from './service-offers'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -114,6 +114,15 @@ export const reductionLabel = (r: Pick<Reduction, 'code' | 'kind' | 'value' | 's
 export const bloqueJusqua = (e: unknown): string | null => {
   const body = e instanceof ApiError ? (e.body as { code?: string; blockedUntil?: string } | null) : null
   return body?.code === 'CODE_ATTEMPTS_BLOCKED' ? (body.blockedUntil ?? null) : null
+}
+
+/** `GET /codes/online`, sans compte. Tant que l'API n'a pas répondu, rien n'est proposé. */
+export function useCodesEnLigne() {
+  return useQuery({
+    queryKey: ['codes-en-ligne'],
+    queryFn: () => appel<CodesEnLigne>('/codes/online', { token: null }),
+    staleTime: 5 * 60_000,
+  })
 }
 
 /** `GET /me/codes` */

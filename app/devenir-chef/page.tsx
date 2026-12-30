@@ -21,6 +21,7 @@ import Logo from '@/components/shared/Logo'
 import { NoeudsRelies } from '@/components/shared/onboarding/Steppers'
 import ZonePicker from '@/components/chef/application/ZonePicker'
 import CityField from '@/components/chef/application/CityField'
+import { useCodesEnLigne } from '@/lib/api/codes'
 import { useCommunes } from '@/lib/api/referentials'
 import { CheckBox, FieldError, Note, RadioCard, TextField } from '@/components/chef/application/fields'
 import { NoSapNote } from '@/components/chef/NoSapNote'
@@ -178,6 +179,9 @@ function ApplicationForm({
   const [furthest, setFurthest] = useState(draft?.furthest ?? 0)
   const [attempted, setAttempted] = useState<Set<StepId>>(() => new Set())
   const reapply = useReapply()
+  // Le même champ prend un code de parrainage ou celui d'une campagne pour batch cookers.
+  const enLigne = useCodesEnLigne().data
+  const codeAccepte = Boolean(enLigne?.referral || enLigne?.promo)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [done, setDone] = useState<ApplicationCreated & { email: string } | null>(null)
@@ -267,7 +271,10 @@ function ApplicationForm({
     setSending(true)
     setSendError(null)
     try {
-      const payload = buildPayload(values, new Date().toISOString())
+      const payload = buildPayload(
+        codeAccepte ? values : { ...values, referralCode: '' },
+        new Date().toISOString(),
+      )
       const res = redepot
         ? await reapply.mutateAsync(payload)
         : await submitApplication(payload)
@@ -783,21 +790,23 @@ function ApplicationForm({
                   </Review>
                 </div>
 
-                <div className="mt-6">
-                  <p className="mb-3 font-display text-base font-bold text-navy">
-                    Un batch cooker vous a parlé de nous ?
-                  </p>
-                  <TextField
-                    label="Code de parrainage"
-                    optional
-                    value={values.referralCode ?? ''}
-                    onChange={(e) => set('referralCode', e.target.value.toUpperCase().slice(0, 40))}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    hint="Une réduction sur la commission de votre première prestation, pour vous et pour votre parrain."
-                  />
-                </div>
+                {codeAccepte && (
+                  <div className="mt-6">
+                    <p className="mb-3 font-display text-base font-bold text-navy">
+                      Un batch cooker vous a parlé de nous ?
+                    </p>
+                    <TextField
+                      label="Code de parrainage"
+                      optional
+                      value={values.referralCode ?? ''}
+                      onChange={(e) => set('referralCode', e.target.value.toUpperCase().slice(0, 40))}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      hint="Une réduction sur la commission de votre première prestation, pour vous et pour votre parrain."
+                    />
+                  </div>
+                )}
 
                 <div className="mt-6">
                   <label

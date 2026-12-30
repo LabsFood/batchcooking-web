@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { lireCodesEnLigne } from '@/lib/codes.server'
 import { SITE_URL } from '@/lib/seo'
 import { VILLES } from '@/lib/villes'
 import { lireCityPages } from '@/lib/villes.server'
@@ -44,13 +45,13 @@ const ROUTES: Array<{
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const build = new Date()
-  const api = await lireCityPages()
+  const [api, codes] = await Promise.all([lireCityPages(), lireCodesEnLigne()])
   const villes = api
     ? api.data.filter((p) => p.zone || p.chefCount > 0).map((p) => p.slug)
     : VILLES.map((v) => v.slug)
 
   return [
-    ...ROUTES.map(({ path, priority, changeFrequency, updated }) => ({
+    ...ROUTES.filter(({ path }) => path !== '/carte-cadeau' || codes?.giftCards).map(({ path, priority, changeFrequency, updated }) => ({
       url: new URL(path, SITE_URL).toString(),
       lastModified: updated ? new Date(updated) : build,
       changeFrequency,

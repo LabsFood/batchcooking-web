@@ -8,7 +8,8 @@ import type { CodesResa } from './codes-resa'
 
 /**
  * « Code promo ou carte cadeau », à l'étape du paiement (maquettes validées le 23/12).
- * Un seul champ pour les deux : la forme du code dit ce que c'est.
+ * Un seul champ pour les deux : la forme du code dit ce que c'est. Sans champ (tout est
+ * éteint dans la console), il reste la réduction déjà gagnée.
  */
 export function CodeEtCarte({ codes }: { codes: CodesResa }) {
   const [code, setCode] = useState('')
@@ -20,43 +21,45 @@ export function CodeEtCarte({ codes }: { codes: CodesResa }) {
 
   return (
     <div>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          saisie.appliquer(code, () => setCode(''))
-        }}
-      >
-        <label htmlFor={champ} className="sr-only">
-          Code promo ou carte cadeau
-        </label>
-        <input
-          id={champ}
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.toUpperCase())
-            saisie.effacerErreur()
+      {codes.champ && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            saisie.appliquer(code, () => setCode(''))
           }}
-          placeholder="Saisir un code"
-          maxLength={40}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          disabled={saisie.bloque}
-          aria-invalid={!!saisie.erreur}
-          aria-describedby={message ? `${champ}-message` : undefined}
-          className={`min-h-11 min-w-0 flex-1 rounded-xl border-[1.5px] bg-paper px-3.5 text-sm text-navy placeholder:text-ink-soft disabled:bg-cream-soft ${
-            saisie.erreur ? 'border-red-600' : 'border-[var(--line-strong)]'
-          }`}
-        />
-        <button
-          type="submit"
-          disabled={!code.trim() || saisie.enCours || saisie.bloque}
-          className="btn btn-outline disabled:opacity-50"
         >
-          {saisie.enCours ? 'Vérification…' : 'Appliquer'}
-        </button>
-      </form>
+          <label htmlFor={champ} className="sr-only">
+            {codes.champ}
+          </label>
+          <input
+            id={champ}
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.toUpperCase())
+              saisie.effacerErreur()
+            }}
+            placeholder="Saisir un code"
+            maxLength={40}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            disabled={saisie.bloque}
+            aria-invalid={!!saisie.erreur}
+            aria-describedby={message ? `${champ}-message` : undefined}
+            className={`min-h-11 min-w-0 flex-1 rounded-xl border-[1.5px] bg-paper px-3.5 text-sm text-navy placeholder:text-ink-soft disabled:bg-cream-soft ${
+              saisie.erreur ? 'border-red-600' : 'border-[var(--line-strong)]'
+            }`}
+          />
+          <button
+            type="submit"
+            disabled={!code.trim() || saisie.enCours || saisie.bloque}
+            className="btn btn-outline disabled:opacity-50"
+          >
+            {saisie.enCours ? 'Vérification…' : 'Appliquer'}
+          </button>
+        </form>
+      )}
       {message && (
         <p
           id={`${champ}-message`}

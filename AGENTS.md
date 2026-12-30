@@ -50,6 +50,7 @@ composant ou par famille de petits composants, la logique sans JSX dans un `.ts`
 | Liste de courses sans ce que le client a déjà | `lib/courses/partage.ts`, `components/shared/DejaLa.tsx` ; page de réservation : `components/client/commande/ListeCourses.tsx` |
 | Codes et cartes cadeaux (compte client), code du batch cooker | `components/client/codes/`, `components/chef/CodeParrainage.tsx` |
 | Achat d'une carte cadeau (public, `/carte-cadeau`) | `components/carte-cadeau/` |
+| Parrainage, codes promo, vente de cartes : montrés seulement si la console les allume | `useCodesEnLigne` (`lib/api/codes.ts`), `lireCodesEnLigne` (`lib/codes.server.ts`), titres dans `lib/codes.ts` |
 | Menu de la semaine et son assistant (client) | `components/client/ma-semaine/` + `assistant/` |
 | Mon frigo, statistiques, « Ce qu'Artemis retient » (client) | `components/client/frigo/`, `statistiques/`, `profil/` |
 | Accueil « Aujourd'hui » (batch cooker) | `components/chef/accueil/` |

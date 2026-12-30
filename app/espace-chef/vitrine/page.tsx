@@ -29,6 +29,7 @@ import { ratingLabel, useReceivedReviews } from '@/lib/api/reviews'
 import type { ChefProfile } from '@/lib/api/types'
 import { vitrinePath } from '@/lib/villes'
 import LienPublic from '@/components/chef/LienVitrine'
+import { useCodesEnLigne } from '@/lib/api/codes'
 import { CodeParrainage } from '@/components/chef/CodeParrainage'
 import RecapPaiementsBadges from '@/components/chef/paiements/RecapPaiementsBadges'
 import VoirEnLigne from '@/components/chef/VoirEnLigne'
@@ -77,6 +78,7 @@ export default function ChefShowcasePage() {
   const profil = useMeProfile()
   const application = useChefApplication()
   const update = useUpdateChefProfile()
+  const parrainage = useCodesEnLigne().data?.referral
 
   const chef =
     profil.data?.profileType === 'chef' ? (profil.data.profile as ChefProfile | null) : null
@@ -224,7 +226,7 @@ export default function ChefShowcasePage() {
             <LienPublic path={vitrinePath(chef)!} enLigne={chef.isActive === true} />
           )}
 
-          {approuve && <CodeParrainage />}
+          {approuve && parrainage && <CodeParrainage />}
 
           {manques.length > 0 && (
             <Card title="Ce qui manque à votre page">

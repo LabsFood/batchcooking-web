@@ -69,6 +69,15 @@ export function EtapePaiement({
   recap: ReactNode
   total: TotalResa
 }) {
+  // Sans champ de saisie, la partie ne reste que pour ce que le client a déjà : on doit
+  // toujours pouvoir retirer ou remettre ce qui change le prix.
+  const titreCodes =
+    codes.champ ??
+    (codes.prix?.reduction || codes.aRemettre.reduction
+      ? 'Votre réduction'
+      : codes.prix?.giftCards.length || codes.aRemettre.carteCents
+        ? 'Votre carte cadeau'
+        : null)
   const coches = accords ? accords.cases.filter((g) => accords.ticks[g]).length : 0
 
   const cta = (
@@ -104,13 +113,19 @@ export function EtapePaiement({
                 <MoyensPaiement {...paiement} />
               </Partie>
 
-              <Partie numero={2} titre="Code promo ou carte cadeau" precision="facultatif">
-                <CodeEtCarte codes={codes} />
-              </Partie>
+              {titreCodes && (
+                <Partie
+                  numero={2}
+                  titre={titreCodes}
+                  precision={codes.champ ? 'facultatif' : undefined}
+                >
+                  <CodeEtCarte codes={codes} />
+                </Partie>
+              )}
 
               {accords && (
                 <Partie
-                  numero={3}
+                  numero={titreCodes ? 3 : 2}
                   titre="Vos accords"
                   precision={`${coches} sur ${accords.cases.length}`}
                 >

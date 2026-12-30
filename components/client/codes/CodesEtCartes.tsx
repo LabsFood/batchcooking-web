@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api/client'
 import { pourcent, useAddGiftCard, useMyCodes, type MyCodes } from '@/lib/api/codes'
 import { apiMessage } from '@/lib/api/messages'
 import { offerEuros } from '@/lib/api/service-offers'
-import { estCarteCadeau } from '@/lib/codes'
+import { estCarteCadeau, type CodesEnLigne } from '@/lib/codes'
 import { reasonText } from '@/lib/reason-codes'
 
 const jour = (iso: string, annee = true) =>
@@ -21,7 +21,7 @@ const jour = (iso: string, annee = true) =>
   })
 
 /** L'onglet « Codes et cartes cadeaux » du compte client (maquette validée le 23/12). */
-export function CodesEtCartes() {
+export function CodesEtCartes({ enLigne }: { enLigne: CodesEnLigne }) {
   const codes = useMyCodes()
   if (codes.isPending) {
     return (
@@ -34,8 +34,14 @@ export function CodesEtCartes() {
   if (codes.isLoadingError) return <p className="text-sm text-ink-soft">{apiMessage(codes.error)}</p>
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
-      <Cartes giftCards={codes.data.giftCards} blockedUntil={codes.data.blockedUntil} />
-      <Parrainage referral={codes.data.referral} />
+      {enLigne.giftCardsUsable && (
+        <Cartes
+          giftCards={codes.data.giftCards}
+          blockedUntil={codes.data.blockedUntil}
+          enVente={enLigne.giftCards}
+        />
+      )}
+      {enLigne.referral && <Parrainage referral={codes.data.referral} />}
     </div>
   )
 }
@@ -52,7 +58,8 @@ const ENTRE = new Set(['added', 'returned'])
 function Cartes({
   giftCards: { balanceCents, cards, movements },
   blockedUntil,
-}: Pick<MyCodes, 'giftCards' | 'blockedUntil'>) {
+  enVente,
+}: Pick<MyCodes, 'giftCards' | 'blockedUntil'> & { enVente: boolean }) {
   const premiere = cards[0]
   return (
     <section className="card-shell rounded-2xl p-5 lg:p-6">
@@ -112,12 +119,14 @@ function Cartes({
         </ul>
       )}
       <AjouterCarte bloque={!!blockedUntil && new Date(blockedUntil) > new Date()} />
-      <Link
-        href="/carte-cadeau"
-        className="mt-3 inline-flex min-h-10 items-center text-[13px] font-semibold text-navy underline underline-offset-4"
-      >
-        Offrir une carte cadeau
-      </Link>
+      {enVente && (
+        <Link
+          href="/carte-cadeau"
+          className="mt-3 inline-flex min-h-10 items-center text-[13px] font-semibold text-navy underline underline-offset-4"
+        >
+          Offrir une carte cadeau
+        </Link>
+      )}
     </section>
   )
 }

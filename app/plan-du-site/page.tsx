@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import JsonLd from '@/components/seo/JsonLd'
 import Bandeau from '@/components/villes/Bandeau'
+import { lireCodesEnLigne } from '@/lib/codes.server'
 import { BLOG_URL, lireThemes } from '@/lib/guides.server'
 import { pageMetadata } from '@/lib/seo'
 import { breadcrumb } from '@/lib/structured-data'
@@ -25,7 +26,11 @@ export const metadata = pageMetadata({
 type Lien = { label: string; href: string }
 
 export default async function PlanDuSitePage() {
-  const [{ pages }, themes] = await Promise.all([lireVilles(), lireThemes()])
+  const [{ pages }, themes, codes] = await Promise.all([
+    lireVilles(),
+    lireThemes(),
+    lireCodesEnLigne(),
+  ])
   const villes = rangerVilles(pages)
 
   return (
@@ -43,7 +48,9 @@ export default async function PlanDuSitePage() {
           liens={[
             { label: 'Accueil', href: '/' },
             { label: 'Menu et tarifs', href: '/menu' },
-            { label: 'Offrir une carte cadeau', href: '/carte-cadeau' },
+            ...(codes?.giftCards
+              ? [{ label: 'Offrir une carte cadeau', href: '/carte-cadeau' }]
+              : []),
             { label: 'Questions fréquentes', href: '/faq' },
           ]}
         />

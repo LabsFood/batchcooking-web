@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link'
 import Logo from '@/components/shared/Logo'
 import {
@@ -5,6 +7,7 @@ import {
   Mail, Phone, MapPin, ArrowRight, ArrowUpRight,
 } from 'lucide-react'
 import ReserveButton from '@/components/shared/ReserveButton'
+import { useCodesEnLigne } from '@/lib/api/codes'
 import CookieSettingsLink from './CookieSettingsLink'
 
 const LINKS = {
@@ -51,6 +54,7 @@ const SOCIAL = [
 ]
 
 export default function Footer() {
+  const cartesEnVente = useCodesEnLigne().data?.giftCards
   return (
     <footer className="relative">
       {/* ── CTA STRIPE ──────────────────────────────────────────────── */}
@@ -170,7 +174,7 @@ export default function Footer() {
 
             {/* Service */}
             <FooterColumn title="Service" span="lg:col-span-3">
-              {LINKS.service.map((l) => <FooterLink key={l.href} {...l} />)}
+              {LINKS.service.filter((l) => l.href !== '/carte-cadeau' || cartesEnVente).map((l) => <FooterLink key={l.href} {...l} />)}
             </FooterColumn>
 
             {/* À propos */}
