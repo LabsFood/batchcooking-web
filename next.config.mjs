@@ -61,12 +61,15 @@ const nextConfig = {
   // (NEXT_PUBLIC_API_URL). Le CORS du backend annonce GET, HEAD, POST, PUT,
   // PATCH et DELETE depuis le 03/10, et le relais bloquait en prod.
   images: {
-    // Les photos de `components/home/Concept.tsx`, et rien d'autre : un domaine entier
-    // laisserait n'importe qui faire redimensionner ses images par notre serveur.
+    // Les photos d'Unsplash affichées par `next/image` (`components/home/Concept.tsx`, pages
+    // de connexion et d'inscription), et rien d'autre : un domaine entier laisserait
+    // n'importe qui faire redimensionner ses images par notre serveur.
+    // `tests/images.test.ts` vérifie qu'aucune ne manque.
     remotePatterns: [
       '/photo-1547592180-85f173990554',
       '/photo-1490474418585-ba9bad8fd0ea',
       '/photo-1466637574441-749b8f19452f',
+      '/photo-1556909114-f6e7ad7d3136',
     ].map((pathname) => ({ protocol: 'https', hostname: 'images.unsplash.com', pathname })),
   },
 }
