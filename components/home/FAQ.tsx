@@ -48,7 +48,7 @@ export default function FAQ({ variant = 'accueil' }: { variant?: 'accueil' | 'co
             {complete ? (
               <>
                 <h2 className="font-display text-xl font-bold text-navy">Sommaire</h2>
-                <nav className="mt-4">
+                <nav aria-label="Sujets de la FAQ" className="mt-4">
                   <ol className="space-y-1">
                     {FAQ_SECTIONS.map((s, i) => (
                       <li key={s.id}>
@@ -110,7 +110,7 @@ export default function FAQ({ variant = 'accueil' }: { variant?: 'accueil' | 'co
                 {FAQ_SECTIONS.map((s, i) => (
                   <section key={s.id} id={s.id} className="scroll-mt-28">
                     <h2 className="mb-5 flex items-baseline gap-3 font-display text-2xl font-bold text-navy">
-                      <span className="text-base tabular-nums text-amber-deep">{i + 1}</span>
+                      <span className="text-base tabular-nums text-navy">{i + 1}</span>
                       {s.titre}
                     </h2>
                     <div className="space-y-3">
@@ -176,16 +176,14 @@ function Item({
           className="flex w-full items-center justify-between gap-5 px-5 py-4 text-left sm:px-6 sm:py-5"
         >
           <span
-            className={`text-[15px] font-semibold leading-snug transition-colors duration-200 sm:text-base ${
-              ouverte ? 'text-amber-deep' : 'text-navy'
-            }`}
+            className="text-[15px] font-semibold leading-snug text-navy sm:text-base"
           >
             {question.question}
           </span>
           <span
             aria-hidden
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${
-              ouverte ? 'bg-terra text-white' : 'bg-cream-soft text-ink-mid'
+              ouverte ? 'bg-terra text-navy' : 'bg-cream-soft text-ink-mid'
             }`}
           >
             {ouverte ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -280,7 +278,7 @@ function Reponse({ question }: { question: FaqQuestion }) {
       {question.guide && (
         <a
           href={`${BLOG_GUIDES}${question.guide.slug}/`}
-          className="inline-flex items-start gap-1.5 text-sm font-medium leading-relaxed text-amber-deep underline-offset-2 hover:underline"
+          className="inline-flex items-start gap-1.5 text-sm font-medium leading-relaxed text-navy underline decoration-amber decoration-2 underline-offset-4 hover:decoration-navy"
         >
           <span>Pour aller plus loin : {question.guide.titre}</span>
           <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden />

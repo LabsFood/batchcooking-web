@@ -90,7 +90,7 @@ export default function VitrineClient({
                     </span>
                   )}
                   {chef.acceptsCesu && (
-                    <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-xs font-semibold text-amber-deep">
+                    <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-xs font-semibold text-navy">
                       CESU accepté
                     </span>
                   )}

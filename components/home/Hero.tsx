@@ -50,13 +50,13 @@ export default function Hero() {
               {/* La recherche visée ouvre le H1 (audit SEO du 02/12), en
                   surtitre pour garder la composition du titre. L'espace avant
                   chaque <br /> : sans elle, le texte lu par les moteurs
-                  collait « entièrede repas faits maisonen 2 heures ». */}
+                  collait « entièrede repas faits maisonen une session ». */}
               <span className="mb-4 block font-semibold" style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.75rem)', letterSpacing: '-0.01em' }}>
                 Batch cooking à domicile :
               </span>{' '}
               une semaine entière{' '}<br />
               de repas faits maison{' '}<br />
-              <span className="text-terra italic font-medium">en 2 heures.</span>
+              <span className="italic font-medium underline decoration-terra decoration-[0.08em] underline-offset-[0.14em]">en une session.</span>
             </h1>
 
             <p className="hero-in hero-in--texte mt-7 text-ink-mid text-lg leading-relaxed max-w-xl">
@@ -88,7 +88,7 @@ export default function Hero() {
                   l'API rend `rating: null`, et une note que rien ne soutient
                   n'a pas sa place au-dessus d'un bandeau « en construction ». */}
               <p className="text-sm text-ink-mid">
-                <span className="font-semibold text-terra">Avance immédiate</span> acceptée
+                <span className="font-semibold text-navy">Avance immédiate</span> acceptée
               </p>
             </div>
           </div>

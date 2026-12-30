@@ -82,7 +82,7 @@ export default function LegalLayout({
         .prose-legal ol { list-style: decimal; }
         .prose-legal li { margin-bottom: 0.4rem; }
         .prose-legal a {
-          color: var(--amber-deep);
+          color: var(--navy);
           text-decoration: underline;
           text-underline-offset: 3px;
         }

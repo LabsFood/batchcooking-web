@@ -118,7 +118,7 @@ export function MenuFilterButton({
       <SlidersHorizontal className="h-4 w-4" aria-hidden />
       Filtrer les cartes
       {n > 0 && (
-        <span className="rounded-full bg-terra px-1.5 text-xs font-bold text-white">{n}</span>
+        <span className="rounded-full bg-terra px-1.5 text-xs font-bold text-navy">{n}</span>
       )}
     </button>
   )

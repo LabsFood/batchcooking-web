@@ -60,7 +60,7 @@ export default function Footer() {
       {/* ── CTA STRIPE ──────────────────────────────────────────────── */}
       <section className="relative px-4 -mb-24 z-10">
         <div className="container-xl">
-          <div className="relative bg-terra rounded-3xl overflow-hidden p-10 lg:p-14 text-white shadow-[0_30px_70px_-30px_rgba(217,105,65,0.6)]">
+          <div className="relative bg-terra rounded-3xl overflow-hidden p-10 lg:p-14 text-navy shadow-[0_30px_70px_-30px_rgba(217,105,65,0.6)]">
             {/* Decorative dot pattern bottom-right */}
             <div className="absolute right-8 bottom-8 grid grid-cols-6 gap-2 opacity-25 pointer-events-none">
               {Array.from({ length: 36 }).map((_, i) => (
@@ -78,16 +78,16 @@ export default function Footer() {
 
             <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
               <div>
-                <p className="text-white text-xs font-mono uppercase tracking-[0.2em] mb-4">
+                <p className="text-navy text-xs font-mono uppercase tracking-[0.2em] mb-4">
                   Et maintenant ?
                 </p>
-                <h3
-                  className="font-display font-bold text-white leading-[0.95]"
+                <h2
+                  className="font-display font-bold text-navy leading-[0.95]"
                   style={{ fontSize: 'clamp(2.2rem, 5vw, 4rem)', letterSpacing: '-0.02em' }}
                 >
                   Cuisinons ensemble<br />
                   <span className="italic font-medium">cette semaine.</span>
-                </h3>
+                </h2>
               </div>
               <div className="lg:justify-self-end">
                 <ReserveButton
@@ -95,7 +95,7 @@ export default function Footer() {
                   className="group inline-flex items-center gap-4 bg-white text-navy rounded-full pl-8 pr-3 py-3 font-semibold uppercase text-sm tracking-[0.08em] hover:bg-navy hover:text-white transition-colors duration-300"
                 >
                   Réserver ma session
-                  <span className="w-11 h-11 rounded-full bg-terra text-white flex items-center justify-center group-hover:bg-white group-hover:text-navy transition-colors duration-300">
+                  <span className="w-11 h-11 rounded-full bg-terra text-navy flex items-center justify-center group-hover:bg-white group-hover:text-navy transition-colors duration-300">
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </span>
                 </ReserveButton>
@@ -146,7 +146,7 @@ export default function Footer() {
                   <span className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center">
                     <MapPin className="w-4 h-4" />
                   </span>
-                  <span className="text-sm">France entière</span>
+                  <span className="text-sm">France et Monaco</span>
                 </li>
               </ul>
 
@@ -163,7 +163,7 @@ export default function Footer() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={label}
-                      className="group w-11 h-11 rounded-full bg-white/[0.06] border border-white/15 flex items-center justify-center text-white hover:bg-terra hover:border-terra hover:text-white transition-all duration-300 hover:-translate-y-1"
+                      className="group w-11 h-11 rounded-full bg-white/[0.06] border border-white/15 flex items-center justify-center text-white hover:bg-terra hover:border-terra hover:text-navy transition-all duration-300 hover:-translate-y-1"
                     >
                       <Icon className="w-4 h-4" />
                     </a>

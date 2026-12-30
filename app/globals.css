@@ -33,6 +33,8 @@ body {
     --terra-deep: #D68B0E;
     --amber: #F39C12;
     --amber-deep: #D68B0E;
+    /* Le survol d'un bouton ambre à texte marine. */
+    --amber-hover: #F8B44C;
     --amber-soft: #FCE3B5;
     /* Ambre pour du TEXTE sur fond clair (≈5,4:1 sur blanc). --amber reste pour
        les fonds, les CTA et le texte sur marine. */
@@ -203,9 +205,9 @@ body {
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    /* L'orange de marque, un cran profond pour rester net sur fond clair
-       (décision du 26/11 : plus de brun amber-ink sur les pages publiques). */
-    color: var(--amber-deep);
+    /* Marine : l'ambre n'est pas lisible en petit texte sur fond clair (2,8:1), et le
+       brun amber-ink est écarté des pages publiques (décision du 26/11). */
+    color: var(--navy);
   }
 
   .label-brand {
@@ -278,7 +280,7 @@ body {
 
   .section-terra {
     background: var(--terra);
-    color: #FFF;
+    color: var(--navy);
   }
 
   /* Cards */
@@ -367,16 +369,15 @@ body {
   }
 
   /* ── Variants ─────────────────────────────────────────────────────── */
-  /* Texte blanc sur ambre (décision du 26/11 — préférence de marque, le
-     contraste mesuré est de 2,2:1). Le survol FONCE au lieu d'éclaircir :
-     le blanc y gagne ce qu'il peut. */
+  /* Texte marine sur ambre (5:1 ; le blanc n'en donnait que 2,2). Le survol
+     éclaircit : foncer ferait repasser le marine sous 4,5:1. */
   .btn-primary {
     background: var(--amber);
-    color: #FFFFFF;
+    color: var(--navy);
   }
 
   .btn-primary:hover {
-    background: var(--amber-deep);
+    background: var(--amber-hover);
   }
 
   .btn-navy {
@@ -411,11 +412,11 @@ body {
 
   .btn-amber {
     background: var(--amber);
-    color: #FFFFFF;
+    color: var(--navy);
   }
 
   .btn-amber:hover {
-    background: var(--amber-deep);
+    background: var(--amber-hover);
   }
 
   /* Pressed: the button gives under the finger. After the :hover rules so it

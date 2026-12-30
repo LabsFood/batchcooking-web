@@ -301,7 +301,7 @@ function ApplicationForm({
     <div className="min-h-screen bg-cream">
       <Header />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
         {!redepot && step === 'identity' ? (
           <Presentation />
         ) : (
@@ -912,7 +912,7 @@ function ApplicationForm({
           </div>
         </section>
         {!redepot && step === 'identity' && <ApresLaCandidature />}
-      </main>
+      </div>
     </div>
   )
 }
@@ -922,7 +922,7 @@ function Shell() {
   return (
     <div className="min-h-screen bg-cream">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
         <Presentation />
         <section
           id="candidature"
@@ -935,7 +935,7 @@ function Shell() {
           </SkeletonGroup>
         </section>
         <ApresLaCandidature />
-      </main>
+      </div>
     </div>
   )
 }
@@ -963,7 +963,7 @@ function EnAttente({ email }: { email: string }) {
   return (
     <div className="flex min-h-screen flex-col bg-cream">
       <Header />
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
         <motion.div
           {...fadeUp()}
           className="w-full max-w-lg rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper p-7 sm:p-10"
@@ -986,7 +986,7 @@ function EnAttente({ email }: { email: string }) {
             Retour au site <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </motion.div>
-      </main>
+      </div>
     </div>
   )
 }
@@ -1003,7 +1003,7 @@ function Confirmation({
   return (
     <div className="flex min-h-screen flex-col bg-cream">
       <Header />
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
         <motion.div
           // slow-out : la confirmation se pose en 240 ms
           {...fadeUp()}
@@ -1032,7 +1032,7 @@ function Confirmation({
                   <li key={d.type} className="flex items-baseline gap-2 text-[13px] text-navy">
                     <span className="min-w-0 flex-1">{d.label}</span>
                     {d.required && (
-                      <span className="shrink-0 text-xs font-semibold text-amber-deep">
+                      <span className="shrink-0 text-xs font-semibold text-navy">
                         obligatoire
                       </span>
                     )}
@@ -1072,7 +1072,7 @@ function Confirmation({
             </Link>
           </div>
         </motion.div>
-      </main>
+      </div>
     </div>
   )
 }
@@ -1161,7 +1161,7 @@ function Review({ title, onEdit, children }: { title: string; onEdit: () => void
         <button
           type="button"
           onClick={onEdit}
-          className="rounded-full px-2.5 py-1 text-xs font-semibold text-amber-deep hover:bg-amber-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="rounded-full px-2.5 py-1 text-xs font-semibold text-navy hover:bg-amber-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           Modifier
         </button>

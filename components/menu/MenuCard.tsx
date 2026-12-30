@@ -203,7 +203,7 @@ function JoursLibres({ chefId, semaine, vu }: { chefId: string; semaine: string;
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-xs font-semibold text-ink-mid">Ses jours libres</h3>
         {dispos.isSuccess && libres.size === 0 && (
-          <p className="text-xs text-amber-deep">Complet : essayez la semaine suivante</p>
+          <p className="text-xs font-semibold text-navy">Complet : essayez la semaine suivante</p>
         )}
       </div>
       {dispos.isPending ? (
@@ -339,7 +339,7 @@ export function MenuCard({
             {/* Le CESU préfinancé change ce que le client paiera réellement :
                 il se voit dès la carte, pas au moment de payer. */}
             {menu.chef.acceptsCesu && (
-              <span className="rounded-full bg-amber-soft px-2 py-0.5 text-xs font-semibold text-amber-deep">
+              <span className="rounded-full bg-amber-soft px-2 py-0.5 text-xs font-semibold text-navy">
                 CESU accepté
               </span>
             )}
@@ -397,11 +397,11 @@ export function MenuCard({
               <button
                 type="button"
                 onClick={onOpen}
-                aria-label={`Voir les ${reste} autres plats`}
                 className="flex aspect-square w-full flex-col items-center justify-center rounded-xl bg-cream-soft text-navy transition-colors hover:bg-cream-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
               >
                 <span className="font-display text-lg font-bold tabular-nums">+{reste}</span>
-                <span className="text-[11px] text-ink-soft">plat{reste > 1 ? 's' : ''}</span>
+                <span className="text-[11px] text-ink-soft">{' '}plat{reste > 1 ? 's' : ''}</span>
+                <span className="sr-only"> à voir</span>
               </button>
             </li>
           )}
@@ -499,7 +499,7 @@ function Places({ slotsLeft }: { slotsLeft: number | null }) {
   return (
     <p
       className={`shrink-0 whitespace-nowrap text-xs leading-none ${
-        slotsLeft != null && slotsLeft <= 2 ? 'font-semibold text-amber-deep' : 'text-ink-soft'
+        slotsLeft != null && slotsLeft <= 2 ? 'font-semibold text-navy' : 'text-ink-soft'
       }`}
     >
       {placesLabel(slotsLeft)}

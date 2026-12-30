@@ -70,7 +70,7 @@ export default function OfferDishes({
                     <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy">
                       {dish.name}
                       {dish.express && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-semibold text-amber-deep">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-semibold text-navy">
                           <Sparkles className="h-3 w-3" aria-hidden /> Plat express
                         </span>
                       )}

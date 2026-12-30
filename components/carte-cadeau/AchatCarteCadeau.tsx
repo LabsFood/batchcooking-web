@@ -132,7 +132,7 @@ function Formulaire({ annulee }: { annulee: boolean }) {
           className="mt-9 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_25rem]"
         >
           <div className="card-shell min-w-0 rounded-2xl p-5 sm:p-7 [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-[rgba(31,42,55,0.07)] [&>section+section]:pt-7">
-            <Partie numero={1} titre="Quel montant ?">
+            <Partie niveau="h2" numero={1} titre="Quel montant ?">
               <div role="radiogroup" aria-label="Montant de la carte" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {[...MONTANTS, 'autre' as const].map((m) => (
                   <Tuile key={m} nom="montant" choisi={montant === m} onChoisir={() => setMontant(m)}>
@@ -158,7 +158,7 @@ function Formulaire({ annulee }: { annulee: boolean }) {
                 <p className="mt-2.5 text-xs text-ink-soft">« Autre » : de 30 à 300 €.</p>
               )}
             </Partie>
-            <Partie numero={2} titre="Pour qui ?">
+            <Partie niveau="h2" numero={2} titre="Pour qui ?">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Champ label="Son prénom et son nom" name="recipientName" maxLength={120} value={v.recipientName} onValue={poser('recipientName')} erreur={erreurs.recipientName} />
                 <Champ label="Son e-mail" name="recipientEmail" type="email" maxLength={320} value={v.recipientEmail} onValue={poser('recipientEmail')} erreur={erreurs.recipientEmail} aide="Nous envoyons la carte cadeau à cette adresse." />
@@ -181,7 +181,7 @@ function Formulaire({ annulee }: { annulee: boolean }) {
                 <Etoile /> Champ obligatoire
               </p>
             </Partie>
-            <Partie numero={3} titre="Quand l’envoyer ?">
+            <Partie niveau="h2" numero={3} titre="Quand l’envoyer ?">
               <div role="radiogroup" aria-label="Date d’envoi" className="grid gap-2.5 sm:grid-cols-2">
                 {[
                   { titre: 'Dès que possible', texte: 'Dans les 2 heures après le paiement', oui: false },
