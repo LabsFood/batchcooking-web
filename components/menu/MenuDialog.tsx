@@ -37,6 +37,7 @@ import {
 import { comprisLabel } from '@/lib/offres/supplements'
 import ReserveButton from '@/components/shared/ReserveButton'
 import { FormulePicker } from '@/components/menu/FormulePicker'
+import { ANCRE_PLATS, descendreAuxPlats } from '@/lib/menu/plats-restants'
 import { MAX_DISHES } from './regimes'
 import { DishRow } from './DishRow'
 import { Avatar } from './Avatar'
@@ -74,6 +75,8 @@ export function MenuDialog({
      * choisir (pas de `renderBeforeDishes`). `null` tant qu'aucune ne l'est.
      */
     offer: PublicServiceOffer | null
+    /** Aucun plat coché, et c'est voulu : « Je choisis plus tard », ou carte sans plat. */
+    plusTard: boolean
   }) => ReactNode
   /**
    * Sélection portée par le parent. La réservation en a besoin : rouvrir la
@@ -105,7 +108,12 @@ export function MenuDialog({
   const allergies = fiche ? allergiesDeclarees(fiche, reglementes) : null
   const [own, setOwn] = useState<string[]>([])
   const selected = controlled ?? own
-  const setSelected = (ids: string[]) => (onSelectedChange ?? setOwn)(ids)
+  /** « Je choisis plus tard ». Cocher un plat l'annule : on ne réserve pas à moitié. */
+  const [sansPlat, setSansPlat] = useState(false)
+  const setSelected = (ids: string[]) => {
+    setSansPlat(false)
+    ;(onSelectedChange ?? setOwn)(ids)
+  }
 
   /*
    * Sans `renderBeforeDishes`, la formule se choisit ici, avant les plats :
@@ -127,6 +135,7 @@ export function MenuDialog({
     // Une formule à moins de plats que ceux déjà cochés : on garde les premiers.
     const max = o.mealsIncluded ?? MAX_DISHES
     if (selected.length > max) setSelected(selected.slice(0, max))
+    if (selected.length === 0) descendreAuxPlats()
   }
 
   /*
@@ -217,7 +226,10 @@ export function MenuDialog({
                       renderBeforeDishes(menu)
                     )}
 
-                    <p className="mb-3 text-sm font-semibold text-navy">
+                    <p
+                      id={ANCRE_PLATS}
+                      className="mb-3 scroll-mt-24 text-sm font-semibold text-navy"
+                    >
                       {avecFormule ? '2. Choisissez vos plats' : 'Choisissez vos plats'}
                       <span className="ml-2 font-normal text-ink-soft">
                         {effMax === 0
@@ -303,9 +315,22 @@ export function MenuDialog({
                   {effMax === 0 ? (
                     'Choisissez d’abord votre formule.'
                   ) : selected.length === 0 ? (
-                    // Les plats sont facultatifs : l'API accepte une demande
-                    // sans plat, à composer ensuite avec le batch cooker.
-                    `Pas encore de plat : vous pourrez les choisir avec ${menu.chef.displayName.split(' ')[0]}.`
+                    // Les plats sont facultatifs : l'API accepte une demande sans plat, à
+                    // composer ensuite avec le batch cooker. Mais c'est un choix, pas un oubli.
+                    aucunPlat || sansPlat ? (
+                      `Sans plat pour l’instant : vous les choisirez ensuite avec ${menu.chef.displayName.split(' ')[0]}.`
+                    ) : (
+                      <>
+                        Pas inspiré ?{' '}
+                        <button
+                          type="button"
+                          onClick={() => setSansPlat(true)}
+                          className="hit font-semibold text-navy underline underline-offset-2 hover:text-amber-deep"
+                        >
+                          Je choisis plus tard
+                        </button>
+                      </>
+                    )
                   ) : (
                     <>
                       <span className="font-semibold text-navy">
@@ -326,7 +351,13 @@ export function MenuDialog({
                   >
                     Demande sur-mesure
                   </ReserveButton>
-                  {renderAction({ menu, selected, close: onClose, offer: offre })}
+                  {renderAction({
+                    menu,
+                    selected,
+                    close: onClose,
+                    offer: offre,
+                    plusTard: aucunPlat || sansPlat,
+                  })}
                 </div>
               </footer>
     </>
@@ -351,6 +382,7 @@ export function MenuDialog({
           // pas derrière lui.
           if (controlled === undefined) setOwn([])
           setOfferId(null)
+          setSansPlat(false)
         }
       }}
     >

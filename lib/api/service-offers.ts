@@ -259,6 +259,13 @@ export const offerShoppingFeeAfterTaxCents = (o: {
     : 0
 
 /**
+ * `shoppingByClient` au départ : une option payante n'est jamais cochée d'avance
+ * (cahier du 23/12). Offertes, elles restent confiées au batch cooker : rien ne s'ajoute.
+ */
+export const coursesParDefaut = (o: { shoppingIncluded: boolean; shoppingFeeCents: number }): boolean =>
+  !o.shoppingIncluded || o.shoppingFeeCents > 0
+
+/**
  * Les courses d'une formule, sur une ligne à part : offertes, en option avec
  * leur montant, ou à la charge du client. `titre` en gras, `detail` ensuite.
  */

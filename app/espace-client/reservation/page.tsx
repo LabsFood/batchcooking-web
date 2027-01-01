@@ -43,7 +43,8 @@ import { AlerteAllergenes } from '@/components/client/AlerteAllergenes'
 import { aAccepter, alertesAllergenes, type RefusAllergenes } from '@/lib/reservation/alertes'
 import { adresseReservation, lireChoix, oublierChoix } from '@/lib/reservation/choix-en-attente'
 import { personnesLabel, supplementsLabel } from '@/lib/offres/supplements'
-import { offerEuros, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
+import { coursesParDefaut, offerEuros, platsLabel, useOfferPrice } from '@/lib/api/service-offers'
+import { descendreAuxPlats, platsManquants } from '@/lib/menu/plats-restants'
 import { track } from '@/lib/analytics'
 import { allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
@@ -104,7 +105,7 @@ function ReservationFlow() {
   ).data?.data.find((m) => m.chef.id === chefParam)
   /** L'offre retenue : sa durée fait le créneau, son prix fait le montant. */
   const [offerId, setOfferId] = useState<string>('')
-  /** Le client fait ses courses lui-même — c'est le `shoppingByClient` de l'API. */
+  /** Le client fait ses courses lui-même : c'est le `shoppingByClient` de l'API. */
   const [coursesParMoi, setCoursesParMoi] = useState(false)
   const [reprise, setReprise] = useState(false)
   if (!reprise && carteDuChoix) {
@@ -183,10 +184,17 @@ function ReservationFlow() {
   const [coursesReprises, setCoursesReprises] = useState(false)
   if (!coursesReprises && offerParam && offre?.id === offerParam) {
     setCoursesReprises(true)
-    setCoursesParMoi(!offre.shoppingIncluded)
+    // Le menu de la semaine a déjà montré son prix et sa liste, courses par le batch cooker.
+    setCoursesParMoi(planParam ? !offre.shoppingIncluded : coursesParDefaut(offre))
   }
   const supplements = offre?.supplements ?? null
-  const persons = personnesChoisies ?? supplements?.includedPersons ?? 2
+  const comprises = supplements?.includedPersons ?? 2
+  /* Le foyer du profil, s'il dépasse ce que la formule comprend (cahier du 23/12) : on
+     cuisine pour tout le monde, et le supplément se lit sous le compteur. Plus petit, il
+     ne réduit rien : le prix serait le même pour moins de portions. */
+  const foyer = Math.min(20, (surFiche?.householdAdults ?? 0) + (surFiche?.householdKids ?? 0))
+  const prerempli = personnesChoisies === null && foyer > comprises
+  const persons = personnesChoisies ?? Math.max(foyer, comprises)
   /* Une formule à nombre de plats fixe : exactement autant de plats, ou aucun
      pour les choisir avec le batch cooker. L'API refuse le reste. */
   const platsFixes = offre?.mealsIncluded ?? null
@@ -201,7 +209,7 @@ function ReservationFlow() {
   const offreCarte = offresCarte.find((o) => o.id === offerId) ?? null
   const pickOffer = (o: PublicServiceOffer) => {
     setOfferId(o.id)
-    setCoursesParMoi(!o.shoppingIncluded)
+    setCoursesParMoi(coursesParDefaut(o))
     // Une autre formule, d'autres personnes comprises : on repart d'elles.
     if (o.id !== offerId) setPersonnesChoisies(null)
     // Une formule à plats fixes ne vend pas de plat en plus.
@@ -450,6 +458,7 @@ function ReservationFlow() {
   }
   /* Ce que coûte une personne de plus : la règle de l'API, jamais devinée. */
   const personnesDetail = [
+    prerempli ? `D’après votre profil : ${personnesLabel(foyer)} à la maison.` : null,
     supplements
       ? `${personnesLabel(supplements.includedPersons)} comprise${supplements.includedPersons > 1 ? 's' : ''} dans la formule, puis ${supplementsLabel(supplements)}.`
       : prix
@@ -775,27 +784,28 @@ function ReservationFlow() {
             loading={ficheCarte.isPending}
             offres={offresCarte}
             chosenId={offreCarte?.id ?? null}
-            onPick={pickOffer}
+            onPick={(o) => {
+              pickOffer(o)
+              if (selectedMeals.length === 0) descendreAuxPlats()
+            }}
           />
         )}
-        renderAction={({ menu, selected }) => {
+        renderAction={({ menu, selected, plusTard }) => {
           const fixe = offreCarte?.mealsIncluded ?? null
           const max = offreCarte ? (fixe ?? MAX_DISHES) : 0
-          const horsFormule = fixe != null && selected.length > 0 && selected.length !== fixe
+          const manque = offreCarte ? platsManquants(fixe, selected.length, plusTard) : null
           return (
             <button
               type="button"
               onClick={() => chooseChef(menu, selected)}
-              disabled={!offreCarte || selected.length > max || horsFormule}
+              disabled={!offreCarte || selected.length > max || manque !== null}
               className="btn btn-primary text-xs disabled:cursor-not-allowed disabled:opacity-55"
             >
               {!offreCarte
                 ? 'Choisissez une formule'
                 : selected.length > max
                   ? `${platsLabel(max)} au plus`
-                  : fixe != null
-                    ? `${selected.length}/${platsLabel(fixe)} · Continuer`
-                    : `Continuer avec ${menu.chef.displayName.split(' ')[0]}`}
+                  : (manque ?? `Continuer avec ${menu.chef.displayName.split(' ')[0]}`)}
               <ArrowRight className="icon-arrow h-3.5 w-3.5" />
             </button>
           )
