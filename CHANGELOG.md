@@ -1,3 +1,21 @@
+## [1.16.0](https://github.com/LabsFood/batchcooking-web/compare/v1.15.0...v1.16.0) (2027-01-01)
+
+### Features
+
+* **accessibilite:** texte marine sur ambre, durée et zone uniques, onglet actif agrandi ([5e86b86](https://github.com/LabsFood/batchcooking-web/commit/5e86b86cb41064e8a3e26d9eed33b72a981bd69f))
+* **agenda:** open the device calendar instead of downloading a file ([1a9a95f](https://github.com/LabsFood/batchcooking-web/commit/1a9a95fc9ecfddffd4d697dac71dbcf16468e5b6))
+* choisir l'heure d'arrivée sur les demandes et offres sur-mesure ([219bb69](https://github.com/LabsFood/batchcooking-web/commit/219bb69626dbe221ec47e50e1b0a9def76dd0223))
+* ne montrer que les codes et cartes cadeaux allumés dans la console ([5c03e1c](https://github.com/LabsFood/batchcooking-web/commit/5c03e1cc548ed4239e1d7a76c0c45abc41b2ce49))
+* **seo:** contenu dans le HTML, ancien domaine redirigé, accueil plus rapide ([#194](https://github.com/LabsFood/batchcooking-web/issues/194)) ([97094e6](https://github.com/LabsFood/batchcooking-web/commit/97094e62e6971c34631a1072af61a62c629d91ce))
+* **urssaf:** say when the BIC is not the one of the IBAN's bank, fix the BIC example ([d1e9cb2](https://github.com/LabsFood/batchcooking-web/commit/d1e9cb2900353de459ba2c257459d82b757e5c18))
+
+### Bug Fixes
+
+* afficher la photo de la page d'inscription ([63280c7](https://github.com/LabsFood/batchcooking-web/commit/63280c70d930bd18ac13a4b214dc0c2b424ee9ea))
+* **deps:** corriger les vulnérabilités signalées par Dependabot ([0ffddf6](https://github.com/LabsFood/batchcooking-web/commit/0ffddf6d58b99c68622f237179972f78ae62cfd6))
+* le pied de page dit « déclaré » et non « agréé » pour les services à la personne ([21b04c0](https://github.com/LabsFood/batchcooking-web/commit/21b04c02ada86974796088155b00ce6fc5d10879))
+* **sur-mesure:** show why an offer cannot be accepted, next to the button ([5ead3e7](https://github.com/LabsFood/batchcooking-web/commit/5ead3e77f65e0725f58c53b1f20fb93b2e4f0a50))
+
 ## [1.15.0](https://github.com/LabsFood/batchcooking-web/compare/v1.14.0...v1.15.0) (2026-12-28)
 
 ### Features
