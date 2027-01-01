@@ -256,6 +256,6 @@ export type PayoutModeStatus =
   | 'suspended'
   | 'terminated'
 
-/** Plafond du régime micro-entreprise ; alerte à 80 %. */
-export const MICRO_CEILING_EUR = 77_700
+/** Plafond du régime micro-entreprise pour les services, depuis 2026 ; alerte à 80 %. */
+export const MICRO_CEILING_EUR = 83_600
 export const MICRO_ALERT_RATIO = 0.8

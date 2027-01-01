@@ -33,7 +33,7 @@ const PERKS = [
   {
     Icon: Bell,
     title: 'Le suivi de votre session',
-    text: 'De la confirmation à la dernière touche du chef : statut, liste de courses, notes de cuisine.',
+    text: 'De la confirmation à la dernière touche du batch cooker : statut, liste de courses, notes de cuisine.',
   },
 ] as const
 

@@ -473,7 +473,7 @@ function FactureRow({ facture: f }: { facture: CommissionInvoice }) {
           {statutLabel(f.status)}
         </span>
         <span className="text-ink-soft">
-          {f.collectionMethod === 'sepa_debit'
+          {f.collectionMethod?.startsWith('sepa')
             ? 'Prélèvement SEPA'
             : statutLabel(f.collectionMethod)}
         </span>

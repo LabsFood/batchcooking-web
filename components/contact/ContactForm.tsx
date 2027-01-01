@@ -347,7 +347,7 @@ export default function ContactForm() {
         <div className="flex items-start gap-3 rounded-2xl bg-cream-soft px-4 py-3.5">
           <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-amber-ink" aria-hidden />
           <p className="text-[13px] leading-relaxed text-ink-mid">
-            Une prestation est en cours ? Écrivez directement à votre chef depuis la messagerie de votre espace : il
+            Une prestation est en cours ? Écrivez directement à votre batch cooker depuis la messagerie de votre espace : il
             vous répond bien plus vite.
           </p>
         </div>

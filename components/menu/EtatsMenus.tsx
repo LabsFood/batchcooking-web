@@ -67,7 +67,7 @@ export function NoMenus({
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-mid">
         {filtered
-          ? 'Élargissez vos critères, ou décrivez-nous ce que vous cherchez : un chef vous fera une proposition sur mesure.'
+          ? 'Élargissez vos critères, ou décrivez-nous ce que vous cherchez : un batch cooker vous fera une proposition sur mesure.'
           : suivante
             ? 'Un batch cooker dont la semaine est complète n’apparaît pas ici. Regardez la semaine suivante : il y est probablement.'
             : 'Personne n’est encore en ligne sur cette semaine. Décrivez-nous ce que vous cherchez, nous reviendrons vers vous.'}

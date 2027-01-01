@@ -111,7 +111,7 @@ export default function EspaceClientLayout({ children }: { children: ReactNode }
 
   // Rôle chef : redirection en cours vers /espace-chef (cf. effet ci-dessus).
   if (role === 'chef') {
-    return <LabsLoader fullscreen label="Direction votre espace chef…" />
+    return <LabsLoader fullscreen label="Direction votre espace batch cooker…" />
   }
 
   // Rôle admin : compte réservé à la console d'administration.

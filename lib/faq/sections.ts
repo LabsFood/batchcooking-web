@@ -109,7 +109,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Est-ce disponible près de chez moi ?',
         reponse: {
           texte:
-            'Indiquez votre code postal pour voir les batch cookers qui se déplacent chez vous. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
+            'Sur la page « Menu et tarifs », choisissez votre région, ou cherchez votre ville ou votre code postal pour voir les batch cookers qui s’y déplacent. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
         },
       },
     ],

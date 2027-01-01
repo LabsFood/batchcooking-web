@@ -477,7 +477,7 @@ function ReservationFlow() {
             key="chef"
             fil={fil}
             title="Avec quel batch cooker ?"
-            subtitle={`Semaine ${weekLabel(filters.week)} — chaque chef compose sa carte. Ouvrez celle qui vous parle, puis choisissez vos plats dedans.`}
+            subtitle={`Semaine ${weekLabel(filters.week)} : chaque batch cooker compose sa carte. Ouvrez celle qui vous parle, puis choisissez vos plats dedans.`}
           >
             <MenuFilterBar filters={filters} />
 
@@ -486,7 +486,7 @@ function ReservationFlow() {
                 ? 'Lecture des cartes de la semaine…'
                 : filters.menus.length === 0
                   ? 'Aucune carte ne correspond à votre recherche.'
-                  : `${filters.menus.length} chef${filters.menus.length > 1 ? 's' : ''} disponible${filters.menus.length > 1 ? 's' : ''} cette semaine`}
+                  : `${filters.menus.length} batch cooker${filters.menus.length > 1 ? 's' : ''} disponible${filters.menus.length > 1 ? 's' : ''} cette semaine`}
             </p>
 
             <div className="mt-4">
