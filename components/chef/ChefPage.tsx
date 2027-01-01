@@ -30,7 +30,7 @@ export function Card({
   className = '',
   bandeau = false,
 }: {
-  title?: string
+  title?: ReactNode
   action?: ReactNode
   children: ReactNode
   className?: string

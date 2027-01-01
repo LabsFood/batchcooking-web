@@ -36,7 +36,7 @@ export default function ChefReviewsPage() {
           <SkeletonCard className="h-32" />
           <SkeletonCard className="h-48" />
         </SkeletonGroup>
-      ) : reviews.isError ? (
+      ) : reviews.isLoadingError ? (
         <Card>
           <Empty text={apiMessage(reviews.error, 'Vos avis n’ont pas pu être chargés.')} />
         </Card>

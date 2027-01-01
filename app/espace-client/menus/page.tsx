@@ -18,6 +18,7 @@ import {
 import { moisLabel, weekLabel, type WeekCard } from '@/lib/api/menus'
 import { useDiets } from '@/lib/api/referentials'
 import { platsManquants } from '@/lib/menu/plats-restants'
+import { dayKey } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Menus et plats, côté client connecté.
@@ -54,7 +55,7 @@ function DashboardMenusInner() {
   const periode =
     filters.mode === 'mois'
       ? moisLabel(filters.mois).replace(/^./, (c) => c.toUpperCase())
-      : `Semaine ${weekLabel({ start: debut.toISOString(), end: fin.toISOString() })}`
+      : `Semaine ${weekLabel({ start: dayKey(debut), end: dayKey(fin) })}`
 
   return (
     <div className="space-y-8">
@@ -97,7 +98,7 @@ function DashboardMenusInner() {
 
           {filters.isPending ? (
             <MenusLoading />
-          ) : filters.isError ? (
+          ) : filters.isLoadingError ? (
             <MenusError onRetry={filters.refetch} />
           ) : menus.length === 0 ? (
             <NoMenus onReset={filters.reset} filtered={filters.active} filters={filters}>

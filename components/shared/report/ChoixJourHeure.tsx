@@ -4,7 +4,7 @@ import DatePicker from '@/components/shared/DatePicker'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { useRescheduleBusy } from '@/lib/api/bookings'
-import { durationLabel } from '@/lib/time'
+import { aParis, depuisParis, durationLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 
 export const HEURES = Array.from({ length: 13 }, (_, i) => 8 + i)
 
+/** `jour` vient du calendrier ; `debut` et la fenêtre sont des instants. */
 const debutDuJour = (d: Date) => {
   const j = new Date(d)
   j.setHours(0, 0, 0, 0)
@@ -27,7 +28,7 @@ const debutDuJour = (d: Date) => {
 const aHeure = (jour: Date, h: number) => {
   const d = new Date(jour)
   d.setHours(h, 0, 0, 0)
-  return d
+  return depuisParis(d)
 }
 
 export function ChoixJourHeure({
@@ -55,12 +56,12 @@ export function ChoixJourHeure({
   const tot = new Date(fenetre.earliest)
   const tard = new Date(fenetre.latest)
   const du = jour ? debutDuJour(jour) : null
-  const au = du ? new Date(du.getTime() + 86_400_000) : null
+  const au = du ? new Date(du.getFullYear(), du.getMonth(), du.getDate() + 1) : null
   const occupe = useRescheduleBusy(
     side,
     bookingId,
-    du?.toISOString() ?? null,
-    au?.toISOString() ?? null,
+    du && depuisParis(du).toISOString(),
+    au && depuisParis(au).toISOString(),
   )
 
   const pris = occupe.data?.busy ?? []
@@ -85,9 +86,9 @@ export function ChoixJourHeure({
           onJour(d ?? null)
           onDebut(null)
         }}
-        disabled={[{ before: debutDuJour(tot) }, { after: tard }]}
-        startMonth={tot}
-        endMonth={tard}
+        disabled={[{ before: debutDuJour(aParis(tot)) }, { after: aParis(tard) }]}
+        startMonth={aParis(tot)}
+        endMonth={aParis(tard)}
         className="mx-auto mt-3 w-fit"
       />
       {jour && (
@@ -147,8 +148,9 @@ export function ChoixJourHeure({
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
+                  timeZone: 'Europe/Paris',
                 })}
-                , {debut.getHours()} h – {fin.getHours()} h
+                , {aParis(debut).getHours()} h – {aParis(fin).getHours()} h
                 {fin.getMinutes() ? String(fin.getMinutes()).padStart(2, '0') : ''}
               </strong>
             </p>

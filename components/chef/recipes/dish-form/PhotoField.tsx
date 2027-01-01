@@ -111,6 +111,8 @@ export function PhotoField({ dish }: { dish: Dish | null }) {
         <div className="overflow-hidden rounded-2xl bg-cream-soft">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            loading="lazy"
+            decoding="async"
             src={dish.imageUrl}
             alt="Aperçu de la photo du plat"
             className="aspect-[16/9] w-full object-cover"

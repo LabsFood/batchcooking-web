@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, Lock } from 'lucide-react'
 import { ContractBoxes, type Ticks } from '@/components/client/ContractBoxes'
 import type { ContractGap, ContractTerms } from '@/lib/api/contract'
 import type { RequestPaymentMethod } from '@/lib/api/bookings'
+import { CodeEtCarte } from './CodeEtCarte'
+import type { CodesResa } from './codes-resa'
 import { ApresCommande } from './ApresCommande'
 import { BarreTotal, type TotalResa } from './BarreTotal'
 import { MoyensPaiement } from './MoyensPaiement'
@@ -14,7 +16,7 @@ import { Partie } from './Etapes'
  * La dernière étape : vérifier, puis réserver (maquette revue avec MajorD le
  * 06/12, mise en page de « Quand et où ? »). À gauche, une carte avec ce qui
  * demande une décision, dans l'ordre où on la prend : l'alerte allergènes s'il
- * y en a une, le moyen de paiement, les accords, puis le bouton. À droite, le
+ * y en a une, le moyen de paiement, le code ou la carte cadeau, les accords, puis le bouton. À droite, le
  * récapitulatif et ce qui se passe ensuite, visibles en défilant. Sur
  * téléphone, le récapitulatif se replie dans la barre du total, avec le bouton.
  *
@@ -25,6 +27,7 @@ export function EtapePaiement({
   alerte,
   declaration,
   paiement,
+  codes,
   accords,
   erreur,
   bouton,
@@ -46,6 +49,7 @@ export function EtapePaiement({
     onChange: (m: RequestPaymentMethod) => void
     aMonaco: boolean
   }
+  codes: CodesResa
   accords: {
     terms: ContractTerms
     cases: ContractGap[]
@@ -65,6 +69,15 @@ export function EtapePaiement({
   recap: ReactNode
   total: TotalResa
 }) {
+  // Sans champ de saisie, la partie ne reste que pour ce que le client a déjà : on doit
+  // toujours pouvoir retirer ou remettre ce qui change le prix.
+  const titreCodes =
+    codes.champ ??
+    (codes.prix?.reduction || codes.aRemettre.reduction
+      ? 'Votre réduction'
+      : codes.prix?.giftCards.length || codes.aRemettre.carteCents
+        ? 'Votre carte cadeau'
+        : null)
   const coches = accords ? accords.cases.filter((g) => accords.ticks[g]).length : 0
 
   const cta = (
@@ -100,9 +113,19 @@ export function EtapePaiement({
                 <MoyensPaiement {...paiement} />
               </Partie>
 
-              {accords && (
+              {titreCodes && (
                 <Partie
                   numero={2}
+                  titre={titreCodes}
+                  precision={codes.champ ? 'facultatif' : undefined}
+                >
+                  <CodeEtCarte codes={codes} />
+                </Partie>
+              )}
+
+              {accords && (
+                <Partie
+                  numero={titreCodes ? 3 : 2}
                   titre="Vos accords"
                   precision={`${coches} sur ${accords.cases.length}`}
                 >

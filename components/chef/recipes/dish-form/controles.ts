@@ -173,4 +173,4 @@ export const enumeration = (items: string[]) =>
 
 /** « 14:32 », l'heure du dernier enregistrement automatique. */
 export const heure = (date: Date) =>
-  date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })

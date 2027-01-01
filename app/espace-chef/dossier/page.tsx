@@ -113,6 +113,7 @@ const formatDate = (iso: string) =>
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Europe/Paris',
   })
 
 const formatSize = (b: number) =>
@@ -140,7 +141,7 @@ export default function DossierPage() {
 }
 
 function Dossier() {
-  const { data, isPending, isError, error, refetch } = useChefDocuments()
+  const { data, isPending, isLoadingError, error, refetch } = useChefDocuments()
   const application = useChefApplication()
   const profil = useMeProfile()
   const demandee = useSearchParams().get('section')
@@ -165,7 +166,7 @@ function Dossier() {
     )
   }
 
-  if (isError || !data) {
+  if (isLoadingError || !data) {
     return (
       <ChefPage title="Mon dossier">
         <div className="mx-auto max-w-lg rounded-2xl bg-paper p-6 text-center">

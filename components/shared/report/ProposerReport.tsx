@@ -17,6 +17,7 @@ import {
   type RescheduleReason,
 } from '@/lib/api/bookings'
 import { ChoixJourHeure } from './ChoixJourHeure'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Proposer une autre date (MajorD 17/12, maquettes 4 et 6) : le même encart
@@ -224,7 +225,7 @@ export function ProposerReport({
       >
         {proposer.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {debut
-          ? `Proposer le ${longDate(debut.toISOString())}, ${debut.getHours()} h`
+          ? `Proposer le ${longDate(debut.toISOString())}, ${aParis(debut).getHours()} h`
           : 'Choisissez un jour et une heure'}
       </button>
       <p className="mt-3 rounded-xl bg-cream-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">

@@ -316,7 +316,7 @@ export function AllergenCheck({
         />
         <span className="font-semibold text-navy">
           {dish.allergensVerifiedAt
-            ? `Allergènes confirmés le ${new Date(dish.allergensVerifiedAt).toLocaleDateString('fr-FR')}`
+            ? `Allergènes confirmés le ${new Date(dish.allergensVerifiedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}`
             : 'Allergènes à confirmer'}
           {!dish.allergensVerifiedAt && <RequiredMark />}
         </span>

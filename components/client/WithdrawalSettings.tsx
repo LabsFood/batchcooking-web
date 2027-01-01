@@ -21,7 +21,7 @@ import { useToast } from '@/components/shared/Toaster'
    ───────────────────────────────────────────────────────────────────────────── */
 
 const day = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) : ''
 
 export default function WithdrawalSettings() {
   const list = useMyBookings({ limit: 50 })

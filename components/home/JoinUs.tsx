@@ -23,7 +23,7 @@ import {
    ───────────────────────────────────────────────────────────────────────────── */
 
 const CLIENT_POINTS = [
-  { Icon: CalendarCheck, text: 'Une session de 2 h, toute la semaine de repas' },
+  { Icon: CalendarCheck, text: 'Une session de 2 h à 4 h, toute la semaine de repas' },
   { Icon: ShoppingBasket, text: 'Liste de courses prête, ou courses faites pour vous' },
   { Icon: Wallet, text: '50 % de crédit d’impôt, service à la personne' },
 ]
@@ -45,7 +45,7 @@ export default function JoinUs() {
             className="font-display font-bold leading-tight text-navy"
             style={{ fontSize: 'clamp(2rem, 4.5vw, 3.2rem)', letterSpacing: '-0.02em' }}
           >
-            On commence <span className="font-medium italic text-terra">par où ?</span>
+            On commence <span className="font-medium italic underline decoration-terra decoration-[0.08em] underline-offset-[0.14em]">par où ?</span>
           </h2>
           <p className="mx-auto mt-4 max-w-xl leading-relaxed text-ink-mid">
             Faire garnir votre frigo, ou cuisiner chez les autres : Lab&apos;s Food, c&apos;est les deux côtés de la

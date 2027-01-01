@@ -16,9 +16,9 @@ import { cn } from '@/lib/utils'
    ───────────────────────────────────────────────────────────────────────────── */
 
 const dateLongue = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 const dateCourte = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })
 
 function Etat({ p }: { p: BankPayout }) {
   const enRoute = p.status === 'pending' || p.status === 'in_transit'

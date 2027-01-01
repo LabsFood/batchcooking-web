@@ -41,7 +41,7 @@ export function ChiffresFoyer() {
       </SkeletonGroup>
     )
   }
-  if (stats.isError) {
+  if (stats.isLoadingError) {
     return (
       <div className="panel p-6 text-center">
         <p className="text-sm leading-relaxed text-ink-mid">

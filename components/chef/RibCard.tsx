@@ -216,7 +216,7 @@ export default function RibCard() {
         hidden={!ouvert}
         className="border-t border-[rgba(31,42,55,0.08)] px-5 pb-5 pt-4 lg:px-6 lg:pb-6"
       >
-        {compte.isError ? (
+        {compte.isLoadingError ? (
           <p className="text-[13px] text-ink-soft">{apiMessage(compte.error)}</p>
         ) : (
           <>
@@ -242,7 +242,7 @@ export default function RibCard() {
                   {c.submittedAt && (
                     <Ligne
                       label="Déposé le"
-                      value={new Date(c.submittedAt).toLocaleDateString('fr-FR')}
+                      value={new Date(c.submittedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
                     />
                   )}
                 </dl>

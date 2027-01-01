@@ -19,7 +19,7 @@ export default function MonFrigoPage() {
       </SkeletonGroup>
     )
   }
-  if (frigo.isError) {
+  if (frigo.isLoadingError) {
     return (
       <div className="panel mx-auto max-w-xl p-8 text-center">
         <h2 className="font-display text-xl font-bold text-navy">Votre frigo n’arrive pas</h2>

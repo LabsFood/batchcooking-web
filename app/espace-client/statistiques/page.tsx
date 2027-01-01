@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { ChiffresFoyer } from '@/components/client/statistiques/ChiffresFoyer'
-import { bookingPortions, useMyBookings, type Booking } from '@/lib/api/bookings'
+import { useAllMyBookings } from '@/lib/api/bookings'
+import { repasParSemaine } from '@/lib/client/repas-par-semaine'
 
 /* ──────────────────────────────────────────────────────────────────────────────
    Mes statistiques. Les chiffres viennent de `GET /me/household-stats` ; le
@@ -12,31 +13,9 @@ import { bookingPortions, useMyBookings, type Booking } from '@/lib/api/bookings
    comptent.
    ────────────────────────────────────────────────────────────────────────────── */
 
-/** Les sept dernières semaines ISO, et ce qui y a été cuisiné. */
-function parSemaine(prestations: Booking[], depuis: Date) {
-  const semaines: { week: string; meals: number }[] = []
-  for (let i = 6; i >= 0; i -= 1) {
-    const fin = new Date(depuis)
-    fin.setDate(depuis.getDate() - i * 7)
-    const debut = new Date(fin)
-    debut.setDate(fin.getDate() - 6)
-    const meals = prestations
-      .filter((b) => {
-        const d = new Date(b.startsAt)
-        return d >= debut && d <= fin
-      })
-      .reduce((n, b) => n + bookingPortions(b), 0)
-    semaines.push({
-      week: fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
-      meals,
-    })
-  }
-  return semaines
-}
-
 export default function StatistiquesPage() {
-  const query = useMyBookings({ limit: 100 })
-  const toutes = query.data?.data ?? []
+  const query = useAllMyBookings()
+  const toutes = query.data ?? []
 
   const terminees = toutes.filter(
     (b) => b.status === 'completed' || b.status === 'delivered',
@@ -45,7 +24,7 @@ export default function StatistiquesPage() {
   /* Une seule lecture de l'heure : comparer des dates pendant le rendu avec
      `Date.now()` rendrait l'écran impur. */
   const [aujourdhui] = useState(() => new Date())
-  const semaines = parSemaine(terminees, aujourdhui)
+  const semaines = repasParSemaine(terminees, aujourdhui)
   const max = Math.max(...semaines.map((w) => w.meals)) || 1
 
   return (

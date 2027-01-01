@@ -6,21 +6,22 @@ import ReserveButton from '@/components/shared/ReserveButton'
 import EquipmentSection from '@/components/shared/EquipmentSection'
 import {
   MenuCard,
-  MenuDialog,
+  MenuDialogDiffere,
   MenuFilterButton,
   MenuFilterDrawer,
   MenuFilterToolbar,
   MenusError,
-  MenusLoading,
   NoMenus,
   useMenuFilters,
 } from '@/components/menu/ChefMenuBrowser'
+import { CartesEnAttente, type CarteServie } from '@/components/menu/CartesEnAttente'
 import { moisLabel, weekLabel, type WeekCard } from '@/lib/api/menus'
 import { useDiets } from '@/lib/api/referentials'
 import { ReserverAction } from '@/components/menu/ReserverAction'
 import { vitrinePath } from '@/lib/villes'
 import { useRouter } from 'next/navigation'
 import { useHydrated } from '@/lib/use-hydrated'
+import { dayKey } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes des batch cookers.
@@ -45,7 +46,7 @@ const DEMARCHE = [
   { Icon: ChefHat, text: 'Ouvrez la carte qui vous plaît' },
 ]
 
-export default function MenuClient() {
+export default function MenuClient({ cartes }: { cartes: CarteServie[] }) {
   const filters = useMenuFilters(undefined, 'mois')
   const [open, setOpen] = useState<WeekCard | null>(null)
   const [tiroir, setTiroir] = useState(false)
@@ -66,10 +67,11 @@ export default function MenuClient() {
   const periode =
     filters.mode === 'mois'
       ? moisLabel(filters.mois).replace(/^./, (c) => c.toUpperCase())
-      : `Semaine ${weekLabel({ start: debut.toISOString(), end: fin.toISOString() })}`
+      : `Semaine ${weekLabel({ start: dayKey(debut), end: dayKey(fin) })}`
 
   return (
-    <div className="page-transition min-h-screen bg-cream pt-24">
+    // Sans `page-transition` : le fondu retardait l’affichage du titre (LCP).
+    <div className="min-h-screen bg-cream pt-24">
       {/* ── En-tête ──────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden bg-navy py-12 text-white lg:py-16">
         {/* Image de fond : elle porte l'appétit, le voile porte la lisibilité. */}
@@ -167,8 +169,8 @@ export default function MenuClient() {
               </div>
 
               {filters.isPending ? (
-                <MenusLoading />
-              ) : filters.isError ? (
+                <CartesEnAttente cartes={cartes} />
+              ) : filters.isLoadingError ? (
                 <MenusError onRetry={filters.refetch} />
               ) : menus.length === 0 ? (
                 <NoMenus onReset={filters.reset} filtered={filters.active} filters={filters} />
@@ -224,7 +226,7 @@ export default function MenuClient() {
 
       <MenuFilterDrawer filters={filters} open={tiroir} onOpenChange={setTiroir} />
 
-      <MenuDialog
+      <MenuDialogDiffere
         menu={open}
         onClose={() => setOpen(null)}
         dietLabel={dietLabel}

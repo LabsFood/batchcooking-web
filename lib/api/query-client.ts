@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { ApiError } from './client'
+import { ApiError, sessionLente } from './client'
 
 /** Fabrique le QueryClient partagé. Un client par cycle de vie de l'app. */
 export function makeQueryClient() {
@@ -15,6 +15,7 @@ export function makeQueryClient() {
           ) {
             return false
           }
+          if (sessionLente(error)) return false
           return failureCount < 2
         },
       },

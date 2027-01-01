@@ -533,7 +533,7 @@ function ChefPanel({ card }: { card: WeekCard }) {
               {/* « après crédit » en légende de colonne plutôt que répété à
                   chaque ligne : la mention est la même pour toutes. */}
               <div className="mb-2 mt-4 flex items-baseline justify-between gap-3">
-                <h3 className="text-xs font-semibold text-ink-mid">Ses formules</h3>
+                <h2 className="text-xs font-semibold text-ink-mid">Ses formules</h2>
                 <p className="shrink-0 whitespace-nowrap text-[11px] text-ink-soft">
                   après crédit d’impôt
                 </p>

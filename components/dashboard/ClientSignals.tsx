@@ -24,6 +24,7 @@ import type { Alert } from '@/components/shared/AlertDrawer'
 import { useMyDashboard, useMyStats } from '@/lib/api/me-dashboard'
 import { useMeProfile } from '@/lib/api/me-profile'
 import type { ClientProfile } from '@/lib/api/types'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Ce que la barre du haut de l'espace client sait dire.
@@ -71,7 +72,7 @@ function joursAvant(iso?: string | null): number | null {
   // En jours de calendrier : une session ce soir est « aujourd'hui », pas
   // « dans 1 jour ». `round` absorbe les journées de 23 h ou 25 h du changement d'heure.
   const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  return Math.round((minuit(t) - minuit(new Date())) / 86_400_000)
+  return Math.round((minuit(aParis(t)) - minuit(aParis())) / 86_400_000)
 }
 
 export function useClientAlerts(): { alerts: Alert[]; loading: boolean } {

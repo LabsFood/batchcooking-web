@@ -1,22 +1,41 @@
 'use client'
 
 import { Onglets } from '@/components/shared/Onglets'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { CreditCard, Home, Info, MapPin, Pencil } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
 import { apiMessage } from '@/lib/api/messages'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { PaymentInvoiceList, PaymentInvoicesInfo } from '@/components/shared/PaymentInvoiceList'
+import { useCodesEnLigne } from '@/lib/api/codes'
+import { titreDeLOnglet } from '@/lib/codes'
+import { CodesEtCartes } from '@/components/client/codes/CodesEtCartes'
 import DossierUrssaf from '@/components/client/DossierUrssaf'
 import type { ClientProfile } from '@/lib/api/types'
 import { centimes, useFiscalAttestation } from '@/lib/api/fiscal'
+import { aParis } from '@/lib/time'
 
-type Tab = 'addresses' | 'payments' | 'advance' | 'invoices' | 'fiscal'
+type Tab = 'addresses' | 'payments' | 'codes' | 'advance' | 'invoices' | 'fiscal'
 
 export default function AccountPage() {
-  const [tab, setTab] = useState<Tab>('addresses')
+  return (
+    // `useSearchParams` (l'onglet ouvert par une notification) impose une limite de Suspense.
+    <Suspense fallback={null}>
+      <Compte />
+    </Suspense>
+  )
+}
+
+function Compte() {
+  const demande = useSearchParams().get('onglet')
+  const [choisi, setTab] = useState<Tab>(demande === 'codes' ? 'codes' : 'addresses')
+  // L'onglet suit ce que la console a allumé.
+  const enLigne = useCodesEnLigne().data
+  const titreCodes = titreDeLOnglet(enLigne)
+  const tab = choisi === 'codes' && !titreCodes ? 'addresses' : choisi
 
   return (
     <div className="space-y-5">
@@ -27,6 +46,7 @@ export default function AccountPage() {
         items={[
           { id: 'addresses', label: 'Adresses' },
           { id: 'payments', label: 'Moyens de paiement' },
+          ...(titreCodes ? [{ id: 'codes' as const, label: titreCodes }] : []),
           { id: 'advance', label: 'Avance immédiate' },
           { id: 'invoices', label: 'Factures' },
           { id: 'fiscal', label: 'Attestation fiscale' },
@@ -36,6 +56,8 @@ export default function AccountPage() {
       {tab === 'addresses' && <Adresse />}
 
       {tab === 'payments' && <MoyensDePaiement />}
+
+      {tab === 'codes' && enLigne && <CodesEtCartes enLigne={enLigne} />}
 
       {tab === 'advance' && <DossierUrssaf />}
 
@@ -88,7 +110,7 @@ function Adresse() {
         <SkeletonGroup>
           <Skeleton className="h-20 rounded-2xl" />
         </SkeletonGroup>
-      ) : me.isError ? (
+      ) : me.isLoadingError ? (
         <p className="text-sm text-ink-soft">{apiMessage(me.error)}</p>
       ) : ligne ? (
         <div className="rounded-2xl border border-[rgba(31,42,55,0.08)] p-4 flex items-start gap-3">
@@ -153,7 +175,7 @@ function MoyensDePaiement() {
  * de notre part.
  */
 function Attestation() {
-  const [annee, setAnnee] = useState(() => new Date().getFullYear() - 1)
+  const [annee, setAnnee] = useState(() => aParis().getFullYear() - 1)
   const a = useFiscalAttestation(annee)
   const annees = [annee + 1, annee, annee - 1]
 
@@ -198,7 +220,7 @@ function Attestation() {
         <p className="rounded-2xl bg-cream-soft px-4 py-6 text-center text-sm text-ink-mid">
           Aucune prestation réglée en {annee}.
         </p>
-      ) : a.isError ? (
+      ) : a.isLoadingError ? (
         <p className="text-sm text-ink-soft">{apiMessage(a.error)}</p>
       ) : (
         a.data && (

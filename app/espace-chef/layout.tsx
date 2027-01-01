@@ -7,7 +7,10 @@ import { useAuth } from '@/lib/auth-context'
 import { useMe } from '@/lib/api/me'
 import { openToCandidate, useChefApproved } from '@/lib/chef/approval'
 import { ChefSidebar, ChefMobileNav } from '@/components/chef/ChefNav'
+import NouvelleVersion from '@/components/shared/installation/NouvelleVersion'
+import NotificationsAJour from '@/components/shared/notifications/NotificationsAJour'
 import ChefSignals from '@/components/chef/ChefSignals'
+import CompteBloque, { estCompteBloque } from '@/components/shared/CompteBloque'
 import LabsLoader from '@/components/shared/LabsLoader'
 import { useTooLong } from '@/lib/use-too-long'
 import MessagingRealtime from '@/components/messaging/MessagingRealtime'
@@ -70,6 +73,8 @@ export default function EspaceChefLayout({ children }: { children: ReactNode }) 
     (approval.pending && !pageLibre)
   const tropLong = useTooLong(attente, 12_000)
 
+  if (isAuthenticated && estCompteBloque(me.error)) return <CompteBloque signOut={signOut} />
+
   if (attente && !tropLong) {
     return <LabsLoader fullscreen label="On allume les fourneaux…" />
   }
@@ -113,6 +118,8 @@ export default function EspaceChefLayout({ children }: { children: ReactNode }) 
           {children}
         </div>
         <ChefMobileNav />
+        <NouvelleVersion />
+        <NotificationsAJour />
       </div>
     </ChefSignals>
   )
