@@ -121,9 +121,11 @@ const MAX_BUDGET_EUROS = 100_000
 /* Un code connu est dit tel quel, même en 502/504 : `GEO_UNAVAILABLE` vient
    d'un service tiers, et « réessayez dans un instant » sans dire pourquoi ne
    suffisait pas. */
+const codeOf = (error: unknown) =>
+  error instanceof ApiError ? ((error.body as { code?: string } | null)?.code ?? '') : ''
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError && error.status !== 0
-    ? (MESSAGES[(error.body as { code?: string } | null)?.code ?? ''] ?? fallback)
+    ? (MESSAGES[codeOf(error)] ?? fallback)
     : fallback
 
 /** Les refus de l'API que le client peut comprendre et corriger. */
@@ -655,7 +657,7 @@ function RequestCard({ quote }: { quote: Quote }) {
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ pres: 'offre' | 'retrait'; texte: string } | null>(null)
 
   const offer = quote.activeOffer
   // CGV V1 : l'acceptation conclut le contrat, d'où les cases (pas de mandat sur un devis).
@@ -686,7 +688,19 @@ function RequestCard({ quote }: { quote: Quote }) {
     }
   }, [offer?.id, offer?.status, quote.id, markSeen])
 
-  const fail = (fallback: string) => (cause: unknown) => setError(errorText(cause, fallback))
+  const fail = (pres: 'offre' | 'retrait', fallback: string) => (cause: unknown) =>
+    setError({ pres, texte: errorText(cause, fallback) })
+  /* Le refus se lit juste au-dessus du bouton touché : en haut de la carte, il restait hors
+     de l'écran d'un téléphone et le bouton semblait ne rien faire (01/01). */
+  const refus = (pres: 'offre' | 'retrait') =>
+    error?.pres === pres && (
+      <p
+        role="alert"
+        className="w-full rounded-xl bg-red-50 px-3 py-2.5 text-[13px] leading-relaxed text-red-800"
+      >
+        {error.texte}
+      </p>
+    )
 
   return (
     <article className="overflow-hidden card-shell rounded-2xl">
@@ -782,12 +796,6 @@ function RequestCard({ quote }: { quote: Quote }) {
             viewer="client"
           />
         )}
-
-        {error && (
-          <p role="alert" className="mt-3 text-sm leading-relaxed text-red-800">
-            {error}
-          </p>
-        )}
       </div>
 
       {/* ── L'offre : c'est la décision du client, elle sort du corps ── */}
@@ -854,6 +862,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                 placeholder="Facultatif"
                 className="input-base resize-none text-sm"
               />
+              {refus('offre')}
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   disabled={busy}
@@ -862,7 +871,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                       { quoteId: quote.id, offerId: offer.id, reason: reason.trim() || undefined },
                       {
                         onSuccess: () => setDeclining(false),
-                        onError: fail('Le refus n’a pas pu être enregistré.'),
+                        onError: fail('offre', 'Le refus n’a pas pu être enregistré.'),
                       },
                     )
                   }
@@ -892,6 +901,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                   />
                 </div>
               )}
+              {refus('offre')}
               <button
                 disabled={busy || (!!terms && !allTicked(cases, ticks))}
                 onClick={() => {
@@ -906,7 +916,14 @@ function RequestCard({ quote }: { quote: Quote }) {
                       onError: (e) => {
                         const gaps = consentGaps(e instanceof ApiError ? e.body : null)
                         if (gaps) setManquantes(gaps.missing)
-                        fail('L’offre n’a pas pu être acceptée. Réessayez dans un instant.')(e)
+                        if (codeOf(e) === 'CHEF_NOT_AVAILABLE') {
+                          const nom = quote.chef?.displayName ?? 'Votre batch cooker'
+                          return setError({
+                            pres: 'offre',
+                            texte: `${nom} ne peut pas confirmer de prestation pour le moment : rien n’est réservé. Écrivez-lui avec « En discuter », ou réessayez plus tard.`,
+                          })
+                        }
+                        fail('offre', 'L’offre n’a pas pu être acceptée. Réessayez dans un instant.')(e)
                       },
                     },
                   )
@@ -963,6 +980,7 @@ function RequestCard({ quote }: { quote: Quote }) {
 
       {open && (
         <div className="border-t border-[rgba(31,42,55,0.07)] px-5 py-3">
+          {refus('retrait')}
           {confirmCancel ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
               <span className="text-ink-mid">
@@ -973,7 +991,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                 onClick={() =>
                   cancel.mutate(quote.id, {
                     onSuccess: () => setConfirmCancel(false),
-                    onError: fail('La demande n’a pas pu être retirée.'),
+                    onError: fail('retrait', 'La demande n’a pas pu être retirée.'),
                   })
                 }
                 className="font-semibold text-red-700 underline-offset-4 hover:underline disabled:opacity-60"

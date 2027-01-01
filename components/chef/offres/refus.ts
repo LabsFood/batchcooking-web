@@ -11,6 +11,8 @@ export const REFUS: Record<string, string> = {
   OFFER_NOT_ACTIVE: 'Cette offre n’est plus en attente.',
   OFFER_DISH_INVALID:
     'Un plat ou un menu n’est plus disponible (dépublié, ou plat express retiré). Rechargez la page et choisissez de nouveau.',
+  CHEF_NOT_AVAILABLE:
+    'Une pièce de votre dossier a expiré, ou votre activité est en pause : votre client ne pourrait pas accepter cette offre. Mettez votre dossier à jour, puis renvoyez-la.',
   NET_TOO_LOW: 'Ce prix est trop bas : il vous resterait moins de 10 € net.',
   OFFER_TOO_MANY_DISHES: `Une offre porte ${MAX_OFFER_DISHES} plats au plus, menus compris.`,
 }
