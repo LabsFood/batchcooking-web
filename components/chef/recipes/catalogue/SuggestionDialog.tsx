@@ -53,7 +53,7 @@ export function SuggestionDialog({
       >
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={dish.imageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
+          <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
         ) : (
           <span
             aria-hidden

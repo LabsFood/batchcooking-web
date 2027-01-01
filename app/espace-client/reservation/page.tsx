@@ -14,7 +14,14 @@ import {
   NoMenus,
   useMenuFilters,
 } from '@/components/menu/ChefMenuBrowser'
-import { useChefPublic, weekLabel, type WeekCard, type PublicServiceOffer } from '@/lib/api/menus'
+import {
+  semaineParDefaut,
+  useChefPublic,
+  useWeekMenus,
+  weekLabel,
+  type PublicServiceOffer,
+  type WeekCard,
+} from '@/lib/api/menus'
 import { useAllergens, useDiets } from '@/lib/api/referentials'
 import { allergiesDeclarees } from '@/lib/allergenes'
 import {
@@ -46,6 +53,10 @@ import { EtapeQuandOu } from '@/components/client/reservation/EtapeQuandOu'
 import { FilEtapes } from '@/components/client/reservation/FilEtapes'
 import { WhenField } from '@/components/client/reservation/WhenField'
 import { SummaryCard } from '@/components/client/reservation/SummaryCard'
+import { useCodesResa } from '@/components/client/reservation/codes-resa'
+import { aPayerResa, type PrixResa } from '@/components/client/reservation/PrixRecap'
+import { EtapeRythme } from '@/components/client/reservation/EtapeRythme'
+import { useRythmeResa } from '@/components/client/reservation/rythme-resa'
 import { EtapePaiement } from '@/components/client/reservation/EtapePaiement'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
 
@@ -83,27 +94,29 @@ function ReservationFlow() {
 
   /*
    * Le chef arrive de la page publique par son identifiant, mais sa carte
-   * vient de l'API : on la retrouve dès que la semaine est chargée, une seule
-   * fois, plutôt que de la reconstruire de mémoire.
+   * vient de l'API : on la demande pour lui seul, une seule fois. La liste de la
+   * semaine n'en montre que quarante, et sauterait un batch cooker complet.
    */
+  const [semaineDuChoix] = useState(() => semaineParDefaut())
+  const carteDuChoix = useWeekMenus(
+    { week: semaineDuChoix, chef: chefParam ?? undefined },
+    { enabled: !!chefParam },
+  ).data?.data.find((m) => m.chef.id === chefParam)
   /** L'offre retenue : sa durée fait le créneau, son prix fait le montant. */
   const [offerId, setOfferId] = useState<string>('')
   /** Le client fait ses courses lui-même — c'est le `shoppingByClient` de l'API. */
   const [coursesParMoi, setCoursesParMoi] = useState(false)
   const [reprise, setReprise] = useState(false)
-  if (!reprise && chefParam && filters.menus.length > 0) {
+  if (!reprise && carteDuChoix) {
     setReprise(true)
-    const trouve = filters.menus.find((m) => m.chef.id === chefParam)
-    if (trouve) {
-      setChef(trouve)
-      if (offerParam) {
-        // Formule (et plats) choisis dans la carte : on passe aux détails.
-        setOfferId(offerParam)
-        setStep('infos')
-      } else if (initialMeals.length > 0) {
-        // Les plats arrivent cochés, la formule reste à choisir : la carte s'ouvre dessus.
-        setOpenMenu(trouve)
-      }
+    setChef(carteDuChoix)
+    if (offerParam) {
+      // Formule (et plats) choisis dans la carte : on passe aux détails.
+      setOfferId(offerParam)
+      setStep('infos')
+    } else if (initialMeals.length > 0) {
+      // Les plats arrivent cochés, la formule reste à choisir : la carte s'ouvre dessus.
+      setOpenMenu(carteDuChoix)
     }
   }
 
@@ -203,12 +216,29 @@ function ReservationFlow() {
    * arrivé, on montre le prix de l'offre seule plutôt qu'un vide — mais c'est
    * celui de l'API qui s'affiche dès qu'il répond.
    */
-  const tarif = useOfferPrice(offre?.id, {
+  const codes = useCodesResa(
+    offre && {
+      serviceOfferId: offre.id,
+      persons,
+      extraMeals,
+      shoppingByClient: coursesParMoi,
+      ...(city ? { addressCity: city } : {}),
+    },
+  )
+  /* Le récapitulatif avec code et carte n'a pas répondu : le prix de la formule reste lisible. */
+  const tarif = useOfferPrice(codes.indisponible ? offre?.id : undefined, {
     persons,
     extraMeals,
     shoppingByClient: coursesParMoi,
   })
-  const prix = tarif.data ?? null
+  const prix: PrixResa | null = codes.prix ?? tarif.data ?? null
+
+  /* Sessions régulières (27/12) : la première se réserve ici, les suivantes sont gardées. */
+  const rythme = useRythmeResa({
+    regulier: params.get('regulier') === '1',
+    offerId: offre?.id,
+    startsAt: creneauIso,
+  })
 
   const allergenes = useAllergens()
   // Un mot libre qui nomme un des quatorze (« lait ») compte aussi, comme dans l'API.
@@ -332,6 +362,8 @@ function ReservationFlow() {
         // Le menu de la semaine est réservé, et ses « J'ai déjà » suivent dans la liste.
         ...(planParam && chef?.chef.id === chefParam ? { mealPlanId: planParam } : {}),
         paymentMethod: moyen,
+        ...codes.choix,
+        ...rythme.corps,
         ...(terms ? { consents: consentsOf(terms, ticks) } : {}),
         ...(selectedMeals.length > 0
           ? {
@@ -345,7 +377,7 @@ function ReservationFlow() {
       {
         onSuccess: (b) => {
           oublierChoix()
-          track('booking_requested', { origine: 'formulaire', persons, meals: selectedMeals.length, extraMeals, moyen })
+          track('booking_requested', { origine: 'formulaire', persons, meals: selectedMeals.length, extraMeals, moyen, rythme: rythme.valeur ?? 0 })
           enregistrerCarte(b.id)
         },
         onError: (e) => {
@@ -405,9 +437,15 @@ function ReservationFlow() {
         .join(', ')
     : null
   /** La barre du total sur téléphone, aux deux dernières étapes. */
+  const paye = prix && aPayerResa(prix, step === 'paiement' ? moyen : undefined, aMonaco)
   const total = {
-    apresCredit: prix ? offerEuros(prix.amountAfterTax) : null,
-    avant: prix ? offerEuros(prix.amountTtc) : offre ? offerEuros(offre.priceCents) : null,
+    apresCredit: paye?.avantCents != null ? offerEuros(paye.cents) : null,
+    avant: paye
+      ? offerEuros(paye.avantCents ?? paye.cents)
+      : offre
+        ? offerEuros(offre.priceCents)
+        : null,
+    credit: paye?.creditPlusTardCents ? offerEuros(paye.creditPlusTardCents) : null,
     quand: quandCourt,
   }
   /* Ce que coûte une personne de plus : la règle de l'API, jamais devinée. */
@@ -454,7 +492,7 @@ function ReservationFlow() {
             <div className="mt-4">
               {filters.isPending ? (
                 <MenusLoading />
-              ) : filters.isError ? (
+              ) : filters.isLoadingError ? (
                 <MenusError onRetry={filters.refetch} />
               ) : filters.menus.length === 0 ? (
                 <NoMenus onReset={filters.reset} filtered={filters.active} filters={filters}>
@@ -538,6 +576,21 @@ function ReservationFlow() {
                   />
                 ),
               }}
+              rythme={
+                rythme.ouvert && chef && offre ? (
+                  <EtapeRythme
+                    valeur={rythme.valeur}
+                    onChange={rythme.choisir}
+                    premiere={creneauIso}
+                    dates={rythme.dates}
+                    deplacees={rythme.deplacees}
+                    onDeplacer={rythme.deplacer}
+                    chef={chef.chef}
+                    offerId={offre.id}
+                    joursAvant={rythme.joursAvant}
+                  />
+                ) : null
+              }
               adresse={{
                 rue: address,
                 cp: postcode,
@@ -593,6 +646,8 @@ function ReservationFlow() {
                   offre={offre}
                   coursesParMoi={coursesParMoi}
                   prix={prix}
+                  sansCredit={aMonaco}
+                  rythme={rythme.recap}
                   address={adresseComplete ? `${address.trim()}, ${postcode} ${city}` : undefined}
                 />
               }
@@ -646,6 +701,7 @@ function ReservationFlow() {
                 onChange: setMoyen,
                 aMonaco,
               }}
+              codes={codes}
               accords={
                 terms
                   ? { terms, cases, ticks, onChange: setTicks, manquantes }
@@ -687,6 +743,9 @@ function ReservationFlow() {
                   offre={offre}
                   coursesParMoi={coursesParMoi}
                   prix={prix}
+                  moyen={moyen}
+                  sansCredit={aMonaco}
+                  rythme={rythme.recap}
                   address={[address.trim(), `${postcode} ${city}`.trim()].filter(Boolean).join(', ')}
                 />
               }

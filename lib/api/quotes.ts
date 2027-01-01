@@ -11,6 +11,7 @@
    `commissionBps` : ces champs n'existent que côté batch cooker.
    ───────────────────────────────────────────────────────────────────────────── */
 
+import { heureLabel, toHHMM, toMinutes } from '@/lib/time'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiFetch } from './client'
 import { track } from '@/lib/analytics'
@@ -36,8 +37,6 @@ export type QuoteStatus =
   | 'closed'
 
 export type OfferStatus = 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'withdrawn'
-
-export type TimeSlot = 'morning' | 'afternoon' | 'evening'
 
 /** Un plat de l'offre (décision du 15/11) : seul le batch cooker en ajoute. */
 export interface OfferDish {
@@ -77,7 +76,9 @@ export interface QuoteOffer {
   netCents?: number
   commissionBps?: number
   proposedDate: string | null
-  proposedTimeSlot: TimeSlot | null
+  /** Les heures proposées, `HH:MM` à Paris ; `null` : celles de la demande sont gardées. */
+  proposedStartTime?: string | null
+  proposedEndTime?: string | null
   conditions: string | null
   validUntil: string
   viewedAt: string | null
@@ -102,7 +103,9 @@ export interface Quote {
   allergies: string[]
   brief: string
   desiredDate: string | null
-  timeSlot: TimeSlot | null
+  /** Les heures souhaitées, `HH:MM` à Paris. Une ancienne demande rend celles de sa demi-journée. */
+  startTime?: string | null
+  endTime?: string | null
   /** Côté batch cooker, `line` reste `null` tant que l'offre n'est pas acceptée. */
   address: { line: string | null; city: string | null; postalCode: string | null }
   budgetCents: number | null
@@ -129,7 +132,8 @@ export interface CreateQuoteInput {
   title: string
   chefProfileId?: string
   desiredDate: string
-  timeSlot: TimeSlot
+  /** L’heure d’arrivée, `HH:MM`, au quart d’heure. */
+  startTime: string
   persons: number
   mealsCount: number
   cuisine: string
@@ -155,11 +159,12 @@ export interface ExpressDishInput {
  * dans le même envoi.
  */
 export interface CreateFreeOfferInput
-  extends Omit<CreateOfferInput, 'proposedDate' | 'proposedTimeSlot'> {
+  extends Omit<CreateOfferInput, 'proposedDate' | 'proposedStartTime'> {
   clientId: string
   title: string
   desiredDate: string
-  timeSlot: TimeSlot
+  /** L’heure d’arrivée, `HH:MM`, au quart d’heure. */
+  startTime: string
   persons: number
   mealsCount: number
   cuisine: string
@@ -172,7 +177,7 @@ export interface CreateOfferInput {
   validityDays?: number
   conditions?: string
   proposedDate?: string
-  proposedTimeSlot?: TimeSlot
+  proposedStartTime?: string
   /** Plats publiés du batch cooker, et plats express non retirés de cette demande. */
   dishIds?: string[]
   /** Menus publiés du batch cooker : chacun apporte ses plats. */
@@ -197,25 +202,9 @@ export interface ExpressDish {
   decisionBlockedBy: 'OFFER_PENDING' | 'PRESTATION_PENDING' | null
 }
 
-export interface PricingRules {
-  commissionBps: number
-  taxCreditBps: number
-  /** TVA que le vendeur facture au foyer (10 % en « prix net »). Absente d'une API plus ancienne : 0. */
-  saleVatRateBps?: number
-}
-
 // ── Règles de prix ──
 
-/** Le taux en vigueur, réglé par l'équipe. Sert à afficher le calcul en direct. */
-export function usePricingRules() {
-  const apiFetch = useApiFetch()
-  return useQuery({
-    // Même clé que `usePricingRules` de `bookings.ts` : une seule lecture pour la même route.
-    queryKey: ['pricing-rules'],
-    queryFn: () => apiFetch<PricingRules>('/pricing-rules'),
-    staleTime: 5 * 60 * 1000,
-  })
-}
+export { usePricingRules, type PricingRules } from './bookings'
 
 // ── Côté client ──
 
@@ -390,11 +379,16 @@ export function useDeclineQuote() {
 
 // ── Mise en forme ──
 
-export const SLOT_LABEL: Record<TimeSlot, string> = {
-  morning: 'Matin (9 h – 13 h)',
-  afternoon: 'Après-midi (14 h – 18 h)',
-  evening: 'Soir (18 h – 22 h)',
-}
+/** Les arrivées que l'API accepte (`START_TIME`) : de 8 h à 19 h 45, au quart d'heure. */
+export const ARRIVEE_HEURES = Array.from({ length: 12 }, (_, i) => String(i + 8).padStart(2, '0'))
+export const ARRIVEE_MINUTES = ['00', '15', '30', '45']
+
+/** Une prestation sur-mesure dure 4 heures, comme dans l'API. */
+export const finDeSession = (debut: string) => toHHMM(toMinutes(debut) + 4 * 60)
+
+/** « de 10 h 30 à 14 h 30 » ; vide sans heure. */
+export const deHeureAHeure = (debut?: string | null, fin?: string | null) =>
+  debut && fin ? `de ${heureLabel(debut)} à ${heureLabel(fin)}` : ''
 
 export const centsToEuros = (cents: number) =>
   (cents / 100).toLocaleString('fr-FR', {

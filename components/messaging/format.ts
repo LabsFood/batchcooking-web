@@ -1,26 +1,25 @@
 import type { Conversation, Message } from '@/lib/api/messaging'
+import { jourDeParis, joursAvant } from '@/lib/client/jours'
 
-export const dayKey = (iso: string) => new Date(iso).toDateString()
+export const dayKey = (iso: string | Date) => jourDeParis(iso)
 
 export function dayLabel(iso: string): string {
   const d = new Date(iso)
-  const today = new Date()
-  const yesterday = new Date(today)
-  yesterday.setDate(today.getDate() - 1)
-  if (d.toDateString() === today.toDateString()) return "Aujourd'hui"
-  if (d.toDateString() === yesterday.toDateString()) return 'Hier'
-  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const ilYA = -joursAvant(dayKey(iso))
+  if (ilYA === 0) return "Aujourd'hui"
+  if (ilYA === 1) return 'Hier'
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 }
 
 export const hourLabel = (iso: string) =>
-  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
 
 /** Dans la liste : l'heure pour aujourd'hui, la date sinon. */
 export function shortWhen(iso: string): string {
   const d = new Date(iso)
-  return d.toDateString() === new Date().toDateString()
+  return dayKey(d) === dayKey(new Date())
     ? hourLabel(iso)
-    : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+    : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })
 }
 
 export const dateTimeLabel = (iso: string) =>
@@ -30,6 +29,7 @@ export const dateTimeLabel = (iso: string) =>
     month: 'long',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Europe/Paris',
   })
 
 export function initials(name: string): string {

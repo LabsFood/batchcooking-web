@@ -15,6 +15,7 @@ export function formatPrice(price: number): string {
 
 export function formatDate(date: Date): string {
   return new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long',
     year: 'numeric',
     month: 'long',

@@ -1,8 +1,8 @@
 'use client'
 
-import { Suspense, use, useState } from 'react'
+import { Suspense, use, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { notFound, useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Info,
   Loader2,
   Lock,
+  MessageCircle,
   ShieldCheck,
   Ticket,
   Check,
@@ -38,7 +39,6 @@ import { PAYMENT_METHODS } from '@/lib/client/payments'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
 import { useOpenSupport } from '@/lib/api/messaging'
-import MockSettlement from './MockSettlement'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { consentGaps, useBookingConsents, type ContractGap } from '@/lib/api/contract'
 import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/client/ContractBoxes'
@@ -54,10 +54,6 @@ import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/c
    Tout vient de `GET /me/bookings/{id}/payment-options` : l'état, les montants,
    les moyens que ce batch cooker accepte. Revenir de Stripe ne prouve rien —
    on relit l'état jusqu'à ce que l'API dise « réglé ».
-
-   Les prestations de démonstration (identifiants `ord_…`) gardent leur écran
-   simulé, `MockSettlement`, tant que la liste des prestations tourne sur les
-   mocks.
    ───────────────────────────────────────────────────────────────────────────── */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -110,7 +106,7 @@ const errorText = (error: unknown, fallback: string) => {
 
 export default function SettlementPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
-  if (!UUID.test(id)) return <MockSettlement id={id} />
+  if (!UUID.test(id)) notFound()
   // `useSearchParams` impose une frontière Suspense au rendu statique.
   return (
     <Suspense fallback={null}>
@@ -122,7 +118,15 @@ export default function SettlementPage({ params }: { params: Promise<{ id: strin
 function Settlement({ id }: { id: string }) {
   const back = useSearchParams().get('paiement')
   // De retour de Stripe : le webhook peut arriver quelques secondes après nous.
-  const options = usePaymentOptions(id, { watch: back === 'succes' })
+  const deRetour = back === 'succes'
+  const options = usePaymentOptions(id, { watch: deRetour })
+  /** Une minute sans confirmation : on le dit, sans cesser de relire l'état. */
+  const [tarde, setTarde] = useState(false)
+  useEffect(() => {
+    if (!deRetour) return
+    const minuteur = setTimeout(() => setTarde(true), 60_000)
+    return () => clearTimeout(minuteur)
+  }, [deRetour])
 
   if (options.isPending) {
     return (
@@ -131,7 +135,7 @@ function Settlement({ id }: { id: string }) {
       </Shell>
     )
   }
-  if (options.isError) {
+  if (options.isLoadingError) {
     if (options.error instanceof ApiError && options.error.status === 404) return <NotFound />
     return (
       <Shell>
@@ -149,8 +153,25 @@ function Settlement({ id }: { id: string }) {
     return <TooEarly date={longDate(data.startsAt)} bookingId={data.bookingId} />
   }
   if (data.status === 'processing') return <Processing data={data} />
-  if (back === 'succes') return <Confirming />
+  // Un refus peut dater d'un essai précédent sur la même page Stripe : on ne le
+  // croit qu'une fois la minute passée.
+  if (deRetour && !tarde) return <Confirming />
+  if (deRetour && data.status !== 'failed') return <Tardive bookingId={data.bookingId} />
   return <Form data={data} cancelled={back === 'annule'} />
+}
+
+/** Ouvre la conversation avec l'équipe ; à défaut, la messagerie. */
+function useEcrireEquipe() {
+  const router = useRouter()
+  const support = useOpenSupport()
+  return {
+    enCours: support.isPending,
+    ecrire: () =>
+      support.mutate(undefined, {
+        onSuccess: (c) => router.push(`/espace-client/messages?c=${c.id}`),
+        onError: () => router.push('/espace-client/messages'),
+      }),
+  }
 }
 
 /* ── Le choix du moyen ────────────────────────────────────────────────────── */
@@ -172,13 +193,7 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
   const [error, setError] = useState<string | null>(null)
   /** A21 : le dernier règlement a échoué ; l'encart se ferme dès qu'on relance. */
   const [echec, setEchec] = useState(data.status === 'failed')
-  const router = useRouter()
-  const support = useOpenSupport()
-  const ecrireEquipe = () =>
-    support.mutate(undefined, {
-      onSuccess: (c) => router.push(`/espace-client/messages?c=${c.id}`),
-      onError: () => router.push('/espace-client/messages'),
-    })
+  const equipe = useEcrireEquipe()
   const versMoyens = () =>
     document.getElementById('moyens')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -329,12 +344,17 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
             <div className="rounded-2xl border border-[rgba(31,42,55,0.1)] bg-paper p-5 text-sm leading-relaxed text-ink-mid">
               <p className="font-display text-lg font-bold text-navy">Le paiement en ligne n’est pas encore ouvert</p>
               <p className="mt-1">
-                {firstName} n’a pas terminé l’activation de ses moyens de paiement. Écrivez-lui : vous pourrez régler
-                ici dès que ce sera fait.
+                Cette prestation ne peut pas être réglée ici pour le moment. Écrivez à l’équipe Lab’s Food : vous
+                pourrez régler ici dès que ce sera fait.
               </p>
-              <Link href={`/espace-client/messages?booking=${data.bookingId}`} className="btn btn-primary mt-4 text-xs">
-                Écrire à {firstName}
-              </Link>
+              <button
+                type="button"
+                onClick={equipe.ecrire}
+                disabled={equipe.enCours}
+                className="btn btn-primary mt-4 text-xs"
+              >
+                Écrire à l’équipe
+              </button>
             </div>
           ) : (
             <fieldset id="moyens" className="scroll-mt-24">
@@ -502,7 +522,7 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
                     ['Maintenant', 'rien n’est encaissé sur le site.'],
                     [
                       'Ensuite',
-                      `l’URSSAF prélève ${euros(chosen.debitedLaterCents ?? 0)} sur le compte de votre rattachement et règle ${firstName} directement.`,
+                      `l’URSSAF prélève ${euros(chosen.debitedLaterCents ?? 0)} sur le compte de votre rattachement et le verse à Lab’s Food, qui paie ${firstName}.`,
                     ],
                   ]
                 : method === 'cesu'
@@ -580,8 +600,8 @@ function Form({ data, cancelled }: { data: PaymentOptions; cancelled: boolean })
 
           <button
             type="button"
-            onClick={ecrireEquipe}
-            disabled={support.isPending}
+            onClick={equipe.ecrire}
+            disabled={equipe.enCours}
             className="mt-3 block w-full text-center text-xs font-semibold text-white/80 underline underline-offset-2 hover:text-white disabled:opacity-50"
           >
             Une question avant de payer ? Écrire à l’équipe
@@ -747,7 +767,36 @@ function Confirming() {
   )
 }
 
-/** Quelqu'un d'autre a la main : le batch cooker (CESU) ou l'URSSAF. */
+/** Une minute a passé sans réponse : le client sait quoi faire, et surtout ne pas repayer. */
+function Tardive({ bookingId }: { bookingId: string }) {
+  const equipe = useEcrireEquipe()
+  return (
+    <Shell>
+      <span aria-hidden className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-soft text-amber-deep">
+        <Clock className="h-6 w-6" />
+      </span>
+      <h1 className="mt-4 font-display text-2xl font-bold text-navy">La confirmation tarde un peu</h1>
+      <p role="status" className="mt-2 text-sm leading-relaxed text-ink-mid">
+        Votre banque n’a pas encore confirmé le paiement. Ne payez pas une seconde fois : vous pouvez quitter cette
+        page, votre réservation affichera « Réglée » dès la confirmation.
+      </p>
+      <div className="flex flex-wrap justify-center gap-x-3">
+        <BackLink bookingId={bookingId} />
+        <button
+          type="button"
+          onClick={equipe.ecrire}
+          disabled={equipe.enCours}
+          className="btn btn-outline mt-6 text-xs"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden />
+          Écrire à l’équipe
+        </button>
+      </div>
+    </Shell>
+  )
+}
+
+/** Quelqu'un d'autre a la main : Lab's Food (CESU) ou l'URSSAF. */
 function Processing({ data }: { data: PaymentOptions }) {
   return (
     <Shell>
@@ -756,8 +805,8 @@ function Processing({ data }: { data: PaymentOptions }) {
       </span>
       <h1 className="mt-4 font-display text-2xl font-bold text-navy">Règlement en cours</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-mid">
-        Votre demande est enregistrée pour {data.reference}. Elle attend une confirmation — celle de{' '}
-        {data.chef.displayName.split(' ')[0]} pour des titres CESU, celle de l’URSSAF pour une avance immédiate{' '}
+        Votre demande est enregistrée pour {data.reference}. Elle attend une confirmation : celle de
+        Lab’s Food pour des titres CESU, celle de l’URSSAF pour une avance immédiate{' '}
         <InfoPopover label="Quand part la demande à l’URSSAF ?">
           La demande d’avance immédiate part à l’URSSAF dès que votre facture est établie, après la
           séance : vous la recevez par email.

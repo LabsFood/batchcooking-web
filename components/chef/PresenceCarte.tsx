@@ -5,6 +5,7 @@ import { CalendarCheck, Info } from 'lucide-react'
 import { useServiceOffers } from '@/lib/api/service-offers'
 import { useOwnSlots } from '@/lib/api/agenda'
 import { semaineCourte, semainesAVenir } from '@/lib/api/menus'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    « Pourquoi je n'apparais pas sur la carte de cette semaine ? »
@@ -38,7 +39,7 @@ export default function PresenceCarte() {
     Number.POSITIVE_INFINITY,
   )
 
-  const [cette, suivante] = semainesAVenir(new Date(), 2)
+  const [cette, suivante] = semainesAVenir(aParis(), 2)
   const fin = finDeSemaine(cette)
 
   const creneaux = useOwnSlots(
@@ -48,7 +49,7 @@ export default function PresenceCarte() {
   )
 
   // Sans formule, la question ne se pose pas : on reste affiché « sur demande ».
-  if (actives.length === 0 || creneaux.isPending || creneaux.isError) return null
+  if (actives.length === 0 || creneaux.isPending || creneaux.isLoadingError) return null
 
   const libres = creneaux.data?.slots?.length ?? 0
   if (libres > 0) return null

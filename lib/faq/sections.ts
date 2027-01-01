@@ -1,10 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Les questions fréquentes, côté client.
 
-   Ce n'est pas un mock : c'est du contenu éditorial, relu et validé par
-   l'équipe. Il vit ici plutôt que dans `mock-data.ts` pour que personne ne le
-   remplace un jour par un appel d'API en faisant le ménage des faux jeux de
-   données.
+   Du contenu éditorial, relu et validé par l'équipe : il ne vient pas de l'API.
 
    Le texte suit le document « FAQ client » de l'équipe (décembre 2026) :
    vingt-cinq questions, rangées dans l'ordre où un client se les pose. On y a
@@ -62,7 +59,7 @@ const GUIDES = {
     titre: 'Batch cooking à domicile : comment ça marche, combien ça coûte, pour qui',
   },
   creditImpot: {
-    slug: 'credit-impot-cuisinier-a-domicile',
+    slug: 'credit-impot-batch-cooking-a-domicile',
     titre: 'Crédit d’impôt de 50 % : qui y a droit et combien vous payez vraiment',
   },
   avanceImmediate: {
@@ -104,7 +101,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Qui sont les batch cookers ?',
         reponse: {
           texte:
-            'Des professionnels de la cuisine, vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
+            'Des professionnels vérifiés et assurés. Chacun a sa carte, ses prix et ses avis clients : vous choisissez celui qui vous plaît.',
         },
       },
       {
@@ -112,7 +109,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         question: 'Est-ce disponible près de chez moi ?',
         reponse: {
           texte:
-            'Sur la page « Menu et tarifs », choisissez votre région ou cherchez votre ville pour voir les batch cookers qui s’y déplacent. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
+            'Sur la page « Menu et tarifs », choisissez votre région, ou cherchez votre ville ou votre code postal pour voir les batch cookers qui s’y déplacent. Personne pour l’instant ? Écrivez-nous, on vous prévient dès qu’il y en a un.',
         },
       },
     ],

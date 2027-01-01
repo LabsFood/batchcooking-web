@@ -15,7 +15,7 @@ export function useMois() {
   const lignes = [...(aRecevoir.data?.lines ?? []), ...(verses.data?.lines ?? [])]
   return {
     chargement: aRecevoir.isPending || verses.isPending,
-    erreur: aRecevoir.isError || verses.isError,
+    erreur: aRecevoir.isLoadingError || verses.isLoadingError,
     explique: expliquerMois(lignes, mois) ?? expliquerMois(lignes, precedent),
     enRoute: enRoute(aRecevoir.data?.lines ?? []),
     /** Retenus sur ses versements de l'année : les prestations, elles, ne les connaissent pas. */

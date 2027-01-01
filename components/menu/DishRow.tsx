@@ -84,7 +84,7 @@ export function DishRow({
               <span
                 aria-hidden
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
-                  selected ? 'bg-terra text-white' : 'bg-cream-soft text-navy'
+                  selected ? 'bg-terra text-navy' : 'bg-cream-soft text-navy'
                 }`}
               >
                 {selected ? (

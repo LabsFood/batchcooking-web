@@ -85,7 +85,7 @@ export function AutresPlats({
             <Skeleton key={i} className="h-[4.5rem] rounded-xl" />
           ))}
         </SkeletonGroup>
-      ) : plats.isError ? (
+      ) : plats.isLoadingError ? (
         <div className="py-6 text-center">
           <p className="text-sm text-ink-mid">{apiMessage(plats.error, 'Les plats n’arrivent pas.')}</p>
           <button type="button" className="btn btn-outline mt-4" onClick={() => plats.refetch()}>

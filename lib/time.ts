@@ -29,6 +29,12 @@ export const toMinutes = (hhmm: string) => {
   return (h || 0) * 60 + (m || 0)
 }
 
+/** `10:30` → « 10 h 30 », `09:00` → « 9 h ». Espaces insécables : l'heure ne se coupe pas. */
+export const heureLabel = (hhmm: string) => {
+  const [h, m] = hhmm.split(':')
+  return m === '00' ? `${Number(h)}\u00a0h` : `${Number(h)}\u00a0h\u00a0${m}`
+}
+
 /**
  * Une durée, pas un horaire : « 3 h 30 », jamais « 3h30 » qui se lit comme
  * l'heure qu'il est.
@@ -42,6 +48,37 @@ export const durationLabel = (minutes: number) => {
   return `${h} h ${String(m).padStart(2, '0')}`
 }
 
+/* ── L'heure de Paris, où que soit le visiteur ─────────────────────────────────
+
+   Les calendriers travaillent sur des dates locales (`getDate()`, `setHours()`…),
+   l'API sur des instants. Ces deux fonctions passent de l'un à l'autre à l'heure de
+   Paris : ailleurs, un créneau de 9 h se lisait et s'enregistrait décalé. En France,
+   elles ne changent rien. */
+
+/** Une date locale dont le jour et l'heure se lisent comme sur une horloge de Paris. */
+export function aParis(instant: string | number | Date = new Date()): Date {
+  const [jour, heure] = new Date(instant)
+    .toLocaleString('sv-SE', { timeZone: 'Europe/Paris' })
+    .split(' ')
+  return new Date(`${jour}T${heure}`)
+}
+
+/** L'inverse : l'instant où l'horloge de Paris montre ce jour et cette heure. */
+export function depuisParis(cadran: Date): Date {
+  const voulu = Date.UTC(
+    cadran.getFullYear(),
+    cadran.getMonth(),
+    cadran.getDate(),
+    cadran.getHours(),
+    cadran.getMinutes(),
+  )
+  const paris = (t: number) =>
+    Date.parse(`${new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T')}Z`) - t
+  // Deux passes : la première peut tomber de l'autre côté d'un changement d'heure.
+  const approche = voulu - paris(voulu)
+  return new Date(voulu - paris(approche))
+}
+
 /** Clé de jour locale, stable : `toISOString()` décale en UTC. */
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -51,10 +88,10 @@ export const dayKey = (d: Date) =>
 /** Lundi = 0, dimanche = 6 — l'inverse de `getDay()`, et l'ordre de l'API. */
 export const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7
 
-/** Une date locale et une heure « HH:MM » en un instant ISO, sans décalage. */
+/** Une date locale et une heure « HH:MM » de Paris, en un instant. */
 export const atTime = (date: Date, hhmm: string) => {
   const d = new Date(date)
   const min = toMinutes(hhmm)
   d.setHours(Math.floor(min / 60), min % 60, 0, 0)
-  return d
+  return depuisParis(d)
 }

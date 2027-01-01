@@ -1,3 +1,4 @@
+import { codePropre } from '@/lib/codes'
 import { z } from 'zod'
 import { isValidE164 } from '@/lib/phone'
 import { texteStatut } from '@/lib/reason-codes'
@@ -334,7 +335,7 @@ const reviewSchema = z.object({
 export type ApplicationValues = z.infer<typeof identitySchema> &
   z.infer<typeof zonesSchema> &
   z.infer<typeof statusSchema> &
-  z.infer<typeof companySchema> & { consent: boolean }
+  z.infer<typeof companySchema> & { consent: boolean; referralCode?: string }
 
 export type StepId = 'identity' | 'zones' | 'status' | 'company' | 'documents' | 'review'
 
@@ -381,6 +382,7 @@ export const DEFAULT_VALUES: ApplicationValues = {
   sapDeclared: '',
   sapNumber: '',
   sapCooperative: '',
+  referralCode: '',
   consent: false,
 }
 
@@ -413,6 +415,8 @@ export interface ApplicationPayload {
     }
   }
   consent: { privacyPolicy: true; terms: true; acceptedAt: string }
+  /** Le code d'un batch cooker déjà inscrit (parrainage, 23/12). */
+  referralCode?: string
 }
 
 
@@ -452,6 +456,7 @@ export function buildPayload(v: ApplicationValues, acceptedAt: string): Applicat
           : { path: 'type-a', declarationNumber: (v.sapNumber ?? '').replace(/\s/g, '').toUpperCase() },
     },
     consent: { privacyPolicy: true, terms: true, acceptedAt },
+    ...(v.referralCode?.trim() ? { referralCode: codePropre(v.referralCode) } : {}),
   }
 }
 
@@ -541,7 +546,9 @@ export interface ApplicationDocument {
 /** Réponse de `POST /chef-applications`. */
 export interface ApplicationCreated {
   id: string
-  reference: string
+  /** `null` tant que la candidature attend l'équipe (`status: held`). */
+  reference: string | null
+  /** `held` : reçue pendant une attaque de robots, sans compte ni e-mail pour l'instant. */
   status: string
   submittedAt: string
   documents: ApplicationDocument[]
@@ -665,6 +672,12 @@ export function applicationErrorMessage(e: unknown): string {
       return 'Une ville de vos zones n’est pas reconnue dans sa région. Retirez-la, puis retrouvez-la avec la recherche.'
     case 'GEO_UNAVAILABLE':
       return 'La vérification de l’adresse est momentanément indisponible. Réessayez dans quelques minutes : vos réponses sont conservées.'
+    // Le code de parrainage : la candidature n'est pas envoyée, le champ se corrige ou se vide.
+    case 'CODE_FORMAT':
+    case 'CODE_NOT_VALID':
+      return 'Ce code de parrainage n’est pas valable. Vérifiez-le, ou videz le champ pour envoyer votre candidature sans code.'
+    case 'CODE_ATTEMPTS_BLOCKED':
+      return 'Trop d’essais avec un code de parrainage. Réessayez dans 15 minutes, ou videz le champ pour envoyer votre candidature sans code.'
     case 'NETWORK':
       return 'L’envoi n’a pas abouti. Vérifiez votre connexion puis réessayez : vos réponses sont conservées.'
     case 'NO_API_URL':

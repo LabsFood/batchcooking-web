@@ -1,6 +1,6 @@
 /** Mise en forme des avis Google, sans JSX. */
 
-const MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
+const MOIS = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: 'long', year: 'numeric' })
 
 /** « décembre 2026 » : le mois de publication de l'avis. */
 export const moisDePublication = (iso: string) => {

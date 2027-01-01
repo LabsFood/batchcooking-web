@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import {
   Check,
   ClipboardCopy,
@@ -16,7 +17,7 @@ import {
   bookingStatusText,
   hour,
   useMissionShoppingList,
-  useMyBookings,
+  useAllMyBookings,
   useSaveShoppingMarks,
   useSubmitShoppingList,
   type Booking,
@@ -31,7 +32,7 @@ import { listeEnTexte } from '@/lib/courses/export'
 import { ShoppingListPdfButton } from '@/components/shared/ShoppingListPdfButton'
 import OptionalBadge from '@/components/shared/OptionalBadge'
 import { reasonText } from '@/lib/reason-codes'
-import { STORES } from '@/lib/client/mock'
+import { STORES } from '@/lib/client/enseignes'
 import { Hint } from '@/components/shared/Hint'
 import { Skeleton, SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import { InfoPopover } from '@/components/shared/InfoPopover'
@@ -88,11 +89,21 @@ function RayonsSkeleton() {
 }
 
 export default function ShoppingListPage() {
-  const commandes = useMyBookings({ limit: 50 })
-  const [choisie, setChoisie] = useState<string | null>(null)
+  // `useSearchParams` (la session ouverte depuis sa réservation) impose une limite de Suspense.
+  return (
+    <Suspense fallback={null}>
+      <Courses />
+    </Suspense>
+  )
+}
+
+function Courses() {
+  const commandes = useAllMyBookings()
+  const demandee = useSearchParams().get('session')
+  const [choisie, setChoisie] = useState<string | null>(demandee)
 
   const concernees = useMemo(() => {
-    const tout = (commandes.data?.data ?? []) as Booking[]
+    const tout = commandes.data ?? []
     return tout
       .filter((b) => A_VENIR.includes(b.status))
       .sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''))
@@ -174,7 +185,7 @@ function Liste(props: ListeProps) {
 
 function ListeLibre({ booking, onRetour }: ListeProps) {
   const courses = useMissionShoppingList(booking.id)
-  const [possedes, setPossedes] = useState<string[]>([])
+  const [coches, setCoches] = useState<string[] | null>(null)
   const [storeId, setStoreId] = useState(STORES[0].id)
   const [copie, setCopie] = useState(false)
 
@@ -182,10 +193,18 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
   const groupes = courses.data?.groups ?? []
   const apportes = courses.data?.providedByChef ?? []
   const total = groupes.reduce((n, g) => n + g.lines.length, 0)
+  // Au départ, ce que le client a dit avoir en composant son menu ; ensuite, ses coches.
+  const possedes =
+    coches ??
+    groupes.flatMap(({ aisle, lines }) =>
+      lines.flatMap((l, i) => (l.alreadyHave ? [clef(aisle, l, i)] : [])),
+    )
   const restants = total - possedes.length
 
   const basculer = (clef: string) =>
-    setPossedes((p) => (p.includes(clef) ? p.filter((x) => x !== clef) : [...p, clef]))
+    setCoches(
+      possedes.includes(clef) ? possedes.filter((x) => x !== clef) : [...possedes, clef],
+    )
 
   const enTexte = () =>
     groupes
@@ -278,7 +297,7 @@ function ListeLibre({ booking, onRetour }: ListeProps) {
         <SkeletonGroup>
           <RayonsSkeleton />
         </SkeletonGroup>
-      ) : courses.isError ? (
+      ) : courses.isLoadingError ? (
         <p className="rounded-2xl card-shell p-8 text-center text-sm text-ink-mid">
           La liste n’a pas pu être chargée. Elle se calcule depuis les recettes :
           si votre batch cooker ne les a pas encore renseignées, elle apparaîtra
@@ -497,6 +516,7 @@ function Reponse({
         weekday: 'long',
         day: 'numeric',
         month: 'long',
+        timeZone: 'Europe/Paris',
       })} à ${hour(liste.deadline)}`
     : null
 
@@ -853,7 +873,7 @@ const quantite = (l: MissionLine) => displayQuantity(l.qty, l.unit)
 function sessionLabel(b: Booking): string {
   if (!b.startsAt) return bookingStatusText(b.status)
   const d = new Date(b.startsAt)
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · ${hour(b.startsAt)}`
+  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} · ${hour(b.startsAt)}`
 }
 
 /** La version finale envoyée par le batch cooker : figée, la même des deux côtés. */

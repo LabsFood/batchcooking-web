@@ -3,13 +3,15 @@ import { ArrowRight, MessageCircle, TriangleAlert } from 'lucide-react'
 import { bookingStatusText, hour, longDate, type Booking } from '@/lib/api/bookings'
 import { Decomposition } from '@/components/chef/argent/Decomposition'
 import { eurosDits, prixDetaille } from '@/lib/chef/argent'
+import { aParis } from '@/lib/time'
 
 const JOUR_MS = 86_400_000
 
 /** « Aujourd'hui », « Demain », « Dans 4 jours » — en jours de calendrier. */
 function echeance(iso: string, maintenant: Date): string {
-  const debut = new Date(iso)
-  const a = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
+  const debut = aParis(iso)
+  const ici = aParis(maintenant)
+  const a = new Date(ici.getFullYear(), ici.getMonth(), ici.getDate())
   const b = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate())
   const n = Math.round((b.getTime() - a.getTime()) / JOUR_MS)
   if (n <= 0) return 'Aujourd’hui'

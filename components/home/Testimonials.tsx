@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ChevronLeft, ChevronRight, Star, X } from 'lucide-react'
-import { TESTIMONIALS } from '@/lib/mock-data'
+import { TESTIMONIALS } from '@/lib/temoignages'
 import type { Testimonial } from '@/types'
 import { DURATION, EASE_IN, EASE_MOVE, EASE_OUT, SPRING, fadeUpInView } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -30,10 +30,10 @@ import { cn } from '@/lib/utils'
 
 /** La pastille d'initiales : pas de photo client, on ne l'invente pas. */
 const TONS = [
-  'bg-amber-soft text-amber-deep',
+  'bg-amber-soft text-navy',
   'bg-mint text-mint-ink',
   'bg-cream-deep text-navy',
-  'bg-peach text-amber-deep',
+  'bg-peach text-navy',
 ]
 
 const initiales = (nom: string) =>
@@ -64,7 +64,7 @@ function ecart(i: number, actif: number, n: number) {
 function Etoiles({ note, taille = 'h-4 w-4' }: { note?: number; taille?: string }) {
   if (note == null) return null
   return (
-    <span className="flex gap-0.5" aria-label={`Note : ${note} sur 5`}>
+    <span className="flex gap-0.5" role="img" aria-label={`Note : ${note} sur 5`}>
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
@@ -154,7 +154,7 @@ export default function Testimonials() {
                   onClick={() => choisir(i)}
                   tabIndex={visible ? 0 : -1}
                   aria-hidden={!visible || undefined}
-                  aria-label={`Lire l’avis de ${avis.clientName}`}
+                  aria-label={`${initiales(avis.clientName)}, lire l’avis de ${avis.clientName}`}
                   aria-pressed={choisi}
                   // déplacement : la roue tourne en 240 ms (slow-in + slow-out),
                   // la pastille choisie se pose d'un ressort.
@@ -163,7 +163,7 @@ export default function Testimonials() {
                     x: x - 32,
                     y: y - 32,
                     scale: choisi ? 1.22 : Math.abs(d) === 1 ? 0.86 : 0.7,
-                    opacity: !visible ? 0 : choisi ? 1 : Math.abs(d) === 1 ? 0.6 : 0.35,
+                    opacity: visible ? 1 : 0,
                   }}
                   transition={{
                     x: { duration: DURATION.base, ease: EASE_MOVE },
@@ -214,12 +214,12 @@ export default function Testimonials() {
                 key={avis.id}
                 type="button"
                 onClick={() => choisir(i)}
-                aria-label={`Lire l’avis de ${avis.clientName}`}
+                aria-label={`${initiales(avis.clientName)}, lire l’avis de ${avis.clientName}`}
                 aria-pressed={d === 0}
                 className={cn(
                   'flex h-12 w-12 items-center justify-center rounded-full font-display text-sm font-bold ring-2 transition-all sm:h-14 sm:w-14 sm:text-base',
                   TONS[i % TONS.length],
-                  d === 0 ? 'scale-110 ring-amber' : 'ring-transparent opacity-60',
+                  d === 0 ? 'scale-110 ring-amber' : 'scale-90 ring-transparent',
                 )}
               >
                 {initiales(avis.clientName)}
@@ -275,26 +275,12 @@ export default function Testimonials() {
             >
               <ChevronLeft className="h-5 w-5" aria-hidden />
             </button>
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Choisir un avis">
-              {TESTIMONIALS.map((avis, i) => (
-                <button
-                  key={avis.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === actif}
-                  aria-label={`Avis de ${avis.clientName}`}
-                  onClick={() => choisir(i)}
-                  className="flex h-6 items-center px-0.5 focus-visible:outline-none"
-                >
-                  <span
-                    className={cn(
-                      'block h-2 rounded-full transition-all duration-200',
-                      i === actif ? 'w-6 bg-amber' : 'w-2 bg-cream-deep hover:bg-amber-soft',
-                    )}
-                  />
-                </button>
-              ))}
-            </div>
+            {/* Un compteur plutôt qu'un point par avis : onze points de 12 px ne se
+                touchent pas du doigt. */}
+            <p className="min-w-16 text-center text-sm font-semibold tabular-nums text-navy">
+              <span className="sr-only">Avis </span>
+              {actif + 1} / {n}
+            </p>
             <button
               type="button"
               onClick={() => choisir(actif + 1)}

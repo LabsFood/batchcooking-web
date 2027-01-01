@@ -114,9 +114,11 @@ export default function Thread({
   const showcase = !isSupport ? (counterpart.showcasePath ?? null) : null
 
   return (
-    <section className="flex h-[72vh] min-h-[520px] flex-col rounded-2xl border border-[rgba(31,42,55,0.06)] bg-paper p-5 lg:p-6">
+    // Sur téléphone, la conversation prend tout l'écran au-dessus de la barre basse (3,5 rem
+    // et son filet) : seuls les messages défilent, l'en-tête et la saisie restent en place.
+    <section className="flex flex-col bg-paper max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] max-lg:top-[var(--lf-dev-banner)] max-lg:z-30 max-lg:px-4 max-lg:pb-3 max-lg:pt-[calc(0.75rem+env(safe-area-inset-top))] lg:h-[72vh] lg:min-h-[520px] lg:rounded-2xl lg:border lg:border-[rgba(31,42,55,0.06)] lg:p-6">
       {/* En-tête */}
-      <header className="border-b border-[rgba(31,42,55,0.08)] pb-4">
+      <header className="border-b border-[rgba(31,42,55,0.08)] pb-3 lg:pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -222,7 +224,7 @@ export default function Thread({
       </header>
 
       {/* Messages */}
-      <div ref={scroller} className="flex-1 space-y-4 overflow-y-auto py-4">
+      <div ref={scroller} className="flex-1 space-y-4 overflow-y-auto overscroll-contain py-4">
         {messagesQuery.hasNextPage && (
           <div className="text-center">
             <button

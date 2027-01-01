@@ -148,7 +148,7 @@ export function AllergyDeclaration({
         </InfoPopover>
         {declared && profile?.allergiesDeclaredAt && (
           <span className="text-ink-soft">
-            · réponse du {new Date(profile.allergiesDeclaredAt).toLocaleDateString('fr-FR')}
+            · réponse du {new Date(profile.allergiesDeclaredAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
           </span>
         )}
       </p>

@@ -53,7 +53,7 @@ export default function MoyensAcceptes() {
       </p>
       {moyens.isPending ? (
         <div className="mt-4 h-40 animate-pulse rounded-2xl bg-cream-soft" />
-      ) : moyens.isError || !m ? (
+      ) : moyens.isLoadingError || !m ? (
         <p className="mt-4 text-[13px] text-ink-soft">{apiMessage(moyens.error)}</p>
       ) : (
         <div className="mt-2">

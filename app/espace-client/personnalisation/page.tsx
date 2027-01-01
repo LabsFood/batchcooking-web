@@ -19,10 +19,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import DatePicker from '@/components/shared/DatePicker'
+import HeureArrivee from '@/components/shared/HeureArrivee'
 import { Prix } from '@/components/shared/Prix'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import OfferDishes from '@/components/shared/OfferDishes'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { ApiError } from '@/lib/api/client'
 import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
 import RattachementFiscal, { isMonaco } from '@/components/client/monaco/RattachementFiscal'
@@ -31,9 +32,10 @@ import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/c
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
 import { useChefPublic, useChefsCovering } from '@/lib/api/menus'
 import {
-  SLOT_LABEL,
   centsToEuros,
   dayLabel,
+  deHeureAHeure,
+  finDeSession,
   useAcceptOffer,
   useCancelQuote,
   useCreateQuote,
@@ -42,7 +44,6 @@ import {
   useMyQuotes,
   type Quote,
   type QuoteStatus,
-  type TimeSlot,
 } from '@/lib/api/quotes'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ import {
      la plateforme ;
    - le calendrier était posé dans une grille à deux colonnes face à un menu
      déroulant : il écrasait la ligne et désalignait tout ce qui suivait. Il a
-     maintenant son bloc, avec les créneaux et les quantités à côté de lui ;
+     maintenant son bloc, avec l’heure et les quantités à côté de lui ;
    - les libellés étaient en capitales monospacées de 11 px — un costume de
      champ technique sur un formulaire qu'on lit vite. Ce sont des `<label>`
      ordinaires, reliés à leur champ ;
@@ -97,11 +98,10 @@ const STATUS_DOT: Record<QuoteStatus, string> = {
 }
 
 const DIETS = ['Végétarien', 'Vegan', 'Sans-gluten', 'Sans-lactose', 'Halal', 'Casher', 'Riche en protéines']
-const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
-/** Un jour à `n` jours d'ici, en date locale, au format des champs date. */
+/** Un jour à `n` jours d'ici, à l'heure de Paris, au format des champs date. */
 function dayFromNow(n: number): string {
-  const d = new Date()
+  const d = aParis()
   d.setDate(d.getDate() + n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
@@ -182,7 +182,7 @@ function RequestForm() {
   const [chefId, setChefId] = useState(preselected)
   const [title, setTitle] = useState(params.get('title') ?? '')
   const [date, setDate] = useState('')
-  const [slot, setSlot] = useState<TimeSlot>('evening')
+  const [heure, setHeure] = useState('')
   const [persons, setPersons] = useState(() => nombreDe('persons', 3))
   const [meals, setMeals] = useState(() => nombreDe('meals', 4))
   const [cuisine, setCuisine] = useState('')
@@ -234,6 +234,7 @@ function RequestForm() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Choisissez la date souhaitée.'
     if (date < tomorrow()) return MESSAGES.DATE_TOO_SOON
     if (date > latest()) return MESSAGES.DATE_TOO_FAR
+    if (!heure) return 'Choisissez l’heure d’arrivée du batch cooker.'
     if (cuisine.trim().length < 2 || !HAS_LETTER.test(cuisine)) return 'Indiquez le style culinaire.'
     const labels = allergyList()
     if (labels.length > 20) return 'Indiquez 20 allergies au plus.'
@@ -273,7 +274,7 @@ function RequestForm() {
         title: title.trim(),
         chefProfileId: chosen || undefined,
         desiredDate: date,
-        timeSlot: slot,
+        startTime: heure,
         persons,
         mealsCount: meals,
         cuisine: cuisine.trim(),
@@ -411,7 +412,7 @@ function RequestForm() {
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-navy">Quand</legend>
             {/* Empilés, pas côte à côte : le calendrier prend la largeur qu'il
-                lui faut, et tout ce qui le flanquait — créneaux, compteurs —
+                lui faut, et tout ce qui le flanquait — heures, compteurs —
                 finissait écrasé dans ce qui restait. */}
             <div className="space-y-5">
               <DatePicker
@@ -426,28 +427,12 @@ function RequestForm() {
                 className="w-fit rounded-2xl bg-cream-soft p-3"
               />
 
-              <div>
-                <p className="mb-2 text-sm font-semibold text-navy">Créneau</p>
-                <div className="flex flex-wrap gap-2">
-                  {SLOTS.map((s) => {
-                    const on = s === slot
-                    return (
-                      <button
-                        type="button"
-                        key={s}
-                        onClick={() => setSlot(s)}
-                        aria-pressed={on}
-                        className={`rounded-xl border px-4 py-2.5 text-sm transition-colors ${on
-                          ? 'border-amber bg-amber-soft font-semibold text-navy'
-                          : 'border-[rgba(31,42,55,0.12)] bg-cream-soft text-ink-mid hover:border-amber/50 hover:text-navy'
-                          }`}
-                      >
-                        {SLOT_LABEL[s]}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <HeureArrivee
+                id={`${champ}-arrivee`}
+                label="Heure d’arrivée du batch cooker"
+                value={heure}
+                onChange={setHeure}
+              />
 
               <div className="flex flex-wrap gap-5">
                 <Counter label="Personnes" value={persons} onChange={setPersons} min={1} max={200} />
@@ -457,8 +442,14 @@ function RequestForm() {
             {date && (
               <p className="mt-3 text-sm text-ink-mid">
                 Souhaité le{' '}
-                <span className="cap-first inline-block font-semibold text-navy">{dayLabel(date)}</span>,{' '}
-                {SLOT_LABEL[slot].toLowerCase()}.
+                <span className="cap-first inline-block font-semibold text-navy">{dayLabel(date)}</span>
+                {heure && (
+                  <>
+                    , <span className="font-semibold text-navy">{deHeureAHeure(heure, finDeSession(heure))}</span>{' '}
+                    environ
+                  </>
+                )}
+                .
               </p>
             )}
           </fieldset>
@@ -735,6 +726,7 @@ function RequestCard({ quote }: { quote: Quote }) {
             <li className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" aria-hidden />
               {dayLabel(quote.desiredDate)}
+              {quote.startTime && `, ${deHeureAHeure(quote.startTime, quote.endTime)}`}
             </li>
           )}
           {quote.address.city && (
@@ -821,12 +813,14 @@ function RequestCard({ quote }: { quote: Quote }) {
             </p>
           )}
 
-          {(offer.proposedDate || offer.proposedTimeSlot || quote.proposedByChef) && (
+          {(offer.proposedDate || offer.proposedStartTime || quote.proposedByChef) && (
             <p className="mt-3 text-sm font-semibold cap-first text-navy">
               {dayLabel(offer.proposedDate ?? quote.desiredDate ?? '')}
               {', '}
               <span className="font-normal lowercase text-ink-mid">
-                {SLOT_LABEL[offer.proposedTimeSlot ?? quote.timeSlot ?? 'evening'].toLowerCase()}
+                {offer.proposedStartTime
+                  ? deHeureAHeure(offer.proposedStartTime, offer.proposedEndTime)
+                  : deHeureAHeure(quote.startTime, quote.endTime)}
               </span>
             </p>
           )}

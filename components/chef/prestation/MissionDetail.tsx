@@ -26,6 +26,7 @@ import { quandCourt } from './outils'
 import { ConservationCard } from './ConservationCard'
 import { ModifierPlats } from './ModifierPlats'
 import { EtapeSuivante } from './EtapeSuivante'
+import { NePlusGarder } from './SessionReguliere'
 
 // ── Le détail ───────────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ export function MissionDetail({
     )
   }
 
-  if (query.isError || !query.data) {
+  if (query.isLoadingError || !query.data) {
     return (
       <ChefPage title="Prestation introuvable">
         <Card>
@@ -104,7 +105,12 @@ export function MissionDetail({
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Toutes les prestations
         </button>
 
-        {m.request?.state === 'awaiting_chef' && <RequestAnswer booking={m} />}
+        {m.request?.state === 'awaiting_chef' && (
+          <>
+            <RequestAnswer booking={m} />
+            <NePlusGarder booking={m} />
+          </>
+        )}
 
         {/* ── Une proposition attend le client (15/12) : rien ne bouge avant ── */}
         {m.proposal?.state === 'awaiting' && m.status === 'pending' && (

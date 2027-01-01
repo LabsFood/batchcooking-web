@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import dynamic from 'next/dynamic'
 import { useAuth } from '@clerk/nextjs'
 import * as Sentry from '@sentry/nextjs'
 import { MotionConfig } from 'framer-motion'
@@ -8,8 +9,7 @@ import { QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { setAnalyticsUser } from '@/lib/analytics'
 import { makeQueryClient } from '@/lib/api/query-client'
-import { ReservationGateProvider } from '@/lib/reservation-gate-context'
-import LoginRequiredModal from '@/components/shared/LoginRequiredModal'
+import { ReservationGateProvider, useReservationGate } from '@/lib/reservation-gate-context'
 import Toaster from '@/components/shared/Toaster'
 
 /**
@@ -41,6 +41,18 @@ function AuthCacheReset() {
   return null
 }
 
+const LoginRequiredModal = dynamic(() => import('@/components/shared/LoginRequiredModal'), {
+  ssr: false,
+})
+
+/** La fenêtre « Connectez-vous pour réserver », téléchargée à sa première ouverture. */
+function ConnexionDemandee() {
+  const { isOpen } = useReservationGate()
+  const [ouverte, setOuverte] = useState(false)
+  if (isOpen && !ouverte) setOuverte(true)
+  return ouverte ? <LoginRequiredModal /> : null
+}
+
 /** Rattache Sentry et PostHog au compte Clerk : l'id seulement, jamais l'email. */
 function ObservabilityIdentity() {
   const { isLoaded, userId } = useAuth()
@@ -66,7 +78,7 @@ export default function Providers({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user">
         <ReservationGateProvider>
           <Toaster>{children}</Toaster>
-          <LoginRequiredModal />
+          <ConnexionDemandee />
         </ReservationGateProvider>
       </MotionConfig>
       {/* Devtools React Query — exclus du bundle de production. */}

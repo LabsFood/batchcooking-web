@@ -4,8 +4,11 @@ import { useId, useState, type ReactNode } from 'react'
 import { ChevronUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-/** Le total montré dans la barre : après crédit d'impôt, avant, et quand. */
-export type TotalResa = { apresCredit: string | null; avant: string | null; quand: string | null }
+/**
+ * Le total montré dans la barre. `apresCredit` seulement avec l'avance immédiate ; sinon
+ * `avant` est ce que le client paie, et `credit` ce que les impôts lui rendent ensuite.
+ */
+export type TotalResa = { apresCredit: string | null; avant: string | null; credit?: string | null; quand: string | null }
 
 /**
  * Sur téléphone : le total et le bouton restent sous le pouce, juste au-dessus
@@ -24,6 +27,7 @@ export function BarreTotal({
   const panneau = useId()
   const principal = total.apresCredit ?? total.avant
   const sousLigne = [
+    !total.apresCredit && total.credit ? `puis ${total.credit} de crédit d’impôt` : null,
     total.apresCredit && total.avant ? `${total.avant} avant déduction` : null,
     total.quand,
   ].filter((m): m is string => !!m)

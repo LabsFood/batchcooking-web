@@ -119,7 +119,7 @@ export default function PromoBlackFriday() {
             <p className="text-xs text-ink-soft">Crédit d’impôt services à la personne, sous conditions.</p>
             <Dialog.Close asChild>
               <Link
-                href="/avantage-fiscal"
+                href="/#tax-credit"
                 className="hit shrink-0 text-sm font-semibold text-navy underline decoration-navy/30 underline-offset-4 transition-colors hover:text-amber-deep hover:decoration-amber-deep"
               >
                 Comment ça marche ?

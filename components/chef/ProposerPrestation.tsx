@@ -7,11 +7,11 @@ import DatePicker from '@/components/shared/DatePicker'
 import { SlotPicker } from '@/components/shared/TimeField'
 import { useToast } from '@/components/shared/Toaster'
 import { apiMessage } from '@/lib/api/messages'
-import { dayKey } from '@/lib/time'
+import { aParis, dayKey } from '@/lib/time'
 import { useOwnSlots } from '@/lib/api/agenda'
 import { useServiceOffers, offerDuration, offerEuros } from '@/lib/api/service-offers'
 import {
-  useChefBookings,
+  useAllChefBookings,
   useCreateChefBooking,
   type Booking,
 } from '@/lib/api/bookings'
@@ -75,7 +75,7 @@ export default function ProposerPrestation() {
 function Formulaire({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const offres = useServiceOffers()
-  const passees = useChefBookings({ limit: 100 })
+  const passees = useAllChefBookings()
   const demandes = useChefQuotes()
   const ouvrirConversation = useOpenForQuote()
   const creer = useCreateChefBooking()
@@ -95,7 +95,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
    */
   const clients = useMemo(() => {
     const vus = new Map<string, { nom: string; demande?: string }>()
-    for (const b of (passees.data?.data ?? []) as Booking[]) {
+    for (const b of passees.data ?? []) {
       if (b.client?.id) vus.set(b.client.id, { nom: b.client.name ?? 'Client' })
     }
     for (const q of demandes.data ?? []) {
@@ -128,7 +128,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
     offerId && !debut && 'un créneau',
   ].filter(Boolean)
   const [aujourdhui] = useState(() => {
-    const d = new Date()
+    const d = aParis()
     d.setHours(0, 0, 0, 0)
     return d
   })
@@ -308,7 +308,7 @@ function Formulaire({ onClose }: { onClose: () => void }) {
                     <div className="mt-3">
                       {creneaux.isPending ? (
                         <p className="text-[13px] text-ink-soft">Recherche des créneaux…</p>
-                      ) : creneaux.isError ? (
+                      ) : creneaux.isLoadingError ? (
                         <p className="text-[13px] text-red-700">
                           Vos créneaux n’ont pas pu être lus.{' '}
                           <button

@@ -1,11 +1,13 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Clock, MapPin, Plus, ShoppingBasket, Star, Users, UtensilsCrossed } from 'lucide-react'
+import { Clock, MapPin, Plus, Repeat, ShoppingBasket, Star, Users, UtensilsCrossed } from 'lucide-react'
 import type { WeekCard, PublicServiceOffer } from '@/lib/api/menus'
+import type { RequestPaymentMethod } from '@/lib/api/bookings'
 import { lieuDuChef } from '@/lib/menu/lieu'
 import { personnesLabel } from '@/lib/offres/supplements'
-import { offerEuros, offerSummary, platsLabel, type OfferPrice } from '@/lib/api/service-offers'
+import { offerEuros, offerSummary, platsLabel } from '@/lib/api/service-offers'
+import { PrixRecap, Row, type PrixResa } from './PrixRecap'
 
 /**
  * Le récapitulatif (maquette revue avec MajorD le 06/12).
@@ -13,9 +15,8 @@ import { offerEuros, offerSummary, platsLabel, type OfferPrice } from '@/lib/api
  * En tête le batch cooker, puis la date comme une page de calendrier, une
  * ligne par sujet avec son icône, et les prix jusqu'à ce qui reste à payer.
  *
- * Il ne calcule rien : `GET /service-offers/{id}/price` rend chaque ligne, y
- * compris les suppléments par personne et par plat, et le montant après
- * crédit d'impôt. C'est le même calcul que celui qui s'appliquera à la
+ * Il ne calcule rien : `POST /me/checkout/price` rend chaque ligne, y compris les
+ * suppléments, le code et la carte cadeau (`PrixRecap`). C'est le même calcul que celui qui s'appliquera à la
  * réservation : ce que le client lit ici est ce qu'il paiera.
  *
  * Le batch cooker n'y figure que par son nom (MajorD, 06/12) : ni dénomination,
@@ -32,8 +33,11 @@ export function SummaryCard({
   coursesParMoi,
   prix,
   address,
+  moyen,
+  sansCredit,
+  rythme,
 }: {
-  chef: WeekCard | null
+  chef: Pick<WeekCard, 'chef'> | null
   meals: { id: string; name: string }[]
   date: string
   slot: string
@@ -42,8 +46,14 @@ export function SummaryCard({
   offre: PublicServiceOffer | null
   coursesParMoi: boolean
   /** `null` tant que l'API n'a pas répondu. */
-  prix: OfferPrice | null
+  prix: PrixResa | null
   address?: string
+  /** Le moyen de paiement choisi : il change ce que le client paie. */
+  moyen?: RequestPaymentMethod
+  /** À Monaco, sans rattachement fiscal à la France : pas de crédit d'impôt. */
+  sansCredit?: boolean
+  /** Sessions régulières (27/12) : le rythme, et ce que cette étape engage. */
+  rythme?: { valeur: string; detail: string } | null
 }) {
   const jour = date ? new Date(`${date}T12:00:00`) : null
   const nom = chef?.chef.displayName ?? null
@@ -127,6 +137,11 @@ export function SummaryCard({
       </div>
 
       <ul className="mt-4 space-y-3.5">
+        {rythme && (
+          <Ligne Icon={Repeat} label="Rythme" valeur={rythme.valeur}>
+            <Sous>{rythme.detail}</Sous>
+          </Ligne>
+        )}
         {address && (
           <Ligne Icon={MapPin} label="Où" valeur={rue}>
             {ville && <Sous>{ville}</Sous>}
@@ -188,40 +203,15 @@ export function SummaryCard({
       </ul>
 
       <div className="mt-[18px] border-t border-white/10 pt-3.5">
+        {rythme && <p className="mb-1 text-xs font-semibold text-white/75">Pour cette session</p>}
         {prix ? (
-          <>
-            <Row label="Formule" value={offerEuros(prix.priceCents)} />
-            {prix.extraPersonsCents > 0 && (
-              <Row
-                label={`+ ${supplementPersonnes} personne${supplementPersonnes > 1 ? 's' : ''}`}
-                value={offerEuros(prix.extraPersonsCents)}
-              />
-            )}
-            {prix.extraMealsCents > 0 && (
-              <Row label={`+ ${platsLabel(extraMeals)}`} value={offerEuros(prix.extraMealsCents)} />
-            )}
-            {/* CGV 10 : le forfait est le temps du batch cooker, il ouvre droit au crédit d'impôt. */}
-            {prix.shoppingFeeCents > 0 && (
-              <Row label="Forfait courses" value={offerEuros(prix.shoppingFeeCents)} />
-            )}
-            <Row label="Total avant déduction" value={offerEuros(prix.amountTtc)} />
-            {prix.amountTtc > prix.amountAfterTax && (
-              <Row
-                label="Crédit d’impôt"
-                value={`− ${offerEuros(prix.amountTtc - prix.amountAfterTax)}`}
-                tone="text-mint-deep"
-              />
-            )}
-            <div className="mt-3 flex items-end justify-between gap-3 border-t border-white/10 pt-3.5">
-              <span>
-                <span className="block text-[13px] font-semibold">Ce que vous payez</span>
-                <span className="mt-0.5 block text-xs text-white/85">après crédit d’impôt</span>
-              </span>
-              <span className="font-display text-[34px] font-bold leading-none tabular-nums text-amber">
-                {offerEuros(prix.amountAfterTax)}
-              </span>
-            </div>
-          </>
+          <PrixRecap
+            prix={prix}
+            supplementPersonnes={supplementPersonnes}
+            extraMeals={extraMeals}
+            moyen={moyen}
+            sansCredit={sansCredit}
+          />
         ) : offre ? (
           /* En attendant la réponse de l'API : le prix de l'offre seule,
              annoncé comme tel plutôt que pris pour un total. */
@@ -285,13 +275,4 @@ function Ligne({
 
 function Sous({ children }: { children: ReactNode }) {
   return <span className="mt-px block text-xs leading-relaxed text-white/75">{children}</span>
-}
-
-function Row({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="flex items-center justify-between text-[13px] leading-[1.9]">
-      <span className="text-white/90">{label}</span>
-      <span className={`font-semibold tabular-nums ${tone ?? 'text-white'}`}>{value}</span>
-    </div>
-  )
 }

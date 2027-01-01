@@ -6,7 +6,7 @@ import * as Sentry from '@sentry/nextjs'
  * connexions TLS du serveur (Clerk, optimiseur d'images, Sentry) les
  * refusent. Aucun hôte appelé par l'app n'en dépendait à cette date.
  *
- * Sentry démarre ensuite, côté Node et côté Edge (middleware.ts). Sans
+ * Sentry démarre ensuite, côté serveur. Sans
  * NEXT_PUBLIC_SENTRY_DSN, il reste éteint.
  */
 export async function register() {
@@ -36,5 +36,5 @@ export async function register() {
 
 const IP_KEYS = ['forwarded', '-ip', 'remote-', 'via', '-user']
 
-/** Erreurs des Server Components, des route handlers et du middleware. */
+/** Erreurs des Server Components, des route handlers et de proxy.ts. */
 export const onRequestError = Sentry.captureRequestError

@@ -53,7 +53,7 @@ export default function MesCreations() {
 
       {query.isPending ? (
         <Skeleton className="h-48 rounded-2xl"/>
-      ) : query.isError ? (
+      ) : query.isLoadingError ? (
         <Card>
           <p role="alert" className="text-sm leading-relaxed text-red-700">
             {apiMessage(query.error, "Vos ingrédients n’ont pas pu être lus.")}

@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2, RotateCw } from 'lucide-react'
 import Logo from '@/components/shared/Logo'
+import CompteBloque, { estCompteBloque } from '@/components/shared/CompteBloque'
+import { useMe } from '@/lib/api/me'
 import { useAuth } from '@/lib/auth-context'
 import { useTooLong } from '@/lib/use-too-long'
 import { prendreRetour } from '@/lib/auth/retour'
@@ -26,7 +28,8 @@ import { prendreRetour } from '@/lib/auth/retour'
    ───────────────────────────────────────────────────────────────────────────── */
 
 export default function AfterLoginPage() {
-  const { isReady, isAuthenticated, role } = useAuth()
+  const { isReady, isAuthenticated, role, signOut } = useAuth()
+  const me = useMe()
   const router = useRouter()
 
   // Deux attentes distinctes : clerk-js qui se charge, puis `/me` qui répond.
@@ -57,6 +60,8 @@ export default function AfterLoginPage() {
       router.replace('/espace-client')
     }
   }, [tropLong, isReady, isAuthenticated, role, router])
+
+  if (isAuthenticated && estCompteBloque(me.error)) return <CompteBloque signOut={signOut} />
 
   // Clerk n'a pas résolu : on ne redirige nulle part, on le dit.
   if (tropLong && !isReady) {

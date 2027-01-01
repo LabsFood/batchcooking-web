@@ -9,7 +9,7 @@ import { useMealPlan } from '@/lib/api/meal-plan'
 export default function MaSemainePage() {
   const menu = useMealPlan()
   if (menu.isPending) return <MenuSkeleton />
-  if (menu.isError) return <MenuErreur error={menu.error} onRetry={() => menu.refetch()} />
+  if (menu.isLoadingError) return <MenuErreur error={menu.error} onRetry={() => menu.refetch()} />
   const { plan, lastSession } = menu.data
   return plan ? <MenuSemaine plan={plan} /> : <Commencer derniere={lastSession} />
 }

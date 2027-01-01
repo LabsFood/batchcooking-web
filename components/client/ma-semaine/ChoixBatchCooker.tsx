@@ -108,7 +108,7 @@ function BatchCookers({
       </SkeletonGroup>
     )
   }
-  if (semaineMenus.isError) {
+  if (semaineMenus.isLoadingError) {
     return (
       <div className="py-6 text-center">
         <p className="text-sm text-ink-mid">
@@ -227,7 +227,7 @@ function Formules({
       </SkeletonGroup>
     )
   }
-  if (fiche.isError) return <MenuErreur error={fiche.error} onRetry={() => fiche.refetch()} />
+  if (fiche.isLoadingError) return <MenuErreur error={fiche.error} onRetry={() => fiche.refetch()} />
   const offres = fiche.data?.serviceOffers ?? []
   if (offres.length === 0) {
     return (

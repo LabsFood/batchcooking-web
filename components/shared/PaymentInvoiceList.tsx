@@ -63,7 +63,7 @@ export function PaymentInvoiceList({
       </SkeletonGroup>
     ) : null
   }
-  if (invoices.isError) {
+  if (invoices.isLoadingError) {
     return <p className="text-[13px] text-ink-soft">{apiMessage(invoices.error)}</p>
   }
   const rows = invoices.data ?? []

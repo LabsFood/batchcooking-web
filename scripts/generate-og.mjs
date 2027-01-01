@@ -9,7 +9,7 @@
  * et Fraunces visibles par fontconfig. Fraunces vit dans le repo, il faut donc
  * la déclarer avant de lancer le script :
  *
- *   mkdir -p ~/.fonts && cp public/fraunces-font-family/Fraunces_72pt-SemiBold.ttf ~/.fonts/
+ *   mkdir -p ~/.fonts && cp scripts/Fraunces_72pt-SemiBold.ttf ~/.fonts/
  *   fc-cache -f
  *   node scripts/generate-og.mjs
  */

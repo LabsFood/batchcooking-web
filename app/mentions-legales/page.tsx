@@ -69,8 +69,8 @@ export default function MentionsLegalesPage() {
       <h2>4. Activité de LAB’S FOOD</h2>
       <p>
         LAB’S FOOD exploite une plateforme en ligne de mise en relation entre des
-        particuliers et des cuisiniers professionnels indépendants spécialisés dans le batch
-        cooking à domicile (les « Batch Cookers »). Elle fournit également aux Batch Cookers
+        particuliers et des professionnels indépendants spécialisés dans le batch cooking à
+        domicile (les « Batch Cookers »). Elle fournit également aux Batch Cookers
         des outils en ligne, dont un module de création de recettes assisté par
         intelligence artificielle.
       </p>

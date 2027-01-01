@@ -299,6 +299,8 @@ function DishPicker({
                   {d.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
+                      loading="lazy"
+                      decoding="async"
                       src={d.imageUrl}
                       alt=""
                       className="h-16 w-16 shrink-0 rounded-xl object-cover"

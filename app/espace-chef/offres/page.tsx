@@ -126,7 +126,7 @@ function OffresSurMesure({ composer }: { composer: (quoteId: string) => void }) 
                 </div>
               ))}
             </SkeletonGroup>
-          ) : quotes.isError ? (
+          ) : quotes.isLoadingError ? (
             <div className="py-8 text-center text-sm text-ink-soft">
               {quotes.error instanceof ApiError && quotes.error.status === 403
                 ? 'Les demandes sur-mesure s’ouvrent une fois votre dossier validé.'

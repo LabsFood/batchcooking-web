@@ -76,7 +76,7 @@ export function RecipeSheetDialog({
                 <Skeleton key={i} className="h-10 rounded-xl" />
               ))}
             </SkeletonGroup>
-          ) : query.isError || !f ? (
+          ) : query.isLoadingError || !f ? (
             <p className="text-sm leading-relaxed text-ink-mid">
               Cette fiche n’a pas pu être lue. Elle n’existe que pour un plat de
               la prestation dont la recette est renseignée.

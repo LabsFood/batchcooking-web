@@ -14,6 +14,8 @@ export function Avatar({ card, className }: { card: WeekCard; className: string 
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        loading="lazy"
+        decoding="async"
         src={card.chef.avatarUrl}
         alt=""
         onError={() => setCasse(true)}
@@ -52,6 +54,8 @@ export function DishThumb({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        loading="lazy"
+        decoding="async"
         src={dish.imageUrl}
         alt=""
         onError={() => setCasse(true)}
