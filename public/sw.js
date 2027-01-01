@@ -65,6 +65,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  // Le calendrier de l'iPhone : le système doit recevoir la réponse directement.
+  if (url.pathname.startsWith('/api/agenda/')) return
 
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(cacheDAbord(event))

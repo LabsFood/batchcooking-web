@@ -9,7 +9,7 @@ const PILLARS = [
   {
     icon: Clock,
     title: 'Gain de temps',
-    description: "Une session de 2 h en moyenne chez vous, et vous n'avez plus à cuisiner de la semaine.",
+    description: "Une session de 2 h à 4 h chez vous, et vous n'avez plus à cuisiner de la semaine.",
   },
   {
     icon: Leaf,

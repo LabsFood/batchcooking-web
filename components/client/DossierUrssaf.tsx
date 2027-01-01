@@ -44,6 +44,7 @@ const CODES: Record<string, string> = {
   INVALID_POSTAL_CODE: 'Cinq chiffres.',
   INVALID_IBAN: 'Cet IBAN n’est pas valide : vérifiez-le sur votre RIB.',
   INVALID_BIC: 'Un BIC de 8 ou 11 caractères, sur votre RIB.',
+  BIC_NOT_OF_IBAN_BANK: 'Ce BIC n’est pas celui de la banque de votre IBAN : recopiez les deux depuis le même RIB.',
 }
 
 type Form = Omit<UrssafDossierInput, 'address'> & UrssafDossierInput['address']
@@ -393,7 +394,7 @@ function Formulaire({ mine, initial }: { mine: MyUrssafDossier; initial: Form })
             erreur={erreur('bic')}
             info={<>Le code de votre banque, sur votre RIB : 8 caractères, ou 11 s’il se termine par trois lettres (souvent XXX).</>}
           >
-            <input value={form.bic} onChange={set('bic')} autoComplete="off" spellCheck={false} placeholder="BNAPFRPPXXX" className="input-base font-mono" />
+            <input value={form.bic} onChange={set('bic')} autoComplete="off" spellCheck={false} placeholder="BNPAFRPPXXX" className="input-base font-mono" />
           </Champ>
           <Champ
             label="Titulaire du compte"

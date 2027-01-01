@@ -19,6 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import DatePicker from '@/components/shared/DatePicker'
+import HeureArrivee from '@/components/shared/HeureArrivee'
 import { Prix } from '@/components/shared/Prix'
 import { InfoPopover } from '@/components/shared/InfoPopover'
 import OfferDishes from '@/components/shared/OfferDishes'
@@ -31,9 +32,10 @@ import { ContractBoxes, allTicked, consentsOf, type Ticks } from '@/components/c
 import { consentGaps, neededGaps, type ContractGap } from '@/lib/api/contract'
 import { useChefPublic, useChefsCovering } from '@/lib/api/menus'
 import {
-  SLOT_LABEL,
   centsToEuros,
   dayLabel,
+  deHeureAHeure,
+  finDeSession,
   useAcceptOffer,
   useCancelQuote,
   useCreateQuote,
@@ -42,7 +44,6 @@ import {
   useMyQuotes,
   type Quote,
   type QuoteStatus,
-  type TimeSlot,
 } from '@/lib/api/quotes'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ import {
      la plateforme ;
    - le calendrier était posé dans une grille à deux colonnes face à un menu
      déroulant : il écrasait la ligne et désalignait tout ce qui suivait. Il a
-     maintenant son bloc, avec les créneaux et les quantités à côté de lui ;
+     maintenant son bloc, avec l’heure et les quantités à côté de lui ;
    - les libellés étaient en capitales monospacées de 11 px — un costume de
      champ technique sur un formulaire qu'on lit vite. Ce sont des `<label>`
      ordinaires, reliés à leur champ ;
@@ -97,7 +98,6 @@ const STATUS_DOT: Record<QuoteStatus, string> = {
 }
 
 const DIETS = ['Végétarien', 'Vegan', 'Sans-gluten', 'Sans-lactose', 'Halal', 'Casher', 'High-protein']
-const SLOTS: TimeSlot[] = ['morning', 'afternoon', 'evening']
 
 /** Un jour à `n` jours d'ici, à l'heure de Paris, au format des champs date. */
 function dayFromNow(n: number): string {
@@ -121,9 +121,11 @@ const MAX_BUDGET_EUROS = 100_000
 /* Un code connu est dit tel quel, même en 502/504 : `GEO_UNAVAILABLE` vient
    d'un service tiers, et « réessayez dans un instant » sans dire pourquoi ne
    suffisait pas. */
+const codeOf = (error: unknown) =>
+  error instanceof ApiError ? ((error.body as { code?: string } | null)?.code ?? '') : ''
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError && error.status !== 0
-    ? (MESSAGES[(error.body as { code?: string } | null)?.code ?? ''] ?? fallback)
+    ? (MESSAGES[codeOf(error)] ?? fallback)
     : fallback
 
 /** Les refus de l'API que le client peut comprendre et corriger. */
@@ -182,7 +184,7 @@ function RequestForm() {
   const [chefId, setChefId] = useState(preselected)
   const [title, setTitle] = useState(params.get('title') ?? '')
   const [date, setDate] = useState('')
-  const [slot, setSlot] = useState<TimeSlot>('evening')
+  const [heure, setHeure] = useState('')
   const [persons, setPersons] = useState(() => nombreDe('persons', 3))
   const [meals, setMeals] = useState(() => nombreDe('meals', 4))
   const [cuisine, setCuisine] = useState('')
@@ -234,6 +236,7 @@ function RequestForm() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Choisissez la date souhaitée.'
     if (date < tomorrow()) return MESSAGES.DATE_TOO_SOON
     if (date > latest()) return MESSAGES.DATE_TOO_FAR
+    if (!heure) return 'Choisissez l’heure d’arrivée du batch cooker.'
     if (cuisine.trim().length < 2 || !HAS_LETTER.test(cuisine)) return 'Indiquez le style culinaire.'
     const labels = allergyList()
     if (labels.length > 20) return 'Indiquez 20 allergies au plus.'
@@ -273,7 +276,7 @@ function RequestForm() {
         title: title.trim(),
         chefProfileId: chosen || undefined,
         desiredDate: date,
-        timeSlot: slot,
+        startTime: heure,
         persons,
         mealsCount: meals,
         cuisine: cuisine.trim(),
@@ -411,7 +414,7 @@ function RequestForm() {
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-navy">Quand</legend>
             {/* Empilés, pas côte à côte : le calendrier prend la largeur qu'il
-                lui faut, et tout ce qui le flanquait — créneaux, compteurs —
+                lui faut, et tout ce qui le flanquait — heures, compteurs —
                 finissait écrasé dans ce qui restait. */}
             <div className="space-y-5">
               <DatePicker
@@ -426,28 +429,12 @@ function RequestForm() {
                 className="w-fit rounded-2xl bg-cream-soft p-3"
               />
 
-              <div>
-                <p className="mb-2 text-sm font-semibold text-navy">Créneau</p>
-                <div className="flex flex-wrap gap-2">
-                  {SLOTS.map((s) => {
-                    const on = s === slot
-                    return (
-                      <button
-                        type="button"
-                        key={s}
-                        onClick={() => setSlot(s)}
-                        aria-pressed={on}
-                        className={`rounded-xl border px-4 py-2.5 text-sm transition-colors ${on
-                          ? 'border-amber bg-amber-soft font-semibold text-navy'
-                          : 'border-[rgba(31,42,55,0.12)] bg-cream-soft text-ink-mid hover:border-amber/50 hover:text-navy'
-                          }`}
-                      >
-                        {SLOT_LABEL[s]}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <HeureArrivee
+                id={`${champ}-arrivee`}
+                label="Heure d’arrivée du batch cooker"
+                value={heure}
+                onChange={setHeure}
+              />
 
               <div className="flex flex-wrap gap-5">
                 <Counter label="Personnes" value={persons} onChange={setPersons} min={1} max={200} />
@@ -457,8 +444,14 @@ function RequestForm() {
             {date && (
               <p className="mt-3 text-sm text-ink-mid">
                 Souhaité le{' '}
-                <span className="cap-first inline-block font-semibold text-navy">{dayLabel(date)}</span>,{' '}
-                {SLOT_LABEL[slot].toLowerCase()}.
+                <span className="cap-first inline-block font-semibold text-navy">{dayLabel(date)}</span>
+                {heure && (
+                  <>
+                    , <span className="font-semibold text-navy">{deHeureAHeure(heure, finDeSession(heure))}</span>{' '}
+                    environ
+                  </>
+                )}
+                .
               </p>
             )}
           </fieldset>
@@ -664,7 +657,7 @@ function RequestCard({ quote }: { quote: Quote }) {
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ pres: 'offre' | 'retrait'; texte: string } | null>(null)
 
   const offer = quote.activeOffer
   // CGV V1 : l'acceptation conclut le contrat, d'où les cases (pas de mandat sur un devis).
@@ -695,7 +688,19 @@ function RequestCard({ quote }: { quote: Quote }) {
     }
   }, [offer?.id, offer?.status, quote.id, markSeen])
 
-  const fail = (fallback: string) => (cause: unknown) => setError(errorText(cause, fallback))
+  const fail = (pres: 'offre' | 'retrait', fallback: string) => (cause: unknown) =>
+    setError({ pres, texte: errorText(cause, fallback) })
+  /* Le refus se lit juste au-dessus du bouton touché : en haut de la carte, il restait hors
+     de l'écran d'un téléphone et le bouton semblait ne rien faire (01/01). */
+  const refus = (pres: 'offre' | 'retrait') =>
+    error?.pres === pres && (
+      <p
+        role="alert"
+        className="w-full rounded-xl bg-red-50 px-3 py-2.5 text-[13px] leading-relaxed text-red-800"
+      >
+        {error.texte}
+      </p>
+    )
 
   return (
     <article className="overflow-hidden card-shell rounded-2xl">
@@ -735,6 +740,7 @@ function RequestCard({ quote }: { quote: Quote }) {
             <li className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" aria-hidden />
               {dayLabel(quote.desiredDate)}
+              {quote.startTime && `, ${deHeureAHeure(quote.startTime, quote.endTime)}`}
             </li>
           )}
           {quote.address.city && (
@@ -790,12 +796,6 @@ function RequestCard({ quote }: { quote: Quote }) {
             viewer="client"
           />
         )}
-
-        {error && (
-          <p role="alert" className="mt-3 text-sm leading-relaxed text-red-800">
-            {error}
-          </p>
-        )}
       </div>
 
       {/* ── L'offre : c'est la décision du client, elle sort du corps ── */}
@@ -821,12 +821,14 @@ function RequestCard({ quote }: { quote: Quote }) {
             </p>
           )}
 
-          {(offer.proposedDate || offer.proposedTimeSlot || quote.proposedByChef) && (
+          {(offer.proposedDate || offer.proposedStartTime || quote.proposedByChef) && (
             <p className="mt-3 text-sm font-semibold cap-first text-navy">
               {dayLabel(offer.proposedDate ?? quote.desiredDate ?? '')}
               {', '}
               <span className="font-normal lowercase text-ink-mid">
-                {SLOT_LABEL[offer.proposedTimeSlot ?? quote.timeSlot ?? 'evening'].toLowerCase()}
+                {offer.proposedStartTime
+                  ? deHeureAHeure(offer.proposedStartTime, offer.proposedEndTime)
+                  : deHeureAHeure(quote.startTime, quote.endTime)}
               </span>
             </p>
           )}
@@ -860,6 +862,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                 placeholder="Facultatif"
                 className="input-base resize-none text-sm"
               />
+              {refus('offre')}
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   disabled={busy}
@@ -868,7 +871,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                       { quoteId: quote.id, offerId: offer.id, reason: reason.trim() || undefined },
                       {
                         onSuccess: () => setDeclining(false),
-                        onError: fail('Le refus n’a pas pu être enregistré.'),
+                        onError: fail('offre', 'Le refus n’a pas pu être enregistré.'),
                       },
                     )
                   }
@@ -898,6 +901,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                   />
                 </div>
               )}
+              {refus('offre')}
               <button
                 disabled={busy || (!!terms && !allTicked(cases, ticks))}
                 onClick={() => {
@@ -912,7 +916,14 @@ function RequestCard({ quote }: { quote: Quote }) {
                       onError: (e) => {
                         const gaps = consentGaps(e instanceof ApiError ? e.body : null)
                         if (gaps) setManquantes(gaps.missing)
-                        fail('L’offre n’a pas pu être acceptée. Réessayez dans un instant.')(e)
+                        if (codeOf(e) === 'CHEF_NOT_AVAILABLE') {
+                          const nom = quote.chef?.displayName ?? 'Votre batch cooker'
+                          return setError({
+                            pres: 'offre',
+                            texte: `${nom} ne peut pas confirmer de prestation pour le moment : rien n’est réservé. Écrivez-lui avec « En discuter », ou réessayez plus tard.`,
+                          })
+                        }
+                        fail('offre', 'L’offre n’a pas pu être acceptée. Réessayez dans un instant.')(e)
                       },
                     },
                   )
@@ -969,6 +980,7 @@ function RequestCard({ quote }: { quote: Quote }) {
 
       {open && (
         <div className="border-t border-[rgba(31,42,55,0.07)] px-5 py-3">
+          {refus('retrait')}
           {confirmCancel ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
               <span className="text-ink-mid">
@@ -979,7 +991,7 @@ function RequestCard({ quote }: { quote: Quote }) {
                 onClick={() =>
                   cancel.mutate(quote.id, {
                     onSuccess: () => setConfirmCancel(false),
-                    onError: fail('La demande n’a pas pu être retirée.'),
+                    onError: fail('retrait', 'La demande n’a pas pu être retirée.'),
                   })
                 }
                 className="font-semibold text-red-700 underline-offset-4 hover:underline disabled:opacity-60"

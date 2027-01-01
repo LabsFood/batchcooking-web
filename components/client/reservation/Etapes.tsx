@@ -157,6 +157,7 @@ export function Partie({
   precision,
   icone,
   precisionLarge = false,
+  niveau: Titre = 'h3',
   children,
   className,
 }: {
@@ -167,12 +168,14 @@ export function Partie({
   icone?: ReactNode
   /** La précision ne tient pas sur un téléphone : elle n'y paraît pas. */
   precisionLarge?: boolean
+  /** Le niveau du titre dans la page. */
+  niveau?: 'h2' | 'h3'
   children: ReactNode
   className?: string
 }) {
   return (
     <section className={className}>
-      <h3 className="mb-4 flex items-center gap-3">
+      <Titre className="mb-4 flex items-center gap-3">
         <span
           aria-hidden
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white"
@@ -198,7 +201,7 @@ export function Partie({
             {precision}
           </span>
         )}
-      </h3>
+      </Titre>
       {children}
     </section>
   )

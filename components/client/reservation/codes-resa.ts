@@ -7,11 +7,12 @@ import {
   useAddGiftCard,
   useCheckoutPrice,
   useCheckPromoCode,
+  useCodesEnLigne,
   useMyCodes,
   type CheckoutQuery,
 } from '@/lib/api/codes'
 import { apiMessage } from '@/lib/api/messages'
-import { codePropre, estCarteCadeau } from '@/lib/codes'
+import { codePropre, estCarteCadeau, titreDuChamp } from '@/lib/codes'
 import { reasonText } from '@/lib/reason-codes'
 
 const INCOMPLET =
@@ -33,6 +34,7 @@ export function useCodesResa(base: CheckoutQuery | null) {
   const [avecCarte, setAvecCarte] = useState(true)
   const [erreur, setErreur] = useState<string | null>(null)
 
+  const enLigne = useCodesEnLigne().data
   const codes = useMyCodes()
   const ajouter = useAddGiftCard()
   const verifier = useCheckPromoCode()
@@ -85,6 +87,8 @@ export function useCodesResa(base: CheckoutQuery | null) {
     prix: tarif.data ?? null,
     /** La route n'a pas répondu : la page retombe sur le prix de la formule seule. */
     indisponible: tarif.isError && !promoCode,
+    /** Le champ de saisie, selon ce que la console a allumé ; `null` : pas de champ. */
+    champ: titreDuChamp(enLigne),
     /** Ce qui part avec la réservation. */
     choix,
     saisie: {

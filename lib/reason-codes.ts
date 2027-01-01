@@ -67,6 +67,7 @@ export const REASON_TEXT = {
   CODE_ATTEMPTS_BLOCKED:
     'Trop d’essais. Réessayez dans 15 minutes, ou écrivez-nous depuis la messagerie.',
   GIFT_CARD_NOT_FOUND: 'Cette carte cadeau est introuvable. Rechargez la page.',
+  GIFT_CARDS_NOT_SOLD: 'Les cartes cadeaux ne sont pas en vente pour le moment.',
   GIFT_CARDS_UNAVAILABLE:
     'Les cartes cadeaux ne sont pas disponibles pour le moment. Réessayez un peu plus tard.',
   LIMIT_REACHED: 'Limite atteinte.',

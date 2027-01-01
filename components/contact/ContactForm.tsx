@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { useCodesEnLigne } from '@/lib/api/codes'
 import { fadeUp } from '@/lib/motion'
 import {
   AlertCircle,
@@ -31,8 +32,7 @@ const SUBJECTS = [
   { id: 'session', label: 'Une prestation en cours' },
   { id: 'chef', label: 'Devenir batch cooker' },
   { id: 'billing', label: 'Facturation et crédit d’impôt' },
-  // Pas encore en vente : on laisse écrire, pour savoir qui prévenir.
-  { id: 'gift', label: 'Offrir une carte cadeau (bientôt disponible)' },
+  { id: 'gift', label: 'Offrir une carte cadeau' },
   { id: 'press', label: 'Presse et partenariats' },
   { id: 'other', label: 'Autre sujet' },
 ] as const
@@ -75,6 +75,7 @@ function send(payload: ContactPayload): Promise<{ received: true }> {
 export default function ContactForm() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const cartesEnVente = useCodesEnLigne().data?.giftCards
   const [subject, setSubject] = useState<string>(SUBJECTS[0].id)
   const [message, setMessage] = useState('')
   const [consent, setConsent] = useState(false)
@@ -214,7 +215,7 @@ export default function ContactForm() {
                   onChange={(e) => setSubject(e.target.value)}
                   className="input-base"
                 >
-                  {SUBJECTS.map((s) => (
+                  {SUBJECTS.filter((s) => s.id !== 'gift' || cartesEnVente).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.label}
                     </option>

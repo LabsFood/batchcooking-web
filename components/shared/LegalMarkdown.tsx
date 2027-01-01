@@ -28,7 +28,13 @@ export default function LegalMarkdown({ file }: { file: string }) {
     if (!table.length) return
     const [head, ...rows] = table
     out.push(
-      <div key={`t${out.length}`} className="not-prose my-4 overflow-x-auto">
+      <div
+        key={`t${out.length}`}
+        role="region"
+        aria-label={`Tableau : ${head.join(', ')}`}
+        tabIndex={0}
+        className="not-prose my-4 overflow-x-auto"
+      >
         <table className="w-full border-collapse text-left text-[13px]">
           <thead>
             <tr>

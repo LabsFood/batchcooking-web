@@ -10,6 +10,8 @@ import { apiMessage } from '@/lib/api/messages'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { useMeProfile } from '@/lib/api/me-profile'
 import { PaymentInvoiceList, PaymentInvoicesInfo } from '@/components/shared/PaymentInvoiceList'
+import { useCodesEnLigne } from '@/lib/api/codes'
+import { titreDeLOnglet } from '@/lib/codes'
 import { CodesEtCartes } from '@/components/client/codes/CodesEtCartes'
 import DossierUrssaf from '@/components/client/DossierUrssaf'
 import type { ClientProfile } from '@/lib/api/types'
@@ -29,7 +31,11 @@ export default function AccountPage() {
 
 function Compte() {
   const demande = useSearchParams().get('onglet')
-  const [tab, setTab] = useState<Tab>(demande === 'codes' ? 'codes' : 'addresses')
+  const [choisi, setTab] = useState<Tab>(demande === 'codes' ? 'codes' : 'addresses')
+  // L'onglet suit ce que la console a allumé.
+  const enLigne = useCodesEnLigne().data
+  const titreCodes = titreDeLOnglet(enLigne)
+  const tab = choisi === 'codes' && !titreCodes ? 'addresses' : choisi
 
   return (
     <div className="space-y-5">
@@ -40,7 +46,7 @@ function Compte() {
         items={[
           { id: 'addresses', label: 'Adresses' },
           { id: 'payments', label: 'Moyens de paiement' },
-          { id: 'codes', label: 'Codes et cartes cadeaux' },
+          ...(titreCodes ? [{ id: 'codes' as const, label: titreCodes }] : []),
           { id: 'advance', label: 'Avance immédiate' },
           { id: 'invoices', label: 'Factures' },
           { id: 'fiscal', label: 'Attestation fiscale' },
@@ -51,7 +57,7 @@ function Compte() {
 
       {tab === 'payments' && <MoyensDePaiement />}
 
-      {tab === 'codes' && <CodesEtCartes />}
+      {tab === 'codes' && enLigne && <CodesEtCartes enLigne={enLigne} />}
 
       {tab === 'advance' && <DossierUrssaf />}
 

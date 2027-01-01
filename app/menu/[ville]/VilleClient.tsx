@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { ArrowRight, CalendarDays, ChefHat, ChevronRight, MapPin, SlidersHorizontal } from 'lucide-react'
-import { MenuCard, MenusError, MenusLoading, useMenuFilters } from '@/components/menu/ChefMenuBrowser'
+import { MenuCard, MenusError, useMenuFilters } from '@/components/menu/ChefMenuBrowser'
+import { CartesEnAttente, type CarteServie } from '@/components/menu/CartesEnAttente'
 import { useDiets } from '@/lib/api/referentials'
 import { vitrinePath, type Ville } from '@/lib/villes'
 
@@ -27,8 +28,8 @@ export default function VilleClient({
   ailleurs,
 }: {
   ville: Ville
-  /** Ses batch cookers, lus côté serveur : leurs liens sont dans le HTML. */
-  batchCookers: { nom: string; href: string }[]
+  /** Ses batch cookers, lus côté serveur : leurs liens et des plats sont dans le HTML. */
+  batchCookers: CarteServie[]
   /** Les autres villes où quelqu'un intervient. */
   ailleurs: { slug: string; a: string }[]
 }) {
@@ -109,7 +110,7 @@ export default function VilleClient({
           </div>
 
           {filters.isPending ? (
-            <EnAttendant batchCookers={batchCookers} />
+            <CartesEnAttente cartes={batchCookers} />
           ) : filters.isLoadingError ? (
             <MenusError onRetry={filters.refetch} />
           ) : cartes.length === 0 ? (
@@ -163,29 +164,5 @@ export default function VilleClient({
         </div>
       </section>
     </div>
-  )
-}
-
-/**
- * Le temps que les cartes arrivent : le squelette, avec le nom et le lien de
- * chaque batch cooker. C'est aussi ce que lit un moteur, qui ne trouvait aucun
- * lien vers les vitrines dans le HTML servi (28/12).
- */
-function EnAttendant({ batchCookers }: { batchCookers: { nom: string; href: string }[] }) {
-  if (batchCookers.length === 0) return <MenusLoading />
-  return (
-    <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-      {batchCookers.map((b) => (
-        <li key={b.href} className="flex h-[30rem] flex-col rounded-2xl bg-paper p-5">
-          <Link href={b.href} className="font-display text-xl font-bold text-navy">
-            {b.nom}
-          </Link>
-          <span
-            aria-hidden
-            className="mt-4 flex-1 animate-pulse rounded-xl bg-cream-deep motion-reduce:animate-none"
-          />
-        </li>
-      ))}
-    </ul>
   )
 }

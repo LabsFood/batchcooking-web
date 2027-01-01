@@ -42,17 +42,34 @@ const nextConfig = {
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ]
   },
+  async redirects() {
+    return [
+      // L'ancien domaine servait une copie du site. Les liens déjà partis (e-mails, retours
+      // de Stripe) arrivent au bon endroit, paramètres compris. Restent en place : les
+      // fichiers et relais dont se sert une page encore ouverte, et le service worker,
+      // qui ne se met pas à jour à travers une redirection.
+      {
+        source: '/:path((?!_next/|monitoring|ingest/|sw\\.js).*)',
+        has: [{ type: 'host', value: 'batchcooking.labsfood.fr' }],
+        destination: 'https://www.labsfood.fr/:path',
+        statusCode: 301,
+      },
+    ]
+  },
   // Aucun relais ici. PostHog (/ingest) est dans proxy.ts, qui en retire les
   // cookies. Plus de /lf-api : le navigateur appelle l'API en direct
   // (NEXT_PUBLIC_API_URL). Le CORS du backend annonce GET, HEAD, POST, PUT,
   // PATCH et DELETE depuis le 03/10, et le relais bloquait en prod.
   images: {
-    // Les photos de `components/home/Concept.tsx`, et rien d'autre : un domaine entier
-    // laisserait n'importe qui faire redimensionner ses images par notre serveur.
+    // Les photos d'Unsplash affichées par `next/image` (`components/home/Concept.tsx`, pages
+    // de connexion et d'inscription), et rien d'autre : un domaine entier laisserait
+    // n'importe qui faire redimensionner ses images par notre serveur.
+    // `tests/images.test.ts` vérifie qu'aucune ne manque.
     remotePatterns: [
       '/photo-1547592180-85f173990554',
       '/photo-1490474418585-ba9bad8fd0ea',
       '/photo-1466637574441-749b8f19452f',
+      '/photo-1556909114-f6e7ad7d3136',
     ].map((pathname) => ({ protocol: 'https', hostname: 'images.unsplash.com', pathname })),
   },
 }

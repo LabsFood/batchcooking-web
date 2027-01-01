@@ -39,6 +39,8 @@ function relaisPostHog(req: NextRequest) {
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   if (req.nextUrl.pathname.startsWith('/ingest/')) return relaisPostHog(req)
+  // Lien signé, sans session : Clerk pourrait rediriger l'iPhone avant le calendrier.
+  if (req.nextUrl.pathname.startsWith('/api/agenda/')) return NextResponse.next()
   return garde(req, event)
 }
 
