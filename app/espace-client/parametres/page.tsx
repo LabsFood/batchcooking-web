@@ -6,7 +6,10 @@ import PhoneField from '@/components/shared/PhoneField'
 import { useRouter } from 'next/navigation'
 import { useUser } from '@clerk/nextjs'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
-import { Bell, Mail, Lock, Trash2, Download, Globe, Save, Loader2, Pencil, type LucideIcon } from 'lucide-react'
+import { Bell, Mail, Lock, Trash2, Download, Globe, Save, Loader2, Pencil, Smartphone, type LucideIcon } from 'lucide-react'
+import LigneNotifications from '@/components/shared/notifications/LigneNotifications'
+import LigneInstaller from '@/components/shared/installation/LigneInstaller'
+import { useInstallation } from '@/lib/installation/installation'
 import { useToast } from '@/components/shared/Toaster'
 import { useAuth } from '@/lib/auth-context'
 import { useApiFetch } from '@/lib/api/client'
@@ -23,6 +26,7 @@ export default function ParametresPage() {
   const router = useRouter()
   const { user: clerkUser, isLoaded } = useUser()
   const me = useMeProfile()
+  const installation = useInstallation()
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -31,7 +35,7 @@ export default function ParametresPage() {
         <Compte me={me.data} firstName={clerkUser?.firstName ?? ''} lastName={clerkUser?.lastName ?? ''} />
       ) : (
         <Section title="Mon compte" Icon={Mail}>
-          {me.isError ? (
+          {me.isLoadingError ? (
             <p className="text-sm text-red-700">{apiMessage(me.error, 'Votre compte n’a pas pu être chargé.')}</p>
           ) : (
             <SkeletonGroup>
@@ -43,7 +47,15 @@ export default function ParametresPage() {
 
       <Securite />
 
-      <Notifications prefs={me.data?.notificationPreferences} />
+      {installation && (
+        <Section title="Application" Icon={Smartphone}>
+          <LigneInstaller />
+        </Section>
+      )}
+
+      <Section title="Notifications" Icon={Bell}>
+        <LigneNotifications espace="client" />
+      </Section>
 
       <MesDonnees />
 
@@ -287,43 +299,6 @@ function Securite() {
       ) : (
         <ChangePassword onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
       )}
-    </Section>
-  )
-}
-
-/* ── Notifications ─────────────────────────────────────────────────────────── */
-
-/**
- * Ce que l'API envoie, sans interrupteur : elle les fixe pour tout le monde.
- * Les emails accompagnent les prestations (on ne s'en désabonne pas), et le
- * SMS n'existe pas encore. Il n'y a ni newsletter ni offre promotionnelle.
- */
-function Notifications({ prefs }: { prefs?: { email: boolean; sms: boolean } }) {
-  const rows = [
-    {
-      label: 'Emails de service',
-      sub: 'Confirmations, rappels, listes de courses : ils accompagnent vos sessions.',
-      on: prefs?.email ?? true,
-    },
-    { label: 'SMS de session', sub: 'Pour le jour J, par votre batch cooker.', on: prefs?.sms ?? false },
-  ]
-  return (
-    <Section title="Notifications" Icon={Bell}>
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center justify-between gap-3 py-2.5 border-b border-[rgba(31,42,55,0.06)] last:border-0">
-          <div>
-            <p className="text-sm font-semibold text-navy">{row.label}</p>
-            <p className="text-xs text-ink-soft mt-0.5">{row.sub}</p>
-          </div>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              row.on ? 'bg-mint text-mint-ink' : 'bg-cream-deep text-ink-mid'
-            }`}
-          >
-            {row.on ? 'Activés' : 'Bientôt'}
-          </span>
-        </div>
-      ))}
     </Section>
   )
 }

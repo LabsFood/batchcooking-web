@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { lundiDe, moisLabel, weekLabel } from '@/lib/api/menus'
 import DatePicker, { DAY_MODIFIERS } from '@/components/shared/DatePicker'
 import { bornes, cleMois, type MenuFilters, semaineRelative } from './etat'
+import { dayKey } from '@/lib/time'
 
 /**
  * Le filtre de dates : un seul calendrier, toujours sous les yeux.
@@ -84,8 +85,8 @@ export function PeriodeCalendrier({ filters }: { filters: MenuFilters }) {
           {auMois
             ? `Tout ${moisLabel(mois)}`
             : `Semaine ${weekLabel({
-                start: choisie.from.toISOString(),
-                end: choisie.to.toISOString(),
+                start: dayKey(choisie.from),
+                end: dayKey(choisie.to),
               })}`}
         </span>
       </p>

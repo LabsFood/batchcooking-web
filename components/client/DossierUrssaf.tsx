@@ -44,6 +44,7 @@ const CODES: Record<string, string> = {
   INVALID_POSTAL_CODE: 'Cinq chiffres.',
   INVALID_IBAN: 'Cet IBAN n’est pas valide : vérifiez-le sur votre RIB.',
   INVALID_BIC: 'Un BIC de 8 ou 11 caractères, sur votre RIB.',
+  BIC_NOT_OF_IBAN_BANK: 'Ce BIC n’est pas celui de la banque de votre IBAN : recopiez les deux depuis le même RIB.',
 }
 
 type Form = Omit<UrssafDossierInput, 'address'> & UrssafDossierInput['address']
@@ -108,7 +109,7 @@ export default function DossierUrssaf() {
       </SkeletonGroup>
     )
   }
-  if (mine.isError) {
+  if (mine.isLoadingError) {
     return (
       <p className="rounded-2xl bg-cream-soft px-4 py-6 text-center text-sm text-ink-mid">
         {apiMessage(mine.error)}
@@ -194,8 +195,8 @@ function Formulaire({ mine, initial }: { mine: MyUrssafDossier; initial: Form })
           Mon dossier pour l’avance immédiate
           <InfoPopover label="À quoi sert ce dossier ?">
             Avec l’avance immédiate, le crédit d’impôt de 50 % est déduit tout de suite :
-            l’URSSAF ne prélève que le reste, sur le compte indiqué ici, et règle votre
-            batch cooker directement. Pour vous inscrire auprès d’elle, Lab’s Food saisit
+            l’URSSAF ne prélève que le reste, sur le compte indiqué ici, et le verse
+            à Lab’s Food, qui paie votre batch cooker. Pour vous inscrire auprès d’elle, Lab’s Food saisit
             cette demande pour vous.
           </InfoPopover>
         </h2>
@@ -206,7 +207,7 @@ function Formulaire({ mine, initial }: { mine: MyUrssafDossier; initial: Form })
         {mine.filled && mine.updatedAt && (
           <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-cream-soft px-3 py-1 text-xs font-semibold text-mint-ink">
             <Check className="h-3.5 w-3.5" aria-hidden />
-            Dossier enregistré le {new Date(mine.updatedAt).toLocaleDateString('fr-FR')}
+            Dossier enregistré le {new Date(mine.updatedAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
           </p>
         )}
       </div>
@@ -393,7 +394,7 @@ function Formulaire({ mine, initial }: { mine: MyUrssafDossier; initial: Form })
             erreur={erreur('bic')}
             info={<>Le code de votre banque, sur votre RIB : 8 caractères, ou 11 s’il se termine par trois lettres (souvent XXX).</>}
           >
-            <input value={form.bic} onChange={set('bic')} autoComplete="off" spellCheck={false} placeholder="BNAPFRPPXXX" className="input-base font-mono" />
+            <input value={form.bic} onChange={set('bic')} autoComplete="off" spellCheck={false} placeholder="BNPAFRPPXXX" className="input-base font-mono" />
           </Champ>
           <Champ
             label="Titulaire du compte"

@@ -7,13 +7,11 @@ import { FloatingIngredients, SteamingPot } from '@/components/shared/CookingAni
 import ReserveButton from '@/components/shared/ReserveButton'
 import Image from 'next/image'
 
-const FADE = {
-  hidden: { opacity: 0, y: 40, filter: 'blur(8px)' },
-  show: (d = 0) => ({
-    opacity: 1, y: 0, filter: 'blur(0px)',
-    transition: { duration: 1, ease: [0.16, 1, 0.3, 1] as const, delay: d },
-  }),
-}
+/* L'entrée est en CSS (`.hero-in`, app/globals.css), pas en Framer Motion : le
+   HTML du serveur sortait en `opacity: 0` et le texte restait invisible jusqu'à
+   l'hydratation. Le titre et le chapeau (élément LCP) montent sans fondu : un
+   texte transparent au premier rendu ne compte pas comme affiché. */
+const heroDelay = (s: number) => ({ '--hero-delay': `${s}s` }) as React.CSSProperties
 
 export default function Hero() {
   return (
@@ -41,40 +39,36 @@ export default function Hero() {
 
           {/* ── Left text column ─────────────────────────────────────── */}
           <div className="lg:col-span-7">
-            <motion.p variants={FADE} custom={0} initial="hidden" animate="show" className="eyebrow mb-6">
+            <p className="hero-in eyebrow mb-6" style={heroDelay(0)}>
               Service à la personne
-            </motion.p>
+            </p>
 
-            <motion.h1
-              variants={FADE} custom={0.08} initial="hidden" animate="show"
-              className="h-display text-navy font-fraunces"
+            <h1
+              className="hero-in hero-in--texte h-display text-navy font-fraunces"
               style={{ fontSize: 'clamp(2.6rem, 6.5vw, 5rem)' }}
             >
               {/* La recherche visée ouvre le H1 (audit SEO du 02/12), en
                   surtitre pour garder la composition du titre. L'espace avant
                   chaque <br /> : sans elle, le texte lu par les moteurs
-                  collait « entièrede repas faits maisonen 2 heures ». */}
+                  collait « entièrede repas faits maisonen une session ». */}
               <span className="mb-4 block font-semibold" style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.75rem)', letterSpacing: '-0.01em' }}>
                 Batch cooking à domicile :
               </span>{' '}
               une semaine entière{' '}<br />
               de repas faits maison{' '}<br />
-              <span className="text-terra italic font-medium">en 2 heures.</span>
-            </motion.h1>
+              <span className="italic font-medium underline decoration-terra decoration-[0.08em] underline-offset-[0.14em]">en une session.</span>
+            </h1>
 
-            <motion.p
-              variants={FADE} custom={0.18} initial="hidden" animate="show"
-              className="mt-7 text-ink-mid text-lg leading-relaxed max-w-xl"
-            >
+            <p className="hero-in hero-in--texte mt-7 text-ink-mid text-lg leading-relaxed max-w-xl">
               Un batch cooker vient chez vous et cuisine tous vos repas de la semaine en
               une seule session. C&apos;est de la préparation de repas à domicile, un service
               à la personne : la moitié vous est rendue grâce au crédit d&apos;impôt.
-            </motion.p>
+            </p>
 
             {/* CTAs */}
-            <motion.div
-              variants={FADE} custom={0.28} initial="hidden" animate="show"
-              className="flex flex-wrap items-center gap-4 mt-10"
+            <div
+              className="hero-in flex flex-wrap items-center gap-4 mt-10"
+              style={heroDelay(0.28)}
             >
               <ReserveButton>
                 Réserver ma session
@@ -83,30 +77,25 @@ export default function Hero() {
               <Link href="/#how-it-works" className="btn btn-outline">
                 Comment ça marche ?
               </Link>
-            </motion.div>
+            </div>
 
             {/* Trust strip */}
-            <motion.div
-              variants={FADE} custom={0.38} initial="hidden" animate="show"
-              className="flex flex-wrap items-center gap-8 mt-12 pt-8 border-t border-[rgba(31,26,20,0.08)]"
+            <div
+              className="hero-in flex flex-wrap items-center gap-8 mt-12 pt-8 border-t border-[rgba(31,26,20,0.08)]"
+              style={heroDelay(0.38)}
             >
               {/* La note moyenne a été retirée : le module d'avis n'existe pas,
                   l'API rend `rating: null`, et une note que rien ne soutient
                   n'a pas sa place au-dessus d'un bandeau « en construction ». */}
               <p className="text-sm text-ink-mid">
-                <span className="font-semibold text-terra">Avance immédiate</span> acceptée
+                <span className="font-semibold text-navy">Avance immédiate</span> acceptée
               </p>
-            </motion.div>
+            </div>
           </div>
 
           {/* ── Right image column ───────────────────────────────────── */}
           <div className="lg:col-span-5 relative">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-              className="relative"
-            >
+            <div className="hero-in hero-in--scale relative" style={heroDelay(0.15)}>
               {/* Main framed image — rounded shape */}
               <div className="relative">
                 <Image
@@ -117,11 +106,6 @@ export default function Hero() {
                   preload
                   className="w-full h-full object-cover"
                 />
-                {/* <img
-                  src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=900&auto=format&fit=crop&q=80"
-                  alt="Chef cuisinier à domicile"
-                  className="w-full h-full object-cover"
-                /> */}
               </div>
 
               {/* Floating circle badge — top left */}
@@ -145,7 +129,7 @@ export default function Hero() {
                   </text>
                 </svg>
               </motion.div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

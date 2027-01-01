@@ -220,7 +220,7 @@ export function DishCard({
         >
           {dish.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <ImageIcon className="h-5 w-5 text-ink-soft" aria-hidden />
           )}
@@ -400,7 +400,7 @@ export function DishRow({ dish, choisi, onChoisir, onRefus }: { dish: Dish } & S
       <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-cream-soft">
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
+          <img loading="lazy" decoding="async" src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <ImageIcon className="h-4 w-4 text-ink-soft" aria-hidden />
         )}

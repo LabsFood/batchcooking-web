@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { ArrowRight, CalendarDays, ChefHat, ChevronRight, MapPin, SlidersHorizontal } from 'lucide-react'
-import { MenuCard, MenusError, MenusLoading, useMenuFilters } from '@/components/menu/ChefMenuBrowser'
+import { MenuCard, MenusError, useMenuFilters } from '@/components/menu/ChefMenuBrowser'
+import { CartesEnAttente, type CarteServie } from '@/components/menu/CartesEnAttente'
 import { useDiets } from '@/lib/api/referentials'
-import { VILLES, vitrinePath, type Ville } from '@/lib/villes'
+import { vitrinePath, type Ville } from '@/lib/villes'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Une page ville : `/menu/batch-cooker-a-montpellier`.
@@ -18,7 +19,20 @@ import { VILLES, vitrinePath, type Ville } from '@/lib/villes'
 const euros = (c: number) =>
   (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €'
 
-export default function VilleClient({ ville }: { ville: Ville }) {
+/** Les autres villes citées en bas de page ; les suivantes sont sur « Nos villes ». */
+const VILLES_CITEES = 5
+
+export default function VilleClient({
+  ville,
+  batchCookers,
+  ailleurs,
+}: {
+  ville: Ville
+  /** Ses batch cookers, lus côté serveur : leurs liens et des plats sont dans le HTML. */
+  batchCookers: CarteServie[]
+  /** Les autres villes où quelqu'un intervient. */
+  ailleurs: { slug: string; a: string }[]
+}) {
   const filters = useMenuFilters(ville.slug)
   const diets = useDiets([])
   const dietLabel = (code: string) => diets.find((d) => d.code === code)?.label ?? code
@@ -29,7 +43,7 @@ export default function VilleClient({ ville }: { ville: Ville }) {
   const aPartir = prix.length > 0 ? Math.min(...prix) : null
 
   const faits = [
-    { Icon: ChefHat, label: 'Batch cookers', value: filters.isPending ? '…' : String(cartes.length) },
+    { Icon: ChefHat, label: 'Batch cookers', value: filters.isPending ? String(batchCookers.length || '…') : String(cartes.length) },
     ...(aPartir != null && !ville.carteSeulement
       ? [{ Icon: CalendarDays, label: 'À partir de', value: `${euros(aPartir)} après crédit d’impôt` }]
       : []),
@@ -96,8 +110,8 @@ export default function VilleClient({ ville }: { ville: Ville }) {
           </div>
 
           {filters.isPending ? (
-            <MenusLoading />
-          ) : filters.isError ? (
+            <CartesEnAttente cartes={batchCookers} />
+          ) : filters.isLoadingError ? (
             <MenusError onRetry={filters.refetch} />
           ) : cartes.length === 0 ? (
             <p className="rounded-2xl bg-paper px-5 py-8 text-center text-ink-mid">
@@ -128,7 +142,7 @@ export default function VilleClient({ ville }: { ville: Ville }) {
           <nav aria-label="Nos autres villes" className="mt-14 border-t border-[var(--line)] pt-8">
             <p className="mb-3 text-sm font-semibold text-navy">Nos batch cookers ailleurs</p>
             <ul className="flex flex-wrap gap-2">
-              {VILLES.filter((v) => v.slug !== ville.slug).map((v) => (
+              {ailleurs.slice(0, VILLES_CITEES).map((v) => (
                 <li key={v.slug}>
                   <Link
                     href={`/menu/${v.slug}`}
@@ -140,6 +154,12 @@ export default function VilleClient({ ville }: { ville: Ville }) {
                 </li>
               ))}
             </ul>
+            <Link
+              href="/nos-villes"
+              className="hit mt-4 inline-block text-sm font-semibold text-navy underline underline-offset-4"
+            >
+              Voir toutes nos villes
+            </Link>
           </nav>
         </div>
       </section>

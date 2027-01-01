@@ -112,7 +112,7 @@ function SemainePicker({ filters }: { filters: MenuFilters }) {
             onClick={() => setSemaine(lundi)}
             aria-pressed={on}
             className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
-              on ? 'bg-terra text-white' : 'bg-paper text-ink-mid hover:text-navy'
+              on ? 'bg-terra text-navy' : 'bg-paper text-ink-mid hover:text-navy'
             }`}
           >
             {i === 0 ? 'Cette semaine' : semaineCourte(lundi)}

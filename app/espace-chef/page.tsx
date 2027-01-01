@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import InvitationInstaller from '@/components/shared/installation/InvitationInstaller'
 import ChefPage from '@/components/chef/ChefPage'
 import { useChefApplication, useChefDocuments } from '@/lib/api/chef-documents'
 import { useChefOnboarding, useMeProfile } from '@/lib/api/me-profile'
@@ -15,9 +16,10 @@ import { ProchainePrestation } from '@/components/chef/accueil/ProchainePrestati
 import { RevenusCarte } from '@/components/chef/accueil/RevenusCarte'
 import { Semaine } from '@/components/chef/accueil/Semaine'
 import { SessionProche } from '@/components/chef/accueil/SessionProche'
-import { isBookingOpen, useChefBookings } from '@/lib/api/bookings'
+import { isBookingOpen, useAllChefBookings } from '@/lib/api/bookings'
 import { useChefToday } from '@/lib/api/chef-assistant'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Accueil batch cooker.
@@ -57,8 +59,8 @@ export default function ChefHomePage() {
   const miseEnRouteVisible = miseEnRoute.data?.verified === true && !miseEnRoute.data.online
 
   const jour = useChefToday()
-  const bookings = useChefBookings()
-  const prestations = bookings.data?.data ?? []
+  const bookings = useAllChefBookings()
+  const prestations = bookings.data ?? []
   const aVenir = prestations
     .filter((b) => isBookingOpen(b) && new Date(b.startsAt) >= maintenant)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
@@ -95,7 +97,7 @@ export default function ChefHomePage() {
             taches={jour.data?.tasks ?? []}
             maintenant={maintenant}
             chargement={jour.isPending}
-            erreur={jour.isError}
+            erreur={jour.isLoadingError}
             reessayer={() => jour.refetch()}
           />
         )}
@@ -133,6 +135,8 @@ export default function ChefHomePage() {
           </section>
         )}
 
+        {moi?.isVerified && <InvitationInstaller />}
+
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <Semaine prestations={prestations} maintenant={maintenant} loading={bookings.isPending} />
@@ -141,7 +145,7 @@ export default function ChefHomePage() {
             <RevenusCarte
               prestations={prestations}
               aVenir={aVenir.length}
-              annee={maintenant.getFullYear()}
+              annee={aParis(maintenant).getFullYear()}
               chargement={bookings.isPending}
             />
           </aside>

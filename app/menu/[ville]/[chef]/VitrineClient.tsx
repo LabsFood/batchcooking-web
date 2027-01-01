@@ -90,7 +90,7 @@ export default function VitrineClient({
                     </span>
                   )}
                   {chef.acceptsCesu && (
-                    <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-xs font-semibold text-amber-deep">
+                    <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-xs font-semibold text-navy">
                       CESU accepté
                     </span>
                   )}
@@ -108,7 +108,7 @@ export default function VitrineClient({
       </section>
 
       <section className="container-xl">
-        {fiche.isError && !card ? (
+        {fiche.isLoadingError && !card ? (
           <p className="py-16 text-center text-ink-mid">
             Cette vitrine ne se charge pas pour l’instant.{' '}
             <button type="button" onClick={() => fiche.refetch()} className="font-semibold text-navy underline">

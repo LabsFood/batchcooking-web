@@ -1,7 +1,8 @@
 'use client'
 
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useApiFetch } from './client'
+import { usePublicFetch } from './client'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les cartes de la semaine — `GET /menus/week`.
@@ -134,6 +135,8 @@ export interface WeekQuery {
    */
   /** Une page ville (`batch-cooker-a-montpellier`) : ses batch cookers seulement. */
   cityPage?: string
+  /** Un seul batch cooker, gardé même complet cette semaine. */
+  chef?: string
   /** Régimes que le menu entier doit respecter. */
   diets?: string[]
   shoppingIncluded?: boolean
@@ -145,13 +148,14 @@ export interface WeekQuery {
 
 /** Le chemin et la clé de cache d'une semaine : partagés par une et plusieurs semaines. */
 function weekRequest(params: WeekQuery) {
-  const { week, region, city, cityPage, diets, shoppingIncluded, q, page, limit } = params
+  const { week, region, city, cityPage, chef, diets, shoppingIncluded, q, page, limit } = params
 
   const search = new URLSearchParams()
   if (week) search.set('week', week)
   if (region) search.set('region', region)
   if (city) search.set('city', city)
   if (cityPage) search.set('cityPage', cityPage)
+  if (chef) search.set('chef', chef)
   if (diets && diets.length > 0) search.set('diets', diets.join(','))
   if (shoppingIncluded) search.set('shoppingIncluded', 'true')
   if (q?.trim()) search.set('q', q.trim())
@@ -163,19 +167,20 @@ function weekRequest(params: WeekQuery) {
     queryKey: [
       'menus',
       'week',
-      { week: week ?? 'now', region: region ?? 'all', city: city ?? '', cityPage: cityPage ?? '', diets: diets ?? [], shoppingIncluded: !!shoppingIncluded, q: q?.trim() ?? '', page, limit },
+      { week: week ?? 'now', region: region ?? 'all', city: city ?? '', cityPage: cityPage ?? '', chef: chef ?? '', diets: diets ?? [], shoppingIncluded: !!shoppingIncluded, q: q?.trim() ?? '', page, limit },
     ],
     path: `/menus/week${qs ? `?${qs}` : ''}`,
   }
 }
 
-export function useWeekMenus(params: WeekQuery = {}) {
-  const apiFetch = useApiFetch()
+export function useWeekMenus(params: WeekQuery = {}, { enabled = true } = {}) {
+  const apiFetch = usePublicFetch()
   const { queryKey, path } = weekRequest(params)
 
   return useQuery({
     queryKey,
     queryFn: () => apiFetch<WeekResponse>(path),
+    enabled,
     // La semaine ne change pas d'une minute à l'autre.
     staleTime: 5 * 60 * 1000,
   })
@@ -191,7 +196,7 @@ export function useWeekMenus(params: WeekQuery = {}) {
  * quelle.
  */
 export function useWeeksMenus(weeks: string[], params: Omit<WeekQuery, 'week'> = {}) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   const results = useQueries({
     queries: weeks.map((week) => {
       const { queryKey, path } = weekRequest({ ...params, week })
@@ -211,7 +216,7 @@ export function useWeeksMenus(weeks: string[], params: Omit<WeekQuery, 'week'> =
     /** La première semaine couverte, pour l'annoncer. */
     week: reponses[0]?.week,
     isPending,
-    isError: results.some((r) => r.isError),
+    isLoadingError: results.some((r) => r.isLoadingError),
     refetch: () => {
       results.forEach((r) => r.refetch())
     },
@@ -326,7 +331,7 @@ export interface ChefPublic extends WeekChef {
  * pas une panne, c'est qu'il n'a pas de page publique.
  */
 export function useChefPublic(id: string | undefined) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chefs', id],
     queryFn: () => apiFetch<ChefPublic>(`/chefs/${id}`),
@@ -350,7 +355,7 @@ export interface CoveringChef {
  * `422 ADDRESS_CITY_MISMATCH` si la commune n'est pas du code postal.
  */
 export function useChefsCovering(postalCode: string, city: string) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   const params = new URLSearchParams({ postalCode, city })
   return useQuery({
     queryKey: ['chefs', 'covering', postalCode, city],
@@ -376,9 +381,8 @@ export function euros(centimes?: number | null): string | null {
 /** « du 5 au 11 octobre ». */
 export function weekLabel(week?: { start: string; end: string }): string {
   if (!week) return 'cette semaine'
-  const d = (iso: string) => new Date(iso)
-  const start = d(week.start)
-  const end = d(week.end)
+  const start = aParis(week.start)
+  const end = aParis(week.end)
   const memeMois = start.getMonth() === end.getMonth()
   const jour = (x: Date) =>
     x.toLocaleDateString('fr-FR', memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })
@@ -389,9 +393,9 @@ export function weekLabel(week?: { start: string; end: string }): string {
 /** Le lundi de la semaine décalée de `n` semaines, au format attendu. */
 export function weekParam(offset: number): string | undefined {
   if (offset === 0) return undefined
-  const d = new Date()
+  const d = aParis()
   d.setDate(d.getDate() + offset * 7)
-  return d.toISOString().slice(0, 10)
+  return jourISO(d)
 }
 
 /* ── La vitrine du mois, vue du public ─────────────────────────────────────── */
@@ -415,7 +419,7 @@ export interface ShowcasePublicWeek {
  * une panne, c'est qu'il n'a pas encore de page publique.
  */
 export function useChefShowcase(id: string | undefined) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chef', id, 'showcase'],
     queryFn: () =>
@@ -456,7 +460,7 @@ export function lundiDe(d: Date): string {
  * Six suffisent : au-delà, personne ne sait encore ce qu'il mangera, et les
  * batch cookers n'ont pas posé leurs menus.
  */
-export function semainesAVenir(depuis = new Date(), combien = 6): string[] {
+export function semainesAVenir(depuis = aParis(), combien = 6): string[] {
   const premier = new Date(`${lundiDe(depuis)}T00:00:00`)
   return Array.from({ length: combien }, (_, i) => {
     const d = new Date(premier)
@@ -475,7 +479,7 @@ export function semainesAVenir(depuis = new Date(), combien = 6): string[] {
  * croire que la plateforme est déserte. On ouvre alors sur la suivante, et le
  * sélecteur permet de revenir en arrière.
  */
-export function semaineParDefaut(maintenant = new Date()): string {
+export function semaineParDefaut(maintenant = aParis()): string {
   const semaines = semainesAVenir(maintenant, 2)
   // 5 = vendredi, 6 = samedi, 0 = dimanche.
   const jour = maintenant.getDay()
@@ -489,7 +493,7 @@ export function semaineParDefaut(maintenant = new Date()): string {
  * Les mois proposés au filtre « au mois », `AAAA-MM`, à partir du mois en
  * cours. Trois : au-delà, les batch cookers n'ont pas encore posé leurs menus.
  */
-export function moisAVenir(depuis = new Date(), combien = 3): string[] {
+export function moisAVenir(depuis = aParis(), combien = 3): string[] {
   return Array.from({ length: combien }, (_, i) => {
     const d = new Date(depuis.getFullYear(), depuis.getMonth() + i, 1)
     return jourISO(d).slice(0, 7)
@@ -552,7 +556,7 @@ export interface ChefVitrine extends ChefPublic {
 }
 
 export function useChefBySlug(slug: string, initialData?: ChefVitrine) {
-  const apiFetch = useApiFetch()
+  const apiFetch = usePublicFetch()
   return useQuery({
     queryKey: ['chefs', 'by-slug', slug],
     queryFn: () => apiFetch<ChefVitrine>(`/chefs/by-slug/${encodeURIComponent(slug)}`),

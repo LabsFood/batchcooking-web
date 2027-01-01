@@ -27,7 +27,7 @@ const VALUES = [
     Icon: Sprout,
     title: 'Du fait maison, vraiment',
     text:
-      'Pas de plats sous vide ni de livraison-robot. Une cuisinière, votre cuisine, vos goûts — la semaine entière préparée sous vos yeux.',
+      'Pas de plats sous vide ni de livraison-robot. Un batch cooker, vos ustensiles, vos goûts : la semaine entière préparée sous vos yeux.',
   },
   {
     Icon: Globe2,

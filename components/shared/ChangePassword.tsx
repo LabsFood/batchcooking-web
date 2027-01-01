@@ -5,18 +5,18 @@ import { useUser } from '@clerk/nextjs'
 import { Check, Eye, EyeOff, Loader2, Save } from 'lucide-react'
 import { useToast } from '@/components/shared/Toaster'
 
-/** Les refus de Clerk qu'on sait dire en français ; le reste garde son texte. */
+/** Les refus de Clerk qu'on sait dire en français ; le reste reçoit une phrase simple (Clerk répond en anglais). */
 const CLERK_ERRORS: Record<string, string> = {
   form_password_incorrect: 'Le mot de passe actuel est incorrect.',
-  form_password_pwned: 'Ce mot de passe est apparu dans une fuite de données ailleurs : choisis-en un autre.',
+  form_password_pwned: 'Ce mot de passe est apparu dans une fuite de données ailleurs : choisissez-en un autre.',
   form_password_length_too_short: '8 caractères minimum.',
-  form_password_not_strong_enough: 'Mot de passe trop faible : mélange lettres, chiffres et symboles.',
+  form_password_not_strong_enough: 'Mot de passe trop faible : mélangez lettres, chiffres et symboles.',
   session_reverification_required: 'Par sécurité, reconnectez-vous puis réessayez.',
 }
 
 function clerkMessage(e: unknown): string {
-  const first = (e as { errors?: { code?: string; longMessage?: string }[] })?.errors?.[0]
-  return (first?.code && CLERK_ERRORS[first.code]) || first?.longMessage || 'Le mot de passe n’a pas été changé.'
+  const first = (e as { errors?: { code?: string }[] })?.errors?.[0]
+  return (first?.code && CLERK_ERRORS[first.code]) || 'Le mot de passe n’a pas été changé. Réessayez dans un instant.'
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {

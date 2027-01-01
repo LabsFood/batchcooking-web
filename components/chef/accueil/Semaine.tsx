@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { hour, isBookingOpen, type Booking } from '@/lib/api/bookings'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { cn } from '@/lib/utils'
+import { aParis } from '@/lib/time'
 
 const memeJour = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
@@ -19,12 +20,13 @@ export function Semaine({
   maintenant: Date
   loading: boolean
 }) {
+  const auj = aParis(maintenant)
   const jours = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + i)
+    const d = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + i)
     return {
       d,
       du: prestations
-        .filter((b) => isBookingOpen(b) && memeJour(new Date(b.startsAt), d))
+        .filter((b) => isBookingOpen(b) && memeJour(aParis(b.startsAt), d))
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     }
   })

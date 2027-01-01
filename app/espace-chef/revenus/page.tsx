@@ -15,12 +15,13 @@ import ChefPage, { Card, Empty } from '@/components/chef/ChefPage'
 import ApprovalGate from '@/components/chef/ApprovalGate'
 import { useToast } from '@/components/shared/Toaster'
 import { ArgentEnSecurite } from '@/components/shared/ArgentEnSecurite'
+import { RelevesEtFactures } from '@/components/chef/paiements/RelevesEtFactures'
 import { MoisExplique } from '@/components/chef/revenus/MoisExplique'
 import { VersBanque } from '@/components/chef/paiements/VersBanque'
 import { Skeleton, SkeletonGroup } from '@/components/shared/Skeleton'
 import { apiMessage } from '@/lib/api/messages'
 import { MICRO_ALERT_RATIO, MICRO_CEILING_EUR } from '@/lib/chef/states'
-import { useChefBookings } from '@/lib/api/bookings'
+import { useAllChefBookings } from '@/lib/api/bookings'
 import {
   moneyCents,
   PAYOUT_METHOD_LABEL,
@@ -34,6 +35,7 @@ import {
   type CommissionInvoice,
   type PayoutStatement,
 } from '@/lib/api/chef-money'
+import { aParis } from '@/lib/time'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Revenus & paiements, flux « prix net » (26/11/2026).
@@ -46,6 +48,7 @@ import {
      déjà reçu par Lab’s Food, virement sous 2 jours ouvrés) ;
    - **le détail de chaque montant** : TTC, TVA (10 %), HT, part Lab’s Food,
      frais CESU, net ;
+   - **le relevé de chaque mois** et la facture d'abonnement ;
    - **les autofactures** à télécharger ;
    - **les paiements CESU** des clients, en lecture seule : le rapprochement
      bancaire les solde ;
@@ -57,17 +60,17 @@ import {
    connaît que ce qui passe par Lab's Food.
    ───────────────────────────────────────────────────────────────────────────── */
 
-const ANNEE = new Date().getFullYear()
+const ANNEE = aParis().getFullYear()
 const DEBUT_ANNEE = `${ANNEE}-01-01`
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString('fr-FR')} %`
 const jourLong = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 const jour = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '—'
 
 export default function ChefEarningsPage() {
-  const bookings = useChefBookings()
+  const bookings = useAllChefBookings()
   const aRecevoir = useMyPayouts('payable')
   const verses = useMyPayouts('paid', DEBUT_ANNEE)
   const autofactures = useMyPayoutStatements()
@@ -77,9 +80,9 @@ export default function ChefEarningsPage() {
 
   /* Le plafond se juge sur tout ce qui est encaissé, carte comprise : la somme
      des prestations payées de l'année. */
-  const prestations = bookings.data?.data ?? []
+  const prestations = bookings.data ?? []
   const netAnnee = prestations
-    .filter((b) => b.paidCents && new Date(b.startsAt).getFullYear() === ANNEE)
+    .filter((b) => b.paidCents && aParis(b.startsAt).getFullYear() === ANNEE)
     .reduce((n, b) => n + (b.collectedNetCents ?? 0), 0)
   const ratio = netAnnee / 100 / MICRO_CEILING_EUR
   const alerte = ratio >= MICRO_ALERT_RATIO
@@ -181,6 +184,9 @@ export default function ChefEarningsPage() {
           <VersBanque />
         </Card>
 
+        {/* ── Le mois en un coup d'œil : relevé et facture d'abonnement ── */}
+        <RelevesEtFactures />
+
         {/* ── Mes autofactures ─────────────────────────────────────────── */}
         <Card title="Mes autofactures">
           <p className="text-[13px] leading-relaxed text-ink-mid">
@@ -190,7 +196,7 @@ export default function ChefEarningsPage() {
           </p>
           {autofactures.isPending ? (
             <LignesSkeleton />
-          ) : autofactures.isError ? (
+          ) : autofactures.isLoadingError ? (
             <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(autofactures.error)}</p>
           ) : (autofactures.data ?? []).length === 0 ? (
             <Empty text="Aucune autofacture pour l’instant." />
@@ -211,7 +217,7 @@ export default function ChefEarningsPage() {
           </p>
           {cesu.isPending ? (
             <LignesSkeleton />
-          ) : cesu.isError ? (
+          ) : cesu.isLoadingError ? (
             <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(cesu.error)}</p>
           ) : (cesu.data ?? []).length === 0 ? (
             <Empty text="Aucun paiement CESU pour l’instant." />
@@ -246,7 +252,7 @@ export default function ChefEarningsPage() {
 
           {factures.isPending ? (
             <LignesSkeleton />
-          ) : factures.isError ? (
+          ) : factures.isLoadingError ? (
             <p className="mt-3 text-[13px] text-ink-soft">{apiMessage(factures.error)}</p>
           ) : (factures.data ?? []).length === 0 ? (
             <Empty text="Aucune facture pour l’instant." />
@@ -429,9 +435,11 @@ function FactureRow({ facture: f }: { facture: CommissionInvoice }) {
   const periode = `${new Date(f.periodStart).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'short',
+    timeZone: 'Europe/Paris',
   })} → ${new Date(f.periodEnd).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'short',
+    timeZone: 'Europe/Paris',
   })}`
   const echoue = f.debits.some((d) => d.status === 'failed')
 

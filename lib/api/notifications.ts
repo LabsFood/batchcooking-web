@@ -115,8 +115,37 @@ const TITRES: Record<string, string> = {
   'booking.cancellation_fee_on_hold':
     'Motif grave noté : envoyez votre justificatif sous 5 jours, rien n’est débité d’ici là.',
   'booking.cancellation_fee_due': 'Des frais d’annulation sont à régler.',
+  // Sessions régulières (27/12) : le client confirme chaque session.
+  'booking_series.to_confirm': 'Votre prochaine session est à confirmer : le créneau vous est gardé.',
+  'booking_series.confirm_reminder':
+    'Dernier rappel : confirmez votre prochaine session, sinon le créneau est libéré.',
+  'booking_series.date_proposed': 'Votre batch cooker vous propose une autre date : confirmez-la si elle vous va.',
+  'booking_series.date_unavailable':
+    'Votre batch cooker n’est plus disponible à une de vos dates : choisissez un autre jour.',
+  'booking_series.date_released': 'Un créneau non confirmé a été libéré, sans frais.',
+  'booking_series.ended': 'Des sessions régulières sont arrêtées : leurs créneaux sont libérés.',
+  'booking_series.paused': 'Un client régulier a mis ses sessions en pause.',
+  'booking_series.resumed': 'Un client régulier reprend ses sessions.',
   // Formules et tarifs (08/12) : l'équipe a ajouté, modifié ou retiré une formule.
   'service_offer.admin_changed': 'L’équipe Lab’s Food a modifié vos formules et tarifs.',
+  // Codes, parrainage et cartes cadeaux (23/12).
+  'referral.rewarded':
+    'Votre filleul a réglé sa session : votre réduction vous attend pour la prochaine.',
+  'referral.rewarded_chef':
+    'Votre parrainage est validé : une réduction sur votre commission vous attend.',
+  'code.applied_by_team': 'L’équipe Lab’s Food vous a accordé une réduction.',
+  'gift_card.added_by_team': 'Une carte cadeau a été ajoutée à votre compte.',
+  'payout.adjusted':
+    'Un client a été remboursé : votre part sur cette prestation baisse dans la même proportion.',
+  // Avance immédiate (28/12) : ce que l'équipe attend du client, ou a corrigé pour lui.
+  'urssaf_dossier.form': 'Remplissez votre formulaire pour ne payer que la moitié de vos sessions.',
+  'urssaf_dossier.correction': 'Une information de votre formulaire d’avance immédiate est à corriger.',
+  'urssaf_dossier.acceptance': 'Validez l’e-mail de l’URSSAF pour activer votre avance immédiate.',
+  'urssaf_dossier.corrected': 'Notre équipe a corrigé votre formulaire d’avance immédiate.',
+  'chef_statement.ready': 'Votre relevé du mois est disponible',
+  'chef_subscription.invoice_ready': 'Votre facture d’abonnement est disponible',
+  'chef_subscription.payment_failed':
+    'Votre abonnement n’a pas pu être prélevé : réglez le mois dans Mode de rémunération.',
 }
 
 export const notificationTitle = (type: string) => TITRES[type] ?? 'Nouvelle notification'
@@ -161,11 +190,30 @@ const LIENS: Record<string, (subjectId: string) => string> = {
   'review.invite': (id) => `/espace-client/commandes/${id}#avis`,
   'review.last_day': (id) => `/espace-client/commandes/${id}#avis`,
   'review.received': () => '/espace-chef/avis',
+  'booking_series.to_confirm': (id) => `/espace-client/commandes/confirmer/${id}`,
+  'booking_series.confirm_reminder': (id) => `/espace-client/commandes/confirmer/${id}`,
+  'booking_series.date_proposed': (id) => `/espace-client/commandes/confirmer/${id}`,
+  'booking_series.date_unavailable': () => '/espace-client/commandes',
+  'booking_series.date_released': () => '/espace-client/commandes',
+  'booking_series.paused': () => '/espace-chef/agenda',
+  'booking_series.resumed': () => '/espace-chef/agenda',
   'booking.card_failed': (id) => `/espace-client/commandes/${id}`,
   'booking.card_abandoned': (id) => `/espace-client/commandes/${id}`,
   'booking.withdrawn': (id) => `/espace-chef/prestations?prestation=${id}`,
   'booking.meal_replaced': (id) => `/espace-chef/prestations?prestation=${id}`,
   'service_offer.admin_changed': () => '/espace-chef/tarifs',
+  'referral.rewarded': () => '/espace-client/compte?onglet=codes',
+  'referral.rewarded_chef': () => '/espace-chef/vitrine',
+  'code.applied_by_team': () => '/espace-client/compte?onglet=codes',
+  'gift_card.added_by_team': () => '/espace-client/compte?onglet=codes',
+  'payout.adjusted': (id) => `/espace-chef/prestations?prestation=${id}`,
+  'urssaf_dossier.form': () => '/espace-client/compte/avance-immediate',
+  'urssaf_dossier.correction': () => '/espace-client/compte/avance-immediate',
+  'urssaf_dossier.acceptance': () => '/espace-client/compte/avance-immediate',
+  'urssaf_dossier.corrected': () => '/espace-client/compte/avance-immediate',
+  'chef_statement.ready': () => '/espace-chef/revenus',
+  'chef_subscription.invoice_ready': () => '/espace-chef/revenus',
+  'chef_subscription.payment_failed': () => '/espace-chef/remuneration',
   'booking.cancellation_fee_on_hold': (id) => `/espace-client/commandes/${id}`,
   'booking.cancellation_fee_due': (id) => `/espace-client/commandes/${id}`,
   'booking.proposed': (id) => `/espace-client/commandes/${id}`,
@@ -207,7 +255,12 @@ export const notificationHref = (
         pathname.startsWith('/espace-chef')
         ? '/espace-chef/avis'
         : '/espace-client/commandes'
-      : LIENS[type]?.(subjectId)
+      : type === 'booking_series.ended'
+        ? // Le sujet est la série : chacun retrouve ses dates dans son espace.
+          pathname.startsWith('/espace-chef')
+          ? '/espace-chef/agenda'
+          : '/espace-client/commandes'
+        : LIENS[type]?.(subjectId)
 
 export function useNotifications() {
   const apiFetch = useApiFetch()

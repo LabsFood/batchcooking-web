@@ -10,6 +10,7 @@ import {
   type Booking,
 } from '@/lib/api/bookings'
 import { apiMessage } from '@/lib/api/messages'
+import { ProposerAutreDate, RappelRegulier } from './SessionReguliere'
 
 /**
  * Une demande de réservation à accepter ou refuser (CGV 5.2), avant
@@ -43,6 +44,11 @@ export function RequestAnswer({ booking: m }: { booking: Booking }) {
         la demande est annulée et le créneau libéré. Le client paie après la session (
         {PAYMENT_METHOD_LABEL[r.paymentMethod]}) ; sa carte est enregistrée.
       </p>
+      {m.series && (
+        <div className="mt-3 border-t border-amber/40 pt-3">
+          <RappelRegulier booking={m} />
+        </div>
+      )}
       {refus && (
         <label className="mt-4 block text-sm font-semibold text-navy">
           Un mot pour le client <span className="font-normal text-ink-soft">(facultatif)</span>
@@ -65,8 +71,9 @@ export function RequestAnswer({ booking: m }: { booking: Booking }) {
               disabled={repondre.isPending}
               className="btn btn-amber"
             >
-              Accepter la demande
+              {m.series ? 'Accepter cette session' : 'Accepter la demande'}
             </button>
+            <ProposerAutreDate booking={m} disabled={repondre.isPending} />
             <button
               type="button"
               onClick={() => setRefus(true)}

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { SkeletonCard, SkeletonGroup } from '@/components/shared/Skeleton'
 import { X, Utensils, Heart, Flame, Save, Check, RotateCw, AlertTriangle } from 'lucide-react'
-import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/dashboard-mock'
+import { FOYER_PAR_DEFAUT, type ProfilePrefs } from '@/lib/client/preferences'
 import { useAuth } from '@/lib/auth-context'
 import { useMe } from '@/lib/api/me'
 import { useMeProfile, useUpdateMeProfile } from '@/lib/api/me-profile'
@@ -29,7 +29,7 @@ const EMPTY_PREFS: ProfilePrefs = {
   dislikes: [],
   favorites: [],
   spiceLevel: 3,
-  household: DEFAULT_PREFS.household,
+  household: FOYER_PAR_DEFAUT,
   kitchenNotes: '',
 }
 
@@ -54,15 +54,15 @@ function toPrefs(p: ClientProfile | null): ProfilePrefs {
     // plutôt qu'un zéro, mais rien n'est écrit tant que la page n'est pas
     // enregistrée.
     household: {
-      adults: p.householdAdults ?? DEFAULT_PREFS.household.adults,
-      kids: p.householdKids ?? DEFAULT_PREFS.household.kids,
+      adults: p.householdAdults ?? FOYER_PAR_DEFAUT.adults,
+      kids: p.householdKids ?? FOYER_PAR_DEFAUT.kids,
     },
     kitchenNotes: p.kitchenNotes ?? '',
   }
 }
 
 export default function ProfilPage() {
-  const { data, isPending, isError, error, refetch } = useMeProfile()
+  const { data, isPending, isLoadingError, error, refetch } = useMeProfile()
 
   if (isPending) {
     return (
@@ -77,7 +77,7 @@ export default function ProfilPage() {
     )
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="max-w-md mx-auto text-center py-16">
         <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-red-700">
@@ -87,7 +87,7 @@ export default function ProfilPage() {
           Votre profil n’a pas pu être chargé
         </h2>
         <p className="text-ink-mid text-sm mb-6">
-          {error instanceof ApiError ? error.message : 'Réessaie dans un instant.'}
+          {error instanceof ApiError ? error.message : 'Réessayez dans un instant.'}
         </p>
         <button onClick={() => refetch()} className="btn btn-primary">
           <RotateCw className="w-4 h-4" /> Réessayer
@@ -223,7 +223,7 @@ function ProfileForm({
         </button>
         {update.isError && (
           <p className="text-xs text-red-700 text-center">
-            Échec de l&apos;enregistrement. Réessaie.
+            Échec de l&apos;enregistrement. Réessayez.
           </p>
         )}
       </aside>

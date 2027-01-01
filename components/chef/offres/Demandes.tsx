@@ -8,7 +8,7 @@ import { Accordeon } from '@/components/sessions/Accordeon'
 import { Surligne } from '@/components/sessions/Surligne'
 import OfferDishes from '@/components/shared/OfferDishes'
 import {
-  SLOT_LABEL,
+  deHeureAHeure,
   centsToEuros,
   dayLabel,
   useDeclineQuote,
@@ -30,7 +30,7 @@ const ilYA = (iso: string) => {
 
 const quandDemande = (quote: Quote) =>
   quote.desiredDate
-    ? `${dayLabel(quote.desiredDate)}${quote.timeSlot ? `, ${SLOT_LABEL[quote.timeSlot].split(' (')[0].toLowerCase()}` : ''}`
+    ? `${dayLabel(quote.desiredDate)}${quote.startTime ? `, ${deHeureAHeure(quote.startTime, quote.endTime)}` : ''}`
     : 'date libre'
 
 /** Le titre d'une ligne, son statut, et ce qu'on lit replié. */

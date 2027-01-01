@@ -67,7 +67,7 @@ export function DishesTab({ query }: { query: ReturnType<typeof useDishes> }) {
   }, [nChoisis, confirmer, groupe])
 
   if (query.isPending) return <TabSkeleton layout="plats" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="vos plats" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="vos plats" />
 
   const tous = query.data ?? []
   const dishes = tous.filter((d) => d.status !== 'archived')

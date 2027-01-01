@@ -23,7 +23,7 @@ export default function ServiceArea() {
           <p className="eyebrow mb-5 justify-center">Zone d&apos;intervention</p>
           <h2 className="h-section">
             Lab&apos;s Food intervient{' '}
-            <span className="accent">partout en France et à Monaco.</span>
+            <span className="accent">en France et à Monaco, selon votre ville.</span>
           </h2>
           {/* Les zones où des batch cookers interviennent déjà, nommées (audit
               SEO du 02/12). À tenir à jour à chaque nouvelle ville. */}

@@ -1,4 +1,4 @@
-import posthog from 'posthog-js'
+import type { PostHog } from 'posthog-js'
 
 /**
  * Mesure d'audience (PostHog, hébergé dans l'UE), seulement avec consentement.
@@ -7,6 +7,9 @@ import posthog from 'posthog-js'
  * pas même sa configuration ou ses feature flags, et rien n'est stocké. Le bandeau
  * (CookieBanner), la page /confidentialite#cookies (CookieSettings) et l'init
  * (instrumentation-client.ts) passent tous par ce fichier.
+ *
+ * Sa bibliothèque (une centaine de Ko) n'est téléchargée qu'à ce moment-là : un visiteur
+ * qui refuse, ou qui n'a pas encore répondu, ne la reçoit jamais.
  *
  * Sans NEXT_PUBLIC_POSTHOG_KEY (dev, preview), tout est sans effet.
  */
@@ -92,13 +95,39 @@ function denyTagManager(): void {
   })
 }
 
+/** PostHog une fois démarré ; `null` avant l'accord, ou pendant son téléchargement. */
+let posthog: PostHog | null = null
+let demarrage = false
+/** Les événements arrivés pendant le téléchargement, envoyés dès qu'il est fini. */
+let enAttente: [string, Record<string, string | number | boolean> | undefined][] = []
+
 /** Démarre la mesure (GTM, puis PostHog si la clé existe), si le visiteur a accepté. */
 export function startAnalytics(): void {
   if (readConsent() !== 'accepted') return
   startTagManager()
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
-  if (!key || posthog.__loaded) return
-  posthog.init(key, {
+  if (!key || demarrage) return
+  demarrage = true
+  void import('posthog-js').then(({ default: ph }) => {
+    // Le visiteur a pu retirer son accord entre-temps.
+    if (readConsent() !== 'accepted') {
+      demarrage = false
+      enAttente = []
+      return
+    }
+    lancer(ph, key)
+    posthog = ph
+    for (const [event, properties] of enAttente) ph.capture(event, properties)
+    enAttente = []
+  }).catch(() => {
+    // Bloqueur ou réseau coupé : la mesure attendra la page suivante.
+    demarrage = false
+    enAttente = []
+  })
+}
+
+function lancer(ph: PostHog, key: string): void {
+  ph.init(key, {
     // Relais same-origin (next.config.mjs) : passe les bloqueurs, reste dans l'UE.
     api_host: '/ingest',
     ui_host: 'https://eu.posthog.com',
@@ -112,8 +141,8 @@ export function startAnalytics(): void {
     // une puce d'allergie, une adresse ou un message ne partent pas.
     mask_all_text: true,
     mask_all_element_attributes: true,
-    loaded: (ph) => {
-      if (currentUser) ph.identify(currentUser)
+    loaded: (pret) => {
+      if (currentUser) pret.identify(currentUser)
     },
   })
 }
@@ -128,13 +157,13 @@ export function saveConsent(choice: ConsentChoice): void {
   } catch {}
   if (choice === 'accepted') {
     if (gtmLoaded) gtag('consent', 'update', { analytics_storage: 'granted' })
-    if (posthog.__loaded) posthog.opt_in_capturing()
+    if (posthog) posthog.opt_in_capturing()
     else startAnalytics()
     startTagManager()
   } else {
     denyTagManager()
   }
-  if (choice !== 'accepted' && posthog.__loaded) {
+  if (choice !== 'accepted' && posthog) {
     // Retrait : l'identifiant stocké est effacé, puis plus rien ne part.
     // Dans cet ordre, car `reset()` remet aussi le consentement à zéro.
     posthog.reset()
@@ -150,7 +179,7 @@ export function saveConsent(choice: ConsentChoice): void {
 export function setAnalyticsUser(userId: string | null): void {
   const previous = currentUser
   currentUser = userId
-  if (!posthog.__loaded || posthog.has_opted_out_capturing()) return
+  if (!posthog || posthog.has_opted_out_capturing()) return
   // Un autre compte sur le même navigateur : on ne mélange pas les deux personnes.
   if (userId && previous && previous !== userId) posthog.reset()
   if (userId) posthog.identify(userId)
@@ -163,5 +192,6 @@ export function setAnalyticsUser(userId: string | null): void {
  * de texte libre.
  */
 export function track(event: string, properties?: Record<string, string | number | boolean>): void {
-  if (posthog.__loaded) posthog.capture(event, properties)
+  if (posthog) posthog.capture(event, properties)
+  else if (demarrage) enAttente.push([event, properties])
 }

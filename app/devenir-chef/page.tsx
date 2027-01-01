@@ -8,6 +8,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ChefHat,
   CheckCircle2,
   Clock,
   FileText,
@@ -20,6 +21,7 @@ import Logo from '@/components/shared/Logo'
 import { NoeudsRelies } from '@/components/shared/onboarding/Steppers'
 import ZonePicker from '@/components/chef/application/ZonePicker'
 import CityField from '@/components/chef/application/CityField'
+import { useCodesEnLigne } from '@/lib/api/codes'
 import { useCommunes } from '@/lib/api/referentials'
 import { CheckBox, FieldError, Note, RadioCard, TextField } from '@/components/chef/application/fields'
 import { NoSapNote } from '@/components/chef/NoSapNote'
@@ -59,6 +61,7 @@ import {
   useReapply,
   type ChefApplication,
 } from '@/lib/api/chef-documents'
+import { ApresLaCandidature, Presentation } from '@/components/chef/application/Presentation'
 import { track } from '@/lib/analytics'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -176,6 +179,9 @@ function ApplicationForm({
   const [furthest, setFurthest] = useState(draft?.furthest ?? 0)
   const [attempted, setAttempted] = useState<Set<StepId>>(() => new Set())
   const reapply = useReapply()
+  // Le même champ prend un code de parrainage ou celui d'une campagne pour batch cookers.
+  const enLigne = useCodesEnLigne().data
+  const codeAccepte = Boolean(enLigne?.referral || enLigne?.promo)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [done, setDone] = useState<ApplicationCreated & { email: string } | null>(null)
@@ -265,7 +271,10 @@ function ApplicationForm({
     setSending(true)
     setSendError(null)
     try {
-      const payload = buildPayload(values, new Date().toISOString())
+      const payload = buildPayload(
+        codeAccepte ? values : { ...values, referralCode: '' },
+        new Date().toISOString(),
+      )
       const res = redepot
         ? await reapply.mutateAsync(payload)
         : await submitApplication(payload)
@@ -285,14 +294,17 @@ function ApplicationForm({
     }
   }
 
-  if (done) return <Confirmation email={done.email} reference={done.reference} documents={done.documents} />
+  if (done?.status === 'held') return <EnAttente email={done.email} />
+  if (done) return <Confirmation email={done.email} reference={done.reference ?? ''} documents={done.documents} />
 
   return (
     <div className="min-h-screen bg-cream">
       <Header />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
-        {/* ── En-tête ────────────────────────────────────────────────────── */}
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
+        {!redepot && step === 'identity' ? (
+          <Presentation />
+        ) : (
         <header className="mb-6 lg:mb-8">
           <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-navy lg:text-[32px]">
             {redepot ? 'Corriger ma candidature' : 'Rejoindre Lab’s Food'}
@@ -315,9 +327,10 @@ function ApplicationForm({
           )}
 
         </header>
+        )}
 
         {/* ── Formulaire, étapes en tête (stepper horizontal, 24/11) ─────── */}
-        <section className="rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-5 py-6 sm:px-8 sm:py-8 lg:px-11 lg:py-10">
+        <section id="candidature" className="scroll-mt-4 rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-5 py-6 sm:px-8 sm:py-8 lg:px-11 lg:py-10">
           {/* Ordre imposé, mais une étape déjà atteinte se rouvre d'un clic. */}
           <div className="sm:hidden">
             <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -777,6 +790,24 @@ function ApplicationForm({
                   </Review>
                 </div>
 
+                {codeAccepte && (
+                  <div className="mt-6">
+                    <p className="mb-3 font-display text-base font-bold text-navy">
+                      Un batch cooker vous a parlé de nous ?
+                    </p>
+                    <TextField
+                      label="Code de parrainage"
+                      optional
+                      value={values.referralCode ?? ''}
+                      onChange={(e) => set('referralCode', e.target.value.toUpperCase().slice(0, 40))}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      hint="Une réduction sur la commission de votre première prestation, pour vous et pour votre parrain."
+                    />
+                  </div>
+                )}
+
                 <div className="mt-6">
                   <label
                     className={`flex cursor-pointer gap-3 rounded-xl border-[1.5px] p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber has-[:focus-visible]:ring-offset-2 ${errors.consent ? 'border-red-600' : values.consent ? 'border-navy bg-cream-soft' : 'border-[rgba(31,42,55,0.1)]'
@@ -880,7 +911,8 @@ function ApplicationForm({
             )}
           </div>
         </section>
-      </main>
+        {!redepot && step === 'identity' && <ApresLaCandidature />}
+      </div>
     </div>
   )
 }
@@ -890,11 +922,10 @@ function Shell() {
   return (
     <div className="min-h-screen bg-cream">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
-        <h1 className="mb-6 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-navy lg:mb-8 lg:text-[32px]">
-          Rejoindre Lab’s Food
-        </h1>
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-12">
+        <Presentation />
         <section
+          id="candidature"
           aria-busy
           className="min-h-[520px] rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper px-5 py-7 sm:px-8 sm:py-9 lg:px-11 lg:py-11"
         >
@@ -903,7 +934,8 @@ function Shell() {
             <Skeleton className="mt-3 h-4 w-80 max-w-full" />
           </SkeletonGroup>
         </section>
-      </main>
+        <ApresLaCandidature />
+      </div>
     </div>
   )
 }
@@ -923,6 +955,42 @@ function DocumentPreview({ doc }: { doc: { label: string; hint: string } }) {
   )
 }
 
+/**
+ * Candidature reçue pendant une attaque de robots : l'équipe la vérifie avant d'ouvrir le
+ * compte, donc aucun lien n'est encore parti.
+ */
+function EnAttente({ email }: { email: string }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-cream">
+      <Header />
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
+        <motion.div
+          {...fadeUp()}
+          className="w-full max-w-lg rounded-2xl border border-[rgba(31,42,55,0.08)] bg-paper p-7 sm:p-10"
+        >
+          <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-navy text-amber">
+            <ChefHat className="h-6 w-6" aria-hidden />
+          </span>
+          <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-navy">
+            Candidature bien reçue
+          </h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-mid">
+            Nous la vérifions, puis nous enverrons à{' '}
+            <strong className="font-semibold text-navy">{email}</strong> un lien pour ouvrir
+            votre espace et déposer vos pièces.
+          </p>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-mid">
+            Vous n’avez rien à refaire.
+          </p>
+          <Link href="/" className="btn btn-primary mt-7">
+            Retour au site <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </motion.div>
+      </div>
+    </div>
+  )
+}
+
 function Confirmation({
   email,
   reference,
@@ -935,7 +1003,7 @@ function Confirmation({
   return (
     <div className="flex min-h-screen flex-col bg-cream">
       <Header />
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
         <motion.div
           // slow-out : la confirmation se pose en 240 ms
           {...fadeUp()}
@@ -964,7 +1032,7 @@ function Confirmation({
                   <li key={d.type} className="flex items-baseline gap-2 text-[13px] text-navy">
                     <span className="min-w-0 flex-1">{d.label}</span>
                     {d.required && (
-                      <span className="shrink-0 text-xs font-semibold text-amber-deep">
+                      <span className="shrink-0 text-xs font-semibold text-navy">
                         obligatoire
                       </span>
                     )}
@@ -1004,7 +1072,7 @@ function Confirmation({
             </Link>
           </div>
         </motion.div>
-      </main>
+      </div>
     </div>
   )
 }
@@ -1093,7 +1161,7 @@ function Review({ title, onEdit, children }: { title: string; onEdit: () => void
         <button
           type="button"
           onClick={onEdit}
-          className="rounded-full px-2.5 py-1 text-xs font-semibold text-amber-deep hover:bg-amber-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="rounded-full px-2.5 py-1 text-xs font-semibold text-navy hover:bg-amber-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           Modifier
         </button>

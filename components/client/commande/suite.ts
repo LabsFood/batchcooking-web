@@ -43,13 +43,14 @@ export const longDate = (iso?: string | null) =>
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: 'Europe/Paris',
       })
     : null
 
 /** « jeudi 17 décembre », sans l'année : la session est proche. */
 export const jourCourt = (iso?: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    ? new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
     : null
 
 const quand = (iso: string | null) => (iso ? `${jourCourt(iso)} à ${hour(iso)}` : '')

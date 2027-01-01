@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { lireCodesEnLigne } from '@/lib/codes.server'
 import { SITE_URL } from '@/lib/seo'
 import { VILLES } from '@/lib/villes'
 import { lireCityPages } from '@/lib/villes.server'
@@ -29,10 +30,13 @@ const ROUTES: Array<{
 }> = [
   { path: '/', priority: 1, changeFrequency: 'weekly', updated: '2026-12-02' },
   { path: '/menu', priority: 0.9, changeFrequency: 'daily' },
+  { path: '/nos-villes', priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/carte-cadeau', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-23' },
   { path: '/a-propos', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/devenir-chef', priority: 0.8, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/faq', priority: 0.7, changeFrequency: 'monthly', updated: '2026-12-02' },
   { path: '/contact', priority: 0.6, changeFrequency: 'yearly', updated: '2026-12-02' },
+  { path: '/plan-du-site', priority: 0.3, changeFrequency: 'monthly', updated: '2026-12-28' },
   { path: '/cgu', priority: 0.2, changeFrequency: 'yearly', updated: '2026-11-21' },
   { path: '/cgv', priority: 0.2, changeFrequency: 'yearly', updated: '2026-11-21' },
   { path: '/confidentialite', priority: 0.2, changeFrequency: 'yearly', updated: '2026-11-21' },
@@ -41,13 +45,13 @@ const ROUTES: Array<{
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const build = new Date()
-  const api = await lireCityPages()
+  const [api, codes] = await Promise.all([lireCityPages(), lireCodesEnLigne()])
   const villes = api
     ? api.data.filter((p) => p.zone || p.chefCount > 0).map((p) => p.slug)
     : VILLES.map((v) => v.slug)
 
   return [
-    ...ROUTES.map(({ path, priority, changeFrequency, updated }) => ({
+    ...ROUTES.filter(({ path }) => path !== '/carte-cadeau' || codes?.giftCards).map(({ path, priority, changeFrequency, updated }) => ({
       url: new URL(path, SITE_URL).toString(),
       lastModified: updated ? new Date(updated) : build,
       changeFrequency,

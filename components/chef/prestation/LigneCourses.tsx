@@ -2,7 +2,8 @@
 
 import { useId } from 'react'
 import { Check, Trash2 } from 'lucide-react'
-import { TO_TASTE } from '@/lib/recipe-fields'
+import { displayQuantity, TO_TASTE } from '@/lib/recipe-fields'
+import { enPartie } from '@/lib/courses/partage'
 import type { MissionLine } from '@/lib/api/bookings'
 import { useIngredientSearch } from '@/lib/api/chef-catalog'
 
@@ -134,6 +135,13 @@ export function LigneOuverte({
           ))}
         </select>
       </div>
+      {enPartie(l) && (
+        <p className="mt-2 text-xs text-ink-mid">
+          Quantité totale des recettes : le client en a déjà{' '}
+          {displayQuantity(l.haveQty ?? 0, l.unit)}. Si vous la changez, il devra vérifier la ligne
+          à nouveau.
+        </p>
+      )}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[13px] font-semibold text-ink-mid">
           <input

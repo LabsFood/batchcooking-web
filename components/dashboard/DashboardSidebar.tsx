@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { EspaceSidebar, type AccountLink, type NavGroup } from '@/components/espace/EspaceShell'
 import { useUnreadCount } from '@/lib/api/messaging'
-import { useMyBookings } from '@/lib/api/bookings'
+import { useAllMyBookings } from '@/lib/api/bookings'
 import ReserveButton from '@/components/shared/ReserveButton'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -40,8 +40,8 @@ export const CLIENT_ACCOUNT_LINKS: AccountLink[] = [
 /** La navigation de l'espace client, avec ce qui attend sur chaque entrée. */
 export function useClientNav(): NavGroup[] {
   const unread = useUnreadCount().data ?? 0
-  const bookings = useMyBookings({ limit: 50 })
-  const aRegler = (bookings.data?.data ?? []).filter(
+  const bookings = useAllMyBookings()
+  const aRegler = (bookings.data ?? []).filter(
     // Une demande (CGV V1) attend le batch cooker, pas un paiement : elle ne compte pas.
     (b) => b.status === 'pending' && !b.paidCents && !b.request && !b.proposal,
   ).length

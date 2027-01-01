@@ -38,7 +38,7 @@ export interface MenuFilters {
   /** La semaine couverte, pour l'annoncer. */
   week?: { start: string; end: string }
   isPending: boolean
-  isError: boolean
+  isLoadingError: boolean
   refetch: () => void
   /** Vrai dès qu'un filtre est posé — sert à proposer la remise à zéro. */
   active: boolean
@@ -121,7 +121,7 @@ export function useMenuFilters(
     menus: q.cards,
     week: q.week,
     isPending: q.isPending,
-    isError: q.isError,
+    isLoadingError: q.isLoadingError,
     refetch: q.refetch,
     /* La période n'y compte pas : remettre les filtres à zéro ne doit pas
        renvoyer quelqu'un sur une autre semaine que celle qu'il regarde. */

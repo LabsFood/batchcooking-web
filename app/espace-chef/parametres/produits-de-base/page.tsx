@@ -27,7 +27,7 @@ export default function PantryStaplesPage() {
         <Card title="Produits de base">
           {query.isPending ? (
             <p className="text-sm text-ink-soft">Chargement…</p>
-          ) : query.isError ? (
+          ) : query.isLoadingError ? (
             <p className="text-sm text-ink-mid">Vos produits de base n’ont pas pu être lus.</p>
           ) : (
             <Editor initial={query.data.staples} />

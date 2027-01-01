@@ -33,6 +33,7 @@ export function EtapeQuandOu({
   chefName,
   formule,
   quand,
+  rythme,
   adresse,
   personnes,
   courses,
@@ -52,6 +53,8 @@ export function EtapeQuandOu({
     onChanger: () => void
   }
   quand: { contenu: ReactNode; precision?: string }
+  /** « À quel rythme ? » ; `null` tant que les sessions régulières ne sont pas ouvertes. */
+  rythme: ReactNode
   adresse: {
     rue: string
     cp: string
@@ -78,6 +81,8 @@ export function EtapeQuandOu({
 }) {
   const prenom = chefName ? chefName.split(' ')[0] : 'Votre batch cooker'
   const offre = formule.offre
+  // Les parties qui suivent « À quel rythme ? » se décalent quand elle est là.
+  const apres = rythme ? 1 : 0
 
   const cta = (
     <button
@@ -109,8 +114,14 @@ export function EtapeQuandOu({
                 {quand.contenu}
               </Partie>
 
+              {rythme && (
+                <Partie numero={2} titre="À quel rythme ?">
+                  {rythme}
+                </Partie>
+              )}
+
               <Partie
-                numero={2}
+                numero={2 + apres}
                 titre="Où ?"
                 icone={<MapPin className="h-[18px] w-[18px]" strokeWidth={1.9} />}
               >
@@ -143,7 +154,7 @@ export function EtapeQuandOu({
                 {adresse.monaco && <div className="mt-3">{adresse.monaco}</div>}
               </Partie>
 
-              <Partie numero={3} titre="Pour combien de personnes ?">
+              <Partie numero={3 + apres} titre="Pour combien de personnes ?">
                 <div className="space-y-2.5">
                   {/* Combien ces compteurs font bouger le prix, c'est l'API qui le dit. */}
                   <Stepper
@@ -184,7 +195,7 @@ export function EtapeQuandOu({
                 )}
               </Partie>
 
-              <Partie numero={4} titre="Un mot pour votre batch cooker" precision="facultatif">
+              <Partie numero={4 + apres} titre="Un mot pour votre batch cooker" precision="facultatif">
                 <label htmlFor="reservation-notes" className="sr-only">
                   Un mot pour votre batch cooker
                 </label>

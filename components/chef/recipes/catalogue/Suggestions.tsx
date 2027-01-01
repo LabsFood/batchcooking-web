@@ -58,7 +58,7 @@ export function SuggestionsTab() {
   }
 
   if (query.isPending) return <TabSkeleton layout="propositions" />
-  if (query.isError) return <Failure onRetry={() => query.refetch()} what="les propositions" />
+  if (query.isLoadingError) return <Failure onRetry={() => query.refetch()} what="les propositions" />
 
   const { dishes = [], menus = [] } = query.data ?? {}
 
@@ -184,6 +184,8 @@ export function SuggestionCard({
         {dish.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            loading="lazy"
+            decoding="async"
             src={dish.imageUrl}
             alt=""
             className="aspect-[4/3] w-full object-cover"
