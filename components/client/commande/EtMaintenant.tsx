@@ -7,10 +7,12 @@ import { BookingReview } from '@/components/reviews/BookingReview'
 import { apiMessage } from '@/lib/api/messages'
 import {
   bookingCardUrls,
-  useBookingIcs,
+  useOuvrirAgenda,
   useStartBookingCard,
   type Booking,
 } from '@/lib/api/bookings'
+import { appareil } from '@/lib/appareil'
+import { lienAndroid, lienGoogle, lienOutlook } from '@/lib/client/agenda'
 import { cn } from '@/lib/utils'
 import { estArretee, etapesSession, refaireHref, type Etape } from './suite'
 
@@ -24,7 +26,7 @@ import { estArretee, etapesSession, refaireHref, type Etape } from './suite'
  */
 export function EtMaintenant({ booking: b }: { booking: Booking }) {
   const toast = useToast()
-  const ics = useBookingIcs()
+  const agenda = useOuvrirAgenda()
   const carte = useStartBookingCard()
   const arretee = estArretee(b)
   const nonEnvoyee = b.status === 'cancelled' && !!b.request?.neverSent
@@ -117,28 +119,22 @@ export function EtMaintenant({ booking: b }: { booking: Booking }) {
       {terminee && <BookingReview bookingId={b.id} />}
 
       <div className="mt-[18px] flex flex-wrap gap-2 border-t border-[rgba(31,42,55,0.08)] pt-[18px]">
-        {/* Le fichier exige le jeton : on le télécharge, on ne le lie pas. */}
         {b.startsAt && !arretee && !terminee && (
           <button
             type="button"
-            onClick={() =>
-              ics.mutate(
-                { id: b.id, reference: b.reference },
-                {
-                  onSuccess: () =>
-                    toast.success(
-                      'Session ajoutée à votre agenda',
-                      'Ouvrez le fichier téléchargé : il crée l’événement, et le met à jour si l’horaire change.',
-                    ),
-                  onError: (e) =>
-                    toast.error('Le calendrier n’a pas pu être préparé', apiMessage(e)),
-                },
-              )
-            }
-            disabled={ics.isPending}
+            onClick={() => {
+              if (appareil() === 'android') {
+                window.location.href = lienAndroid(b)
+                return
+              }
+              agenda.mutate(b.id, {
+                onError: (e) => toast.error('Le calendrier n’a pas pu s’ouvrir', apiMessage(e)),
+              })
+            }}
+            disabled={agenda.isPending}
             className={BOUTON}
           >
-            {ics.isPending ? (
+            {agenda.isPending ? (
               <RotateCw className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
             ) : (
               <CalendarPlus className="h-4 w-4" aria-hidden />
@@ -150,6 +146,19 @@ export function EtMaintenant({ booking: b }: { booking: Booking }) {
           <MessageCircle className="h-4 w-4" aria-hidden />
           {chef ? `Écrire à ${chef}` : 'Écrire à votre batch cooker'}
         </Link>
+        {/* Un navigateur ne dit pas si un calendrier s'est ouvert : on propose la suite. */}
+        {(agenda.isSuccess || agenda.isError) && appareil() === 'ordinateur' && (
+          <p role="status" className="w-full text-[13px] leading-relaxed text-ink-mid">
+            Votre calendrier ne s’est pas ouvert ?{' '}
+            <a href={lienGoogle(b)} target="_blank" rel="noopener noreferrer" className={LIEN}>
+              Google Agenda
+            </a>{' '}
+            ou{' '}
+            <a href={lienOutlook(b)} target="_blank" rel="noopener noreferrer" className={LIEN}>
+              Outlook
+            </a>
+          </p>
+        )}
       </div>
     </section>
   )
@@ -157,6 +166,8 @@ export function EtMaintenant({ booking: b }: { booking: Booking }) {
 
 const BOUTON =
   'inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-[rgba(31,42,55,0.16)] bg-paper px-3.5 text-[13px] font-semibold text-navy transition-colors hover:border-navy disabled:cursor-wait disabled:opacity-60'
+
+const LIEN = 'font-semibold text-amber-ink underline underline-offset-2 hover:text-navy'
 
 const ETAT_LU: Record<Etape['etat'], string> = {
   fait: ' (fait)',

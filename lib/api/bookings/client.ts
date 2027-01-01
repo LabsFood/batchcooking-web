@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { appareil } from '@/lib/appareil'
 import { useApiFetch } from '../client'
 import { useMeKey } from '../keys'
 import { DELAI_RESERVATION_MS, useNumeroEnvoi } from '../numero-envoi'
@@ -201,30 +202,21 @@ export function useUpdateMyBooking() {
 }
 
 /**
- * `GET /me/bookings/{id}/calendar.ics`
+ * `GET /me/bookings/{id}/calendar-link` : ouvre la session dans le calendrier de
+ * l'appareil (`lib/client/agenda.ts` pour Android, qui n'a pas besoin de l'API).
  *
- * La route exige le jeton, donc un simple lien ne suffit pas : on récupère le
- * fichier avec le client authentifié, puis on le remet au navigateur. Le
- * client bas niveau rend le texte brut quand ce n'est pas du JSON — c'est
- * exactement ce cas.
- *
- * Retélécharger la même prestation **met à jour le même événement** dans
- * l'agenda : l'`UID` du fichier ne change pas.
+ * iPhone : la fiche d'Apple, servie par le site (`app/api/agenda`). Ordinateur :
+ * `webcal:` ouvre le calendrier par défaut, qui s'abonne et suit les changements.
  */
-export function useBookingIcs() {
+export function useOuvrirAgenda() {
   const apiFetch = useApiFetch()
   return useMutation({
-    mutationFn: async ({ id, reference }: { id: string; reference?: string | null }) => {
-      const ics = await apiFetch<string>(`/me/bookings/${id}/calendar.ics`)
-      if (typeof ics !== 'string' || !ics.includes('BEGIN:VCALENDAR')) {
-        throw new Error("Le fichier reçu n'est pas un calendrier.")
-      }
-      const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${reference ?? 'prestation'}.ics`
-      a.click()
-      URL.revokeObjectURL(url)
+    mutationFn: async (id: string) => {
+      const lien = await apiFetch<{ file: string; webcalUrl: string }>(
+        `/me/bookings/${id}/calendar-link`,
+      )
+      window.location.href =
+        appareil() === 'iphone' ? `/api/agenda/${lien.file}` : lien.webcalUrl
     },
   })
 }

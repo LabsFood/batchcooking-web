@@ -1,5 +1,6 @@
 'use client'
 
+import { appareil } from '@/lib/appareil'
 import { useSyncExternalStore } from 'react'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -44,18 +45,15 @@ if (typeof window !== 'undefined') {
 }
 
 function lireEtat(): EtatInstallation {
-  const ua = navigator.userAgent
-  // Un iPad se présente comme un Mac, l'écran tactile le trahit.
-  const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
-  const android = /Android/.test(ua)
-  if (!iphone && !android) return null
+  const sur = appareil()
+  if (sur === 'ordinateur') return null
   if (
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   ) {
     return 'installee'
   }
-  if (iphone) return 'iphone'
+  if (sur === 'iphone') return 'iphone'
   return invitation ? 'android' : null
 }
 
