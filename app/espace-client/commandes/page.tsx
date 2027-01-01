@@ -140,6 +140,7 @@ export default function OrdersListPage() {
 function MesSessions() {
   const query = useAllMyBookings()
   const series = useMesSeries()
+  // Une seule lecture de l'heure, au montage : le rendu reste pur.
   const [maintenant] = useState(() => Date.now())
   const [filtres, changer] = useFiltresListe()
   const [vue, choisirVue] = useVue('sessions')
@@ -159,7 +160,7 @@ function MesSessions() {
   const liste = trouvees.filter((b) =>
     !filtres.statut ? true : filtres.statut === A_FAIRE ? aFaire(b) : etiquette(b) === filtres.statut,
   )
-  const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant)
+  const { aVenir, passees, nbPassees } = sections(liste, filtres.tri, montant, new Date(maintenant))
   const actif = cherche || filtres.statut !== null
 
   // La plus urgente : le règlement dont le créneau expire le premier, puis la carte, puis le report.

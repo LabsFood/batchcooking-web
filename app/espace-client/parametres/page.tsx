@@ -59,7 +59,10 @@ export default function ParametresPage() {
 
       <MesDonnees />
 
-      <Retractation />
+      {/* L'ancre du bouton « Annuler » d'une session, pendant le délai. */}
+      <div id="retractation" className="scroll-mt-24">
+        <Retractation />
+      </div>
 
       {/* Danger zone */}
       <div className="lg:col-span-2 bg-red-50 border border-red-200 rounded-2xl p-6">

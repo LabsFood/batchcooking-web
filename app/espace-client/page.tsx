@@ -16,6 +16,8 @@ import {
   useAllMyBookings,
   type Booking,
 } from '@/lib/api/bookings'
+import { platsLabel } from '@/lib/api/service-offers'
+import { personnesLabel } from '@/lib/offres/supplements'
 import { useMyQuotes } from '@/lib/api/quotes'
 import { useConversations } from '@/lib/api/messaging'
 import { previewOf } from '@/components/messaging/format'
@@ -71,6 +73,16 @@ const HEURES_PAR_SESSION = 2
 
 const JOUR_MS = 86_400_000
 
+/**
+ * Le paiement est encaissé. `chargedAt` ne suffit pas : il date la tentative de débit.
+ * Avec l'avance immédiate, le client ne verse que le reste à charge.
+ */
+const creditAcquis = (b: Booking) => {
+  const paye = b.paidCents ?? 0
+  const attendu = b.request?.paymentMethod === 'avance_immediate' ? b.amountAfterTax : b.amountTtc
+  return paye > 0 && attendu != null && paye >= attendu
+}
+
 /** « Aujourd'hui », « Demain », « Dans 4 jours » — en jours de calendrier. */
 function echeance(iso: string, maintenant: Date): string {
   const debut = aParis(iso)
@@ -93,14 +105,13 @@ export default function DashboardOverviewPage() {
   const devis = useMyQuotes()
   const toutes = query.data ?? []
 
-  /* La prochaine : la première encore ouverte, dans l'ordre du temps. */
-  const aVenir = [...toutes]
-    .filter(isBookingOpen)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-  // D'abord une séance qui n'est pas terminée ; une séance passée encore ouverte
-  // (pas clôturée) ne passe devant que s'il n'y en a pas d'autre.
+  /* La prochaine : la première encore ouverte, dans l'ordre du temps. Une séance passée
+     ou réalisée, même pas clôturée, n'est plus « prochaine » (cahier du 23/12) : elle
+     reste dans « Sessions récentes ». */
   const prochaine =
-    aVenir.find((b) => new Date(b.endsAt) >= maintenant) ?? aVenir[0] ?? null
+    [...toutes]
+      .filter((b) => isBookingOpen(b) && b.status !== 'delivered' && new Date(b.endsAt) >= maintenant)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null
   const etape = prochaine ? FLOW.indexOf(prochaine.status as (typeof FLOW)[number]) : -1
 
   /** Une prestation `pending` non réglée tient son créneau 72 h, puis tombe. */
@@ -111,7 +122,8 @@ export default function DashboardOverviewPage() {
 
   const terminees = toutes.filter((b) => b.status === 'completed' || b.status === 'delivered')
   const platsCuisines = terminees.reduce((n, b) => n + bookingPortions(b), 0)
-  const creditCumule = terminees.reduce(
+  // Sessions réglées seulement : une session réalisée mais impayée n'ouvre droit à rien.
+  const creditCumule = terminees.filter(creditAcquis).reduce(
     (n, b) =>
       n +
       (b.taxCreditCents ??
@@ -238,8 +250,10 @@ export default function DashboardOverviewPage() {
                 )}
                 {prochaine.chef?.displayName && <span>avec {prochaine.chef.displayName}</span>}
                 <span>
-                  {bookingMealNames(prochaine).length} plats pour{' '}
-                  {prochaine.persons ?? bookingPortions(prochaine)} personnes
+                  {bookingMealNames(prochaine).length > 0
+                    ? platsLabel(bookingMealNames(prochaine).length)
+                    : 'Plats à choisir'}{' '}
+                  pour {personnesLabel(prochaine.persons ?? bookingPortions(prochaine))}
                 </span>
               </p>
 
@@ -392,7 +406,8 @@ export default function DashboardOverviewPage() {
                     />
                   </dl>
                   <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                    Temps gagné estimé à {HEURES_PAR_SESSION} h par session.
+                    Temps gagné estimé à {HEURES_PAR_SESSION} h par session. Crédit d’impôt des
+                    sessions réglées : le montant exact figure sur votre attestation fiscale.
                   </p>
                 </>
               )}
